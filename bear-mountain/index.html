@@ -490,6 +490,7 @@ body.mapview main{padding-bottom:calc(var(--tabh,0px) + 4px)}
 /* ---------- NOTES & REMINDERS ---------- */
 @media (max-width:720px){ .tabs{grid-template-columns:repeat(4,1fr)!important} .tabs a span{white-space:normal;text-align:center;line-height:1.1} }
 .tabs a{position:relative}
+nav.tabs{grid-template-columns:repeat(4,1fr)!important}
 .nbadge{position:absolute;top:3px;right:calc(50% - 26px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font:700 11px/18px var(--body,system-ui);text-align:center}
 @media (min-width:721px){ .nbadge{position:static;margin-left:2px} }
 .nadd{display:grid;gap:10px}
@@ -533,6 +534,7 @@ body.mapview main{padding-bottom:calc(var(--tabh,0px) + 4px)}
     <a href="#home" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Home · Maps</span></a>
     <a href="#docs" data-tab="docs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg><span>Hardware &amp; Docs</span></a>
     <a href="#notes" data-tab="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5z"/><path d="M9 8l1.5 1.5L13 7M9 14h6M9 17h4"/></svg><span>Notes</span><b class="nbadge" id="nBadge" hidden data-notr></b></a>
+    <a href="#weather" data-tab="weather"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1M12.2 3.8l-1 1"/><path d="M8 20h10a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 9 12.5 3.8 3.8 0 0 0 8 20z"/></svg><span>Weather</span></a>
   </nav>
   <div class="subnav wrap" id="subnav" hidden><div class="seg wide" role="group" aria-label="Sheet" id="subseg"></div></div>
 </header>
@@ -543,12 +545,37 @@ body.mapview main{padding-bottom:calc(var(--tabh,0px) + 4px)}
 <!-- HOME -->
 <section data-view="home">
   <div class="card" id="areaCard" style="padding:8px 10px;margin-bottom:10px"><div class="seg wide" role="group" aria-label="Area" id="areaSeg"></div><div class="small muted" id="areaNote" style="margin-top:6px"></div></div>
+  <details class="card opts" style="margin-bottom:10px" id="hVisitCard" open hidden>
+    <summary><span id="hVisitT">First day</span><span id="hVisitN" class="muted small" style="font-family:var(--body);font-weight:400;margin-left:auto"></span></summary>
+    <div style="padding:0 16px 16px" id="hVisit"></div>
+  </details>
+  <div class="card hplan">
+    <div class="hpbar"><h2>Plan</h2><span class="hpv3" id="hpV3" hidden><button type="button" data-hv3="0" aria-pressed="true">Plan</button><button type="button" data-hv3="1" aria-pressed="false">3D</button></span><span class="muted small" id="hpHint">Tap a pole or a part name</span><button type="button" class="dicbtn" id="dicBtn" aria-label="Talk a reminder"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span>Reminder</span></button></div>
+    <div class="dicp" id="dicP" hidden>
+      <div class="dichead"><span class="dicdot" id="dicDot" hidden></span><b id="dicStat">Listening… say the reminder</b></div>
+      <textarea id="dicTxt" rows="2" placeholder="Say or type the reminder" aria-label="Reminder"></textarea>
+      <div class="nmeta" id="dicSee"></div>
+      <div class="nquick" id="dicWhen"><button type="button" data-dw="" aria-pressed="true">No time</button><button type="button" data-dw="2h" aria-pressed="false">In 2 hours</button><button type="button" data-dw="eod" aria-pressed="false">End of day</button><button type="button" data-dw="am" aria-pressed="false">Tomorrow 5:45 AM</button></div>
+      <div class="row"><button type="button" class="primary" id="dicSave">Save reminder</button><button type="button" id="dicAgain" hidden>Talk again</button><button type="button" id="dicCancel">Cancel</button></div>
+    </div>
+    <div class="hpwrap">
+      <div class="hpbox" id="hpBox"><div class="hpin" id="hpIn"><img id="hpImg" alt="Plan overview" draggable="false"><div id="hpMarks"></div></div></div>
+      <div class="mapctl"><button id="hpZin" aria-label="Zoom in">+</button><button id="hpZout" aria-label="Zoom out">−</button><button id="hpZfit" aria-label="Fit plan">⤢</button></div>
+      <div class="bubble hpbub" id="bub4" hidden></div>
+    </div>
+    <div class="hplegend small muted"><span><i class="hpdot"></i> pole</span><span><i class="hpcomp"></i> component sheet</span><span>Pinch or +/− to zoom</span></div>
+  </div>
+  <div hidden><h2 id="hJob"></h2><div id="hJobSub"></div><div id="hProg"></div></div>
+</section>
+
+<!-- WEATHER -->
+<section data-view="weather" hidden>
 <!-- WEATHER: job-site forecast from Open-Meteo (free, no key). Last forecast is kept on the phone for no-signal days. -->
 <style>
-#wxCard summary{font-size:17px}
+.wxhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}.wxhead h2{margin:0;font-size:20px}
 #wxCard .wxsum{display:flex;align-items:center;gap:8px;font-family:var(--body);font-weight:500;font-size:14px;margin-left:auto;margin-right:6px;color:var(--ink);white-space:nowrap}
 #wxCard .wxsum svg{width:22px;height:22px}
-.wxbody{padding:0 16px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.wxbody *{min-width:0}#wxCard{min-width:0;max-width:100%;overflow:hidden}
+.wxbody{padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.wxbody *{min-width:0}#wxCard{min-width:0;max-width:100%;overflow:hidden}
 .wxnow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center}
 .wxnow svg{width:54px;height:54px;grid-row:span 2}
 .wxbig{font-family:var(--display);font-size:38px;font-weight:700;line-height:1}
@@ -575,8 +602,8 @@ body.mapview main{padding-bottom:calc(var(--tabh,0px) + 4px)}
 .wxfoot button{min-height:36px}
 .wxerr{color:var(--warn);font-size:13px}
 </style>
-<details class="card opts" id="wxCard" data-notr style="margin-bottom:10px">
-  <summary><span id="wxT">Weather</span><span class="wxsum" id="wxSum">…</span></summary>
+<div class="card" id="wxCard" data-notr>
+  <div class="wxhead"><h2 id="wxT">Weather</h2><span class="wxsum" id="wxSum">…</span></div>
   <div class="wxbody">
     <div class="wxnow" id="wxNow"></div>
     <div class="wxflags" id="wxNowFlags"></div>
@@ -584,28 +611,7 @@ body.mapview main{padding-bottom:calc(var(--tabh,0px) + 4px)}
     <div><div class="small muted" id="wxDT" style="margin-bottom:4px">This week</div><div class="wxdays" id="wxDays"></div></div>
     <div class="wxfoot"><span class="small muted" id="wxUpd"></span><button type="button" id="wxRef">Refresh</button></div>
   </div>
-</details>
-  <details class="card opts" style="margin-bottom:10px" id="hVisitCard" open hidden>
-    <summary><span id="hVisitT">First day</span><span id="hVisitN" class="muted small" style="font-family:var(--body);font-weight:400;margin-left:auto"></span></summary>
-    <div style="padding:0 16px 16px" id="hVisit"></div>
-  </details>
-  <div class="card hplan">
-    <div class="hpbar"><h2>Plan</h2><span class="hpv3" id="hpV3" hidden><button type="button" data-hv3="0" aria-pressed="true">Plan</button><button type="button" data-hv3="1" aria-pressed="false">3D</button></span><span class="muted small" id="hpHint">Tap a pole or a part name</span><button type="button" class="dicbtn" id="dicBtn" aria-label="Talk a reminder"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span>Reminder</span></button></div>
-    <div class="dicp" id="dicP" hidden>
-      <div class="dichead"><span class="dicdot" id="dicDot" hidden></span><b id="dicStat">Listening… say the reminder</b></div>
-      <textarea id="dicTxt" rows="2" placeholder="Say or type the reminder" aria-label="Reminder"></textarea>
-      <div class="nmeta" id="dicSee"></div>
-      <div class="nquick" id="dicWhen"><button type="button" data-dw="" aria-pressed="true">No time</button><button type="button" data-dw="2h" aria-pressed="false">In 2 hours</button><button type="button" data-dw="eod" aria-pressed="false">End of day</button><button type="button" data-dw="am" aria-pressed="false">Tomorrow 5:45 AM</button></div>
-      <div class="row"><button type="button" class="primary" id="dicSave">Save reminder</button><button type="button" id="dicAgain" hidden>Talk again</button><button type="button" id="dicCancel">Cancel</button></div>
-    </div>
-    <div class="hpwrap">
-      <div class="hpbox" id="hpBox"><div class="hpin" id="hpIn"><img id="hpImg" alt="Plan overview" draggable="false"><div id="hpMarks"></div></div></div>
-      <div class="mapctl"><button id="hpZin" aria-label="Zoom in">+</button><button id="hpZout" aria-label="Zoom out">−</button><button id="hpZfit" aria-label="Fit plan">⤢</button></div>
-      <div class="bubble hpbub" id="bub4" hidden></div>
-    </div>
-    <div class="hplegend small muted"><span><i class="hpdot"></i> pole</span><span><i class="hpcomp"></i> component sheet</span><span>Pinch or +/− to zoom</span></div>
-  </div>
-  <div hidden><h2 id="hJob"></h2><div id="hJobSub"></div><div id="hProg"></div></div>
+</div>
 </section>
 
 <!-- TAPES -->
@@ -2531,7 +2537,7 @@ function quickWhen(code){ if(!code) return null; const d=new Date(); d.setSecond
   };
 }
 // ---------- ROUTING ----------
-const GROUPS={home:['home','map','tapes','offset','points','footings','poles'],docs:['docs','hardware'],notes:['notes']};
+const GROUPS={home:['home','map','tapes','offset','points','footings','poles'],docs:['docs','hardware'],notes:['notes'],weather:['weather']};
 const PARENT={tapes:'map',offset:'map',points:'map',poles:'footings',build:'notes',book:'notes'}, KSEL={book:'build'};
 const KIDS={footings:['footings','poles'],notes:['notes','build']};
 const KLAB={map:'Map',tapes:'Tape list',offset:'Offset',points:'Points',footings:'Footings',poles:'Poles',notes:'Notes',build:'Build days'};
@@ -3597,7 +3603,7 @@ main{gap:12px!important}
   document.head.appendChild(document.getElementById('appfeel'));
   const sb=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if(sb) sb.content='black-translucent';
   const es=(typeof LANG!=='undefined'&&LANG==='es');
-  const lab={home:es?'Mapas':'Maps',docs:es?'Docs':'Docs',notes:es?'Notas':'Notes'};
+  const lab={home:es?'Mapas':'Maps',docs:es?'Docs':'Docs',notes:es?'Notas':'Notes',weather:es?'Clima':'Weather'};
   document.querySelectorAll('nav.tabs a[data-tab]').forEach(a=>{ const s=a.querySelector('span'); if(s&&lab[a.dataset.tab]){ s.textContent=lab[a.dataset.tab]; s.setAttribute('data-notr',''); } });
   const hd=document.querySelector('header'); let tk=0;
   addEventListener('scroll',()=>{ if(tk) return; tk=requestAnimationFrame(()=>{ tk=0; const y=scrollY; if(!hd.classList.contains('scrolled')&&y>56) hd.classList.add('scrolled'); else if(hd.classList.contains('scrolled')&&y<6) hd.classList.remove('scrolled'); }); },{passive:true});
@@ -3922,8 +3928,6 @@ async function load(){
 }
 try{ const s=saved(); if(s && s.daily && s.daily.time[0]===new Date().toLocaleDateString('en-CA')) render(s,false); }catch(e){}
 $('wxRef').addEventListener('click',load);
-try{ if(localStorage.getItem(KEY+'_open')!=='0') $('wxCard').open=true; }catch(e){ $('wxCard').open=true; }
-$('wxCard').addEventListener('toggle',()=>{ try{ localStorage.setItem(KEY+'_open',$('wxCard').open?'1':'0'); }catch(e){} });
 load();
 // refresh when the app comes back to the front after 30 min
 document.addEventListener('visibilitychange',()=>{ const s=saved(); if(document.visibilityState==='visible' && (!s||Date.now()-s._at>18e5)) load(); });
