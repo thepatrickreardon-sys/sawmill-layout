@@ -543,6 +543,48 @@ body.mapview main{padding-bottom:calc(var(--tabh,0px) + 4px)}
 <!-- HOME -->
 <section data-view="home">
   <div class="card" id="areaCard" style="padding:8px 10px;margin-bottom:10px"><div class="seg wide" role="group" aria-label="Area" id="areaSeg"></div><div class="small muted" id="areaNote" style="margin-top:6px"></div></div>
+<!-- WEATHER: job-site forecast from Open-Meteo (free, no key). Last forecast is kept on the phone for no-signal days. -->
+<style>
+#wxCard summary{font-size:17px}
+#wxCard .wxsum{display:flex;align-items:center;gap:8px;font-family:var(--body);font-weight:500;font-size:14px;margin-left:auto;margin-right:6px;color:var(--ink);white-space:nowrap}
+#wxCard .wxsum svg{width:22px;height:22px}
+.wxbody{padding:0 16px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.wxbody *{min-width:0}#wxCard{min-width:0;max-width:100%;overflow:hidden}
+.wxnow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center}
+.wxnow svg{width:54px;height:54px;grid-row:span 2}
+.wxbig{font-family:var(--display);font-size:38px;font-weight:700;line-height:1}
+.wxbig small{font-size:15px;font-weight:500;color:var(--muted);margin-left:6px}
+.wxline{font-size:14px;color:var(--muted)}
+.wxflags{display:flex;flex-wrap:wrap;gap:6px}
+.wxf{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.wxf.good{background:var(--goodbg);color:var(--good)}.wxf.warn{background:var(--warnbg);color:var(--warn)}.wxf.bad{background:var(--badbg);color:var(--bad)}
+.wxh{display:flex;overflow-x:auto;gap:2px;padding-bottom:4px;scroll-snap-type:x proximity}
+.wxh div{flex:0 0 52px;text-align:center;font-size:12.5px;padding:6px 0;border-radius:10px;scroll-snap-align:start}
+.wxh div.now{background:var(--sel)}
+.wxh svg{width:24px;height:24px;display:block;margin:3px auto}
+.wxh b{display:block;font-size:14px}
+.wxh .p{color:var(--steel);font-weight:600}
+.wxdays{display:grid;gap:0;border-top:1px solid var(--line)}
+.wxd{display:grid;grid-template-columns:62px 28px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line)}
+.wxd svg{width:26px;height:26px}
+.wxd .dn{font-weight:600;line-height:1.15}.wxd .dn small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.wxd .mid{font-size:13px;color:var(--muted);min-width:0}
+.wxd .mid .wxflags{margin-top:3px}
+.wxd .t{font-size:15px;text-align:right;white-space:nowrap}.wxd .t b{font-size:17px}
+.wxd.sel{background:var(--sel);border-radius:8px}
+.wxfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.wxfoot button{min-height:36px}
+.wxerr{color:var(--warn);font-size:13px}
+</style>
+<details class="card opts" id="wxCard" data-notr style="margin-bottom:10px">
+  <summary><span id="wxT">Weather</span><span class="wxsum" id="wxSum">…</span></summary>
+  <div class="wxbody">
+    <div class="wxnow" id="wxNow"></div>
+    <div class="wxflags" id="wxNowFlags"></div>
+    <div><div class="small muted" id="wxHT" style="margin-bottom:4px">Work hours today</div><div class="wxh" id="wxHours"></div></div>
+    <div><div class="small muted" id="wxDT" style="margin-bottom:4px">This week</div><div class="wxdays" id="wxDays"></div></div>
+    <div class="wxfoot"><span class="small muted" id="wxUpd"></span><button type="button" id="wxRef">Refresh</button></div>
+  </div>
+</details>
   <details class="card opts" style="margin-bottom:10px" id="hVisitCard" open hidden>
     <summary><span id="hVisitT">First day</span><span id="hVisitN" class="muted small" style="font-family:var(--body);font-weight:400;margin-left:auto"></span></summary>
     <div style="padding:0 16px 16px" id="hVisit"></div>
@@ -3796,4 +3838,98 @@ details.sigrp[open]>summary{padding-bottom:4px}
 <style id="scanbtncss">.scanbtn{background:var(--forest2)!important;color:var(--sun)!important;border:0!important;border-radius:99px!important;min-height:36px;padding:0 12px!important;font-weight:700}</style>
 <script id="scanbtn">(function(){ document.head.appendChild(document.getElementById('scanbtncss')); const h=document.querySelector('.hpbar h2'); if(!h) return;
   const b=document.createElement('a'); b.className='scanbtn btn'; b.href='scan/'; b.textContent='🧊 3D scan'; b.style.cssText='display:inline-flex;align-items:center;text-decoration:none;font-size:14px';
-  h.after(b); const g=document.createElement('a'); g.className='scanbtn btn'; g.href='grade/'; g.textContent='⛰ 3D grade'; g.style.cssText=b.style.cssText; b.after(g); })();</script></body></html>
+  h.after(b); const g=document.createElement('a'); g.className='scanbtn btn'; g.href='grade/'; g.textContent='⛰ 3D grade'; g.style.cssText=b.style.cssText; b.after(g); })();</script><script>
+{
+const SITE={lat:41.1036,lon:-72.364,name:'Greenport'};
+const KEY='wx_'+'thirdst';
+let ES=false; try{ ES=JSON.parse(localStorage.getItem('swl_lang'))==='es'; }catch(e){}
+const T=ES?{wx:'Clima',hours:'Horas de trabajo hoy',week:'Esta semana',upd:'Actualizado',ref:'Actualizar',feels:'se siente',wind:'viento',gust:'ráfagas',rain:'lluvia',off:'Sin señal: mostrando el último pronóstico guardado.',none:'No se pudo cargar el clima. Toca Actualizar cuando tengas señal.',today:'Hoy',tom:'Mañana',sun:'Sale el sol',set:'se pone',
+  fRain:'Lluvia',fSnow:'Nieve',fFreeze:'Helada',fCold:'Frío para colar',fWind:'Viento',fStorm:'Tormenta',fGood:'Buen día de trabajo',
+  days:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']}
+ :{wx:'Weather',hours:'Work hours today',week:'This week',upd:'Updated',ref:'Refresh',feels:'feels',wind:'wind',gust:'gusts',rain:'rain',off:'No signal: showing the last saved forecast.',none:'Couldn’t load the weather. Tap Refresh when you have signal.',today:'Today',tom:'Tomorrow',sun:'Sunrise',set:'sunset',
+  fRain:'Rain',fSnow:'Snow',fFreeze:'Freeze',fCold:'Cold for concrete',fWind:'Wind',fStorm:'Storms',fGood:'Good work day',
+  days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat']};
+const $=id=>document.getElementById(id);
+$('wxT').textContent=T.wx+' · '+SITE.name; $('wxHT').textContent=T.hours; $('wxDT').textContent=T.week; $('wxRef').textContent=T.ref;
+// WMO weather codes -> words + icon kind
+const W={0:['Clear','Despejado','sun'],1:['Mostly clear','Mayormente despejado','sun'],2:['Partly cloudy','Parcialmente nublado','part'],3:['Overcast','Nublado','cloud'],45:['Fog','Niebla','fog'],48:['Freezing fog','Niebla helada','fog'],
+ 51:['Light drizzle','Llovizna ligera','rain'],53:['Drizzle','Llovizna','rain'],55:['Heavy drizzle','Llovizna fuerte','rain'],56:['Freezing drizzle','Llovizna helada','sleet'],57:['Freezing drizzle','Llovizna helada','sleet'],
+ 61:['Light rain','Lluvia ligera','rain'],63:['Rain','Lluvia','rain'],65:['Heavy rain','Lluvia fuerte','rain'],66:['Freezing rain','Lluvia helada','sleet'],67:['Freezing rain','Lluvia helada','sleet'],
+ 71:['Light snow','Nieve ligera','snow'],73:['Snow','Nieve','snow'],75:['Heavy snow','Nieve fuerte','snow'],77:['Snow grains','Granos de nieve','snow'],
+ 80:['Showers','Chubascos','rain'],81:['Showers','Chubascos','rain'],82:['Heavy showers','Chubascos fuertes','rain'],85:['Snow showers','Chubascos de nieve','snow'],86:['Snow showers','Chubascos de nieve','snow'],
+ 95:['Thunderstorms','Tormentas','storm'],96:['Thunderstorms, hail','Tormentas con granizo','storm'],99:['Thunderstorms, hail','Tormentas con granizo','storm']};
+const wd=c=>(W[c]||['—','—','cloud']);
+const word=c=>wd(c)[ES?1:0];
+const SUN='<circle cx="16" cy="16" r="6" fill="#f2b705"/><g stroke="#f2b705" stroke-width="2.2" stroke-linecap="round"><path d="M16 3v3M16 26v3M3 16h3M26 16h3M6.8 6.8l2.1 2.1M23.1 23.1l2.1 2.1M6.8 25.2l2.1-2.1M23.1 8.9l2.1-2.1"/></g>';
+const CLD=(y=0,f='#9aa8b3')=>`<path transform="translate(0 ${y})" d="M9 24h15a5 5 0 0 0 .6-10A7 7 0 0 0 11.2 13 5.5 5.5 0 0 0 9 24z" fill="${f}"/>`;
+const ICON={sun:SUN,
+ part:'<g transform="translate(-3 -4) scale(.85)">'+SUN+'</g>'+CLD(2,'#b6c2cb'),
+ cloud:CLD(0),
+ fog:CLD(-4)+'<g stroke="#9aa8b3" stroke-width="2" stroke-linecap="round"><path d="M6 25h20M9 29h14"/></g>',
+ rain:CLD(-4,'#7f8f9c')+'<g stroke="#2f7fd0" stroke-width="2.2" stroke-linecap="round"><path d="M11 24l-1.5 4M17 24l-1.5 4M23 24l-1.5 4"/></g>',
+ sleet:CLD(-4,'#7f8f9c')+'<g stroke="#2f7fd0" stroke-width="2.2" stroke-linecap="round"><path d="M11 24l-1.5 4M23 24l-1.5 4"/></g><circle cx="16.5" cy="27" r="1.8" fill="#9fc5ea"/>',
+ snow:CLD(-4,'#8d9ca8')+'<g fill="#6aa9e6"><circle cx="10.5" cy="26" r="1.9"/><circle cx="16.5" cy="28.5" r="1.9"/><circle cx="22.5" cy="26" r="1.9"/></g>',
+ storm:CLD(-4,'#5f6e7a')+'<path d="M17 21l-4 6h3.5l-2 5 6-7.5h-3.6l2-3.5z" fill="#f2b705"/>'};
+const ico=c=>`<svg viewBox="0 0 32 32" aria-hidden="true">${ICON[wd(c)[2]]}</svg>`;
+const r=n=>Math.round(n);
+const hr=s=>{const d=new Date(s);let h=d.getHours();return ES?(h+':00'):((h%12||12)+(h<12?'a':'p'));};
+const tm=s=>{const d=new Date(s);let h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');return ES?`${h}:${m}`:`${h%12||12}:${m}${h<12?'am':'pm'}`;};
+// field flags for a day: rain/snow/freeze/wind
+function flags(code,lo,hi,pp,psum,gust){
+  const f=[]; const kind=wd(code)[2];
+  if(kind==='storm') f.push(['bad',T.fStorm]);
+  if(kind==='snow'||kind==='sleet') f.push(['bad',T.fSnow]);
+  else if(pp>=50||psum>=0.1) f.push([pp>=70||psum>=0.25?'bad':'warn',`${T.fRain} ${pp}%`]);
+  if(lo<=32) f.push(['bad',`${T.fFreeze} ${r(lo)}°`]); else if(lo<40) f.push(['warn',T.fCold]);
+  if(gust>=30) f.push([gust>=40?'bad':'warn',`${T.fWind} ${r(gust)} mph`]);
+  if(!f.length) f.push(['good',T.fGood]);
+  return f;
+}
+const chips=f=>f.map(([k,t])=>`<span class="wxf ${k}">${t}</span>`).join('');
+function dayName(iso,i){ if(i===0) return T.today; if(i===1) return T.tom; return T.days[new Date(iso+'T12:00').getDay()]; }
+function render(d,stale){
+  const c=d.current, D=d.daily, H=d.hourly;
+  $('wxSum').innerHTML=`${ico(c.weather_code)}<span>${r(c.temperature_2m)}° · ${D.precipitation_probability_max[0]}% ${T.rain}</span>`;
+  $('wxNow').innerHTML=`${ico(c.weather_code)}<div class="wxbig">${r(c.temperature_2m)}°<small>${T.feels} ${r(c.apparent_temperature)}°</small></div>
+    <div class="wxline">${word(c.weather_code)} · ${T.wind} ${r(c.wind_speed_10m)} mph, ${T.gust} ${r(c.wind_gusts_10m)} · ${T.sun} ${tm(D.sunrise[0])}, ${T.set} ${tm(D.sunset[0])}</div>`;
+  $('wxNowFlags').innerHTML=chips(flags(D.weather_code[0],D.temperature_2m_min[0],D.temperature_2m_max[0],D.precipitation_probability_max[0],D.precipitation_sum[0],D.wind_gusts_10m_max[0]));
+  // hourly 6am–6pm today
+  const today=D.time[0], nowH=new Date().getHours();
+  let hs='';
+  H.time.forEach((t,i)=>{ if(!t.startsWith(today)) return; const h=+t.slice(11,13); if(h<6||h>18) return;
+    hs+=`<div class="${h===nowH?'now':''}">${hr(t)}${ico(H.weather_code[i])}<b>${r(H.temperature_2m[i])}°</b><span class="p">${H.precipitation_probability[i]}%</span><br><span class="muted">${r(H.wind_speed_10m[i])}</span></div>`; });
+  $('wxHours').innerHTML=hs;
+  const nowEl=$('wxHours').querySelector('.now'); if(nowEl) $('wxHours').scrollLeft=Math.max(0,nowEl.offsetLeft-60);
+  $('wxDays').innerHTML=D.time.map((t,i)=>`<div class="wxd${i===0?' sel':''}"><div class="dn">${dayName(t,i)}<small>${+t.slice(5,7)}/${+t.slice(8,10)}</small></div>${ico(D.weather_code[i])}
+    <div class="mid">${word(D.weather_code[i])} · ${T.wind} ${r(D.wind_speed_10m_max[i])}${D.precipitation_sum[i]>0?` · ${D.precipitation_sum[i].toFixed(2)}″`:''}<div class="wxflags">${chips(flags(D.weather_code[i],D.temperature_2m_min[i],D.temperature_2m_max[i],D.precipitation_probability_max[i],D.precipitation_sum[i],D.wind_gusts_10m_max[i]))}</div></div>
+    <div class="t"><b>${r(D.temperature_2m_max[i])}°</b> <span class="muted">${r(D.temperature_2m_min[i])}°</span></div></div>`).join('');
+  const u=new Date(d._at);
+  $('wxUpd').innerHTML=(stale?`<span class="wxerr">${T.off}</span><br>`:'')+`${T.upd} ${u.toLocaleDateString(ES?'es':'en-US',{weekday:'short'})} ${tm(u)}`;
+}
+const URL_='https://api.open-meteo.com/v1/forecast?latitude='+SITE.lat+'&longitude='+SITE.lon+
+ '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m'+
+ '&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m'+
+ '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset'+
+ '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FNew_York&forecast_days=7';
+function saved(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } }
+async function load(){
+  $('wxRef').disabled=true;
+  try{
+    const res=await fetch(URL_,{cache:'no-store'}); if(!res.ok) throw 0;
+    const d=await res.json(); d._at=Date.now(); try{ localStorage.setItem(KEY,JSON.stringify(d)); }catch(e){}
+    render(d,false);
+  }catch(e){
+    const s=saved(); if(s) render(s,true); else { $('wxSum').textContent='—'; $('wxUpd').innerHTML=`<span class="wxerr">${T.none}</span>`; }
+  }
+  $('wxRef').disabled=false;
+}
+try{ const s=saved(); if(s && s.daily && s.daily.time[0]===new Date().toLocaleDateString('en-CA')) render(s,false); }catch(e){}
+$('wxRef').addEventListener('click',load);
+try{ if(localStorage.getItem(KEY+'_open')!=='0') $('wxCard').open=true; }catch(e){ $('wxCard').open=true; }
+$('wxCard').addEventListener('toggle',()=>{ try{ localStorage.setItem(KEY+'_open',$('wxCard').open?'1':'0'); }catch(e){} });
+load();
+// refresh when the app comes back to the front after 30 min
+document.addEventListener('visibilitychange',()=>{ const s=saved(); if(document.visibilityState==='visible' && (!s||Date.now()-s._at>18e5)) load(); });
+}
+</script>
+</body></html>
