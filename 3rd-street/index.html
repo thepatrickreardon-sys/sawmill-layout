@@ -597,7 +597,7 @@ nav.tabs{grid-template-columns:repeat(4,1fr)!important}
 .wxd .mid{font-size:13px;color:var(--muted);min-width:0}
 .wxd .mid .wxflags{margin-top:3px}
 .wxd .t{font-size:15px;text-align:right;white-space:nowrap}.wxd .t b{font-size:17px}
-.wxd.sel{background:var(--sel);border-radius:8px}
+.wxd{cursor:pointer;-webkit-tap-highlight-color:transparent}.wxd:focus-visible{outline:2px solid var(--paint);outline-offset:2px}.wxd.sel{background:var(--sel);border-radius:8px;box-shadow:inset 3px 0 0 var(--paint)}
 .wxfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .wxfoot button{min-height:36px}
 .wxerr{color:var(--warn);font-size:13px}
@@ -3849,14 +3849,14 @@ details.sigrp[open]>summary{padding-bottom:4px}
 const SITE={lat:41.1036,lon:-72.364,name:'Greenport'};
 const KEY='wx_'+'thirdst';
 let ES=false; try{ ES=JSON.parse(localStorage.getItem('swl_lang'))==='es'; }catch(e){}
-const T=ES?{wx:'Clima',hours:'Horas de trabajo hoy',week:'Esta semana',upd:'Actualizado',ref:'Actualizar',feels:'se siente',wind:'viento',gust:'ráfagas',rain:'lluvia',off:'Sin señal: mostrando el último pronóstico guardado.',none:'No se pudo cargar el clima. Toca Actualizar cuando tengas señal.',today:'Hoy',tom:'Mañana',sun:'Sale el sol',set:'se pone',
+const T=ES?{wx:'Clima',hours:'Horas de trabajo hoy',hoursOn:'Horas de trabajo',tap:'Toca un día para ver sus horas',week:'Esta semana',upd:'Actualizado',ref:'Actualizar',feels:'se siente',wind:'viento',gust:'ráfagas',rain:'lluvia',off:'Sin señal: mostrando el último pronóstico guardado.',none:'No se pudo cargar el clima. Toca Actualizar cuando tengas señal.',today:'Hoy',tom:'Mañana',sun:'Sale el sol',set:'se pone',
   fRain:'Lluvia',fSnow:'Nieve',fFreeze:'Helada',fCold:'Frío para colar',fWind:'Viento',fStorm:'Tormenta',fGood:'Buen día de trabajo',
   days:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']}
- :{wx:'Weather',hours:'Work hours today',week:'This week',upd:'Updated',ref:'Refresh',feels:'feels',wind:'wind',gust:'gusts',rain:'rain',off:'No signal: showing the last saved forecast.',none:'Couldn’t load the weather. Tap Refresh when you have signal.',today:'Today',tom:'Tomorrow',sun:'Sunrise',set:'sunset',
+ :{wx:'Weather',hours:'Work hours today',hoursOn:'Work hours',tap:'Tap a day for its hours',week:'This week',upd:'Updated',ref:'Refresh',feels:'feels',wind:'wind',gust:'gusts',rain:'rain',off:'No signal: showing the last saved forecast.',none:'Couldn’t load the weather. Tap Refresh when you have signal.',today:'Today',tom:'Tomorrow',sun:'Sunrise',set:'sunset',
   fRain:'Rain',fSnow:'Snow',fFreeze:'Freeze',fCold:'Cold for concrete',fWind:'Wind',fStorm:'Storms',fGood:'Good work day',
   days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat']};
 const $=id=>document.getElementById(id);
-$('wxT').textContent=T.wx+' · '+SITE.name; $('wxHT').textContent=T.hours; $('wxDT').textContent=T.week; $('wxRef').textContent=T.ref;
+$('wxT').textContent=T.wx+' · '+SITE.name; $('wxHT').textContent=T.hours; $('wxDT').textContent=T.week+' · '+T.tap; $('wxRef').textContent=T.ref;
 // WMO weather codes -> words + icon kind
 const W={0:['Clear','Despejado','sun'],1:['Mostly clear','Mayormente despejado','sun'],2:['Partly cloudy','Parcialmente nublado','part'],3:['Overcast','Nublado','cloud'],45:['Fog','Niebla','fog'],48:['Freezing fog','Niebla helada','fog'],
  51:['Light drizzle','Llovizna ligera','rain'],53:['Drizzle','Llovizna','rain'],55:['Heavy drizzle','Llovizna fuerte','rain'],56:['Freezing drizzle','Llovizna helada','sleet'],57:['Freezing drizzle','Llovizna helada','sleet'],
@@ -3893,20 +3893,35 @@ function flags(code,lo,hi,pp,psum,gust){
 }
 const chips=f=>f.map(([k,t])=>`<span class="wxf ${k}">${t}</span>`).join('');
 function dayName(iso,i){ if(i===0) return T.today; if(i===1) return T.tom; return T.days[new Date(iso+'T12:00').getDay()]; }
+let DATA=null, SEL=0;
+// hourly 6am–6pm for the picked day
+function renderHours(){
+  const D=DATA.daily, H=DATA.hourly, day=D.time[SEL], nowH=new Date().getHours();
+  $('wxHT').textContent=SEL===0?T.hours:`${T.hoursOn} · ${dayName(day,SEL)} ${+day.slice(5,7)}/${+day.slice(8,10)}`;
+  let hs='';
+  H.time.forEach((t,i)=>{ if(!t.startsWith(day)) return; const h=+t.slice(11,13); if(h<6||h>18) return;
+    hs+=`<div class="${SEL===0&&h===nowH?'now':''}">${hr(t)}${ico(H.weather_code[i])}<b>${r(H.temperature_2m[i])}°</b><span class="p">${H.precipitation_probability[i]}%</span><br><span class="muted">${r(H.wind_speed_10m[i])}</span></div>`; });
+  $('wxHours').innerHTML=hs;
+  const nowEl=$('wxHours').querySelector('.now'); $('wxHours').scrollLeft=nowEl?Math.max(0,nowEl.offsetLeft-60):0;
+}
+function pickDay(i){
+  SEL=i; document.querySelectorAll('#wxDays .wxd').forEach(el=>el.classList.toggle('sel',+el.dataset.i===i));
+  renderHours();
+  const box=$('wxHT').parentElement, top=box.getBoundingClientRect().top, hh=(document.querySelector('header')||{}).offsetHeight||0;
+  if(top<hh||top>innerHeight*0.6) window.scrollBy({top:top-hh-12,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+$('wxDays').addEventListener('click',e=>{ const el=e.target.closest('.wxd'); if(el) pickDay(+el.dataset.i); });
+$('wxDays').addEventListener('keydown',e=>{ const el=e.target.closest('.wxd'); if(el&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); pickDay(+el.dataset.i); } });
 function render(d,stale){
+  DATA=d;
   const c=d.current, D=d.daily, H=d.hourly;
   $('wxSum').innerHTML=`${ico(c.weather_code)}<span>${r(c.temperature_2m)}° · ${D.precipitation_probability_max[0]}% ${T.rain}</span>`;
   $('wxNow').innerHTML=`${ico(c.weather_code)}<div class="wxbig">${r(c.temperature_2m)}°<small>${T.feels} ${r(c.apparent_temperature)}°</small></div>
     <div class="wxline">${word(c.weather_code)} · ${T.wind} ${r(c.wind_speed_10m)} mph, ${T.gust} ${r(c.wind_gusts_10m)} · ${T.sun} ${tm(D.sunrise[0])}, ${T.set} ${tm(D.sunset[0])}</div>`;
   $('wxNowFlags').innerHTML=chips(flags(D.weather_code[0],D.temperature_2m_min[0],D.temperature_2m_max[0],D.precipitation_probability_max[0],D.precipitation_sum[0],D.wind_gusts_10m_max[0]));
-  // hourly 6am–6pm today
-  const today=D.time[0], nowH=new Date().getHours();
-  let hs='';
-  H.time.forEach((t,i)=>{ if(!t.startsWith(today)) return; const h=+t.slice(11,13); if(h<6||h>18) return;
-    hs+=`<div class="${h===nowH?'now':''}">${hr(t)}${ico(H.weather_code[i])}<b>${r(H.temperature_2m[i])}°</b><span class="p">${H.precipitation_probability[i]}%</span><br><span class="muted">${r(H.wind_speed_10m[i])}</span></div>`; });
-  $('wxHours').innerHTML=hs;
-  const nowEl=$('wxHours').querySelector('.now'); if(nowEl) $('wxHours').scrollLeft=Math.max(0,nowEl.offsetLeft-60);
-  $('wxDays').innerHTML=D.time.map((t,i)=>`<div class="wxd${i===0?' sel':''}"><div class="dn">${dayName(t,i)}<small>${+t.slice(5,7)}/${+t.slice(8,10)}</small></div>${ico(D.weather_code[i])}
+  if(SEL>=D.time.length) SEL=0;
+  renderHours();
+  $('wxDays').innerHTML=D.time.map((t,i)=>`<div class="wxd${i===SEL?' sel':''}" data-i="${i}" role="button" tabindex="0"><div class="dn">${dayName(t,i)}<small>${+t.slice(5,7)}/${+t.slice(8,10)}</small></div>${ico(D.weather_code[i])}
     <div class="mid">${word(D.weather_code[i])} · ${T.wind} ${r(D.wind_speed_10m_max[i])}${D.precipitation_sum[i]>0?` · ${D.precipitation_sum[i].toFixed(2)}″`:''}<div class="wxflags">${chips(flags(D.weather_code[i],D.temperature_2m_min[i],D.temperature_2m_max[i],D.precipitation_probability_max[i],D.precipitation_sum[i],D.wind_gusts_10m_max[i]))}</div></div>
     <div class="t"><b>${r(D.temperature_2m_max[i])}°</b> <span class="muted">${r(D.temperature_2m_min[i])}°</span></div></div>`).join('');
   const u=new Date(d._at);
