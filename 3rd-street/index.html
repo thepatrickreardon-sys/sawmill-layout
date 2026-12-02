@@ -559,8 +559,8 @@ nav.tabs{grid-template-columns:repeat(4,1fr)!important}
       <div class="row"><button type="button" class="primary" id="dicSave">Save reminder</button><button type="button" id="dicAgain" hidden>Talk again</button><button type="button" id="dicCancel">Cancel</button></div>
     </div>
     <div class="hpwrap">
-      <div class="hpbox" id="hpBox"><div class="hpin" id="hpIn"><img id="hpImg" alt="Plan overview" draggable="false"><div id="hpMarks"></div></div></div>
-      <div class="mapctl"><button id="hpZin" aria-label="Zoom in">+</button><button id="hpZout" aria-label="Zoom out">−</button><button id="hpZfit" aria-label="Fit plan">⤢</button></div>
+      <div class="hpbox" id="hpBox"><div class="hpin" id="hpIn"><div id="hpRot"><img id="hpImg" alt="Plan overview" draggable="false"><div id="hpMarks"></div></div></div></div>
+      <div class="mapctl"><button id="hpZin" aria-label="Zoom in">+</button><button id="hpZout" aria-label="Zoom out">−</button><button id="hpZfit" aria-label="Fit plan">⤢</button><button class="rotb" data-rot aria-label="Rotate map 90 degrees" title="Rotate map">↻</button></div>
       <div class="bubble hpbub" id="bub4" hidden></div>
     </div>
     <div class="hplegend small muted"><span><i class="hpdot"></i> pole</span><span><i class="hpcomp"></i> component sheet</span><span>Pinch or +/− to zoom</span></div>
@@ -676,7 +676,7 @@ nav.tabs{grid-template-columns:repeat(4,1fr)!important}
     <div id="shotTags"></div>
     <div class="mcard" id="sCard" hidden></div>
     <div class="maphint">Drag to move · pinch to zoom · tap a hole</div>
-    <div class="mapctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit layout">⤢</button></div>
+    <div class="mapctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit layout">⤢</button><button class="rotb" data-rot aria-label="Rotate map 90 degrees" title="Rotate map">↻</button></div>
   </div>
   <div class="ebar" id="eBar" hidden>
     <div class="eseg" role="group" aria-label="Elevation view"><button data-em="g" aria-pressed="true">Ground</button><button data-em="cf" aria-pressed="false">Cut / fill</button><button data-em="dig" aria-pressed="false">Dig</button></div>
@@ -696,7 +696,7 @@ nav.tabs{grid-template-columns:repeat(4,1fr)!important}
     <svg id="poleplan" role="img" aria-label="Post map: tap a post to see its marks"></svg>
     <div class="bubble" id="bub2" hidden></div>
     <div class="maphint">Tap a post to see its marks</div>
-    <div class="mapctl"><button id="pzin" aria-label="Zoom in">+</button><button id="pzout" aria-label="Zoom out">−</button><button id="pzfit" aria-label="Fit structure">⤢</button></div>
+    <div class="mapctl"><button id="pzin" aria-label="Zoom in">+</button><button id="pzout" aria-label="Zoom out">−</button><button id="pzfit" aria-label="Fit structure">⤢</button><button class="rotb" data-rot aria-label="Rotate map 90 degrees" title="Rotate map">↻</button></div>
   </div>
   <div class="card">
     <h2>Pole marks</h2>
@@ -718,7 +718,7 @@ nav.tabs{grid-template-columns:repeat(4,1fr)!important}
     <div class="pickpill" id="pickPill" hidden></div>
     <button class="calcbtn" id="calcBtn" aria-pressed="false">🧮 Calculate concrete</button>
     <div class="maphint">Tap a footing for details</div>
-    <div class="mapctl"><button id="fzin" aria-label="Zoom in">+</button><button id="fzout" aria-label="Zoom out">−</button><button id="fzfit" aria-label="Fit layout">⤢</button></div>
+    <div class="mapctl"><button id="fzin" aria-label="Zoom in">+</button><button id="fzout" aria-label="Zoom out">−</button><button id="fzfit" aria-label="Fit layout">⤢</button><button class="rotb" data-rot aria-label="Rotate map 90 degrees" title="Rotate map">↻</button></div>
   </div>
   <div class="card" id="pickCard" hidden>
     <div class="picktop"><h3 style="margin:0">Add up concrete</h3><button id="pickToggle" class="primary" aria-pressed="false">Select footings</button></div>
@@ -1170,15 +1170,22 @@ const svg = document.getElementById('plan'), NS='http://www.w3.org/2000/svg';
 const DECKS = JOB.decks;
 // map coords: x right, y down (feet). plan y is up, so flip.
 const mx = v => v/12, my = v => -v/12;
+/* map rotation: one setting for every map, turns the drawing to match how you're standing */
+const MROT={deg:(+store.get('maprot',0)||0)%360};
+const RC=()=>({x:(mx(FP.L)+mx(FP.R))/2, y:(my(FP.T)+my(FP.B))/2});
+function rp(x,y){ const d=MROT.deg; if(!d) return {x,y}; const c=RC(), dx=x-c.x, dy=y-c.y;
+  if(d===90) return {x:c.x-dy,y:c.y+dx}; if(d===180) return {x:c.x-dx,y:c.y-dy}; return {x:c.x+dy,y:c.y-dx}; }
+function rbox(x0,x1,y0,y1){ const q=[rp(x0,y0),rp(x1,y0),rp(x0,y1),rp(x1,y1)], xs=q.map(p=>p.x), ys=q.map(p=>p.y); return {x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}; }
+const fpBox=()=>rbox(mx(FP.L),mx(FP.R),my(FP.T),my(FP.B));
 const FPOLY=(JOB.fpPoly||null);
 const fpPts=(f)=>FPOLY.map(([x,y])=>f(x,y)).join(' ');
 
 let vb = null;
-function fit(){ vb = {x:mx(FP.L)-4, y:my(FP.T)-4, w:(FP.R-FP.L)/12+8, h:(FP.T-FP.B)/12+8}; applyVB(); }
+function fit(){ const B=fpBox(); vb = {x:B.x0-4, y:B.y0-4, w:B.x1-B.x0+8, h:B.y1-B.y0+8}; applyVB(); }
 function capZoom(V,f,el,W,H){ if(f<=1) return f; const r=el.getBoundingClientRect(), a=(r.width&&r.height)?r.width/r.height:W/H; const fw=Math.max(W,H*a); if(V.w>=fw-1e-6) return 1; return Math.min(f,fw/V.w); }
 function centerClamp(V,x0,x1,y0,y1){ let cx=V.x+V.w/2, cy=V.y+V.h/2; cx=Math.min(Math.max(cx,x0),x1); cy=Math.min(Math.max(cy,y0),y1); V.x=cx-V.w/2; V.y=cy-V.h/2; }
-function postBox(){ const xs=POSTS.map(h=>mx(h.x)), ys=POSTS.map(h=>my(h.y)); return {x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}; }
-function vbClamp(){ const x0=mx(FP.L), x1=mx(FP.R), y0=my(FP.T), y1=my(FP.B);
+function postBox(){ const q=POSTS.map(h=>rp(mx(h.x),my(h.y))), xs=q.map(p=>p.x), ys=q.map(p=>p.y); return {x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}; }
+function vbClamp(){ const {x0,x1,y0,y1}=fpBox();
   let cx=vb.x+vb.w/2, cy=vb.y+vb.h/2; cx=Math.min(Math.max(cx,x0),x1); cy=Math.min(Math.max(cy,y0),y1); vb.x=cx-vb.w/2; vb.y=cy-vb.h/2; }
 /* pan/zoom: update the numbers right away, repaint at most once per screen frame */
 const VBQ=new Set(); let vbRaf=0;
@@ -1227,7 +1234,7 @@ function drawMap(){
 // pan / zoom
 const ptrs=new Map(); let moved=0, pinch0=null;
 function toSvg(cx,cy){ const r=svg.getBoundingClientRect(); return {x:vb.x+(cx-r.left)/r.width*vb.w, y:vb.y+(cy-r.top)/r.height*vb.h}; }
-function zoomAt(f, cx, cy){ if(f<1){ const minW=10; if(vb.w*f<minW) f=minW/vb.w; if(f>=0.9999) return; } if(f>1){ const mw=(FP.R-FP.L)/12+8, mh=(FP.T-FP.B)/12+8; if(vb.w>=mw-1e-6 && vb.h>=mh-1e-6) return; const r=svg.getBoundingClientRect(), a=r.width&&r.height?r.width/r.height:mw/mh; const fitW=Math.max(mw, mh*a); f=Math.min(f, fitW/vb.w); if(f<=1.0001) return; } const p=toSvg(cx,cy); vb.x=p.x-(p.x-vb.x)*f; vb.y=p.y-(p.y-vb.y)*f; vb.w*=f; vb.h*=f; applyVB(); }
+function zoomAt(f, cx, cy){ if(f<1){ const minW=10; if(vb.w*f<minW) f=minW/vb.w; if(f>=0.9999) return; } if(f>1){ const FB=fpBox(), mw=FB.x1-FB.x0+8, mh=FB.y1-FB.y0+8; if(vb.w>=mw-1e-6 && vb.h>=mh-1e-6) return; const r=svg.getBoundingClientRect(), a=r.width&&r.height?r.width/r.height:mw/mh; const fitW=Math.max(mw, mh*a); f=Math.min(f, fitW/vb.w); if(f<=1.0001) return; } const p=toSvg(cx,cy); vb.x=p.x-(p.x-vb.x)*f; vb.y=p.y-(p.y-vb.y)*f; vb.w*=f; vb.h*=f; applyVB(); }
 svg.addEventListener('pointerdown',e=>{ svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=0; if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch0={d:Math.hypot(a.x-b.x,a.y-b.y)}; } });
 svg.addEventListener('pointermove',e=>{ if(!ptrs.has(e.pointerId)) return; const prev=ptrs.get(e.pointerId); const cur={x:e.clientX,y:e.clientY}; ptrs.set(e.pointerId,cur);
   if(ptrs.size===1){ const r=svg.getBoundingClientRect(); const dx=(cur.x-prev.x)/r.width*vb.w, dy=(cur.y-prev.y)/r.height*vb.h; vb.x-=dx; vb.y-=dy; moved+=Math.abs(cur.x-prev.x)+Math.abs(cur.y-prev.y); applyVB(); }
@@ -1296,8 +1303,8 @@ const POSTS=HOLES.filter(h=>h.post).sort((a,b)=>hcmp(a.h,b.h));
 let pvb=null, psel=null;
 const setPVB=()=>psvg.setAttribute('viewBox',`${pvb.x} ${pvb.y} ${pvb.w} ${pvb.h}`);
 function papply(){ const B=postBox(); centerClamp(pvb,B.x0,B.x1,B.y0,B.y1); vbFrame(setPVB); }
-function pfit(){ const xs=POSTS.map(h=>mx(h.x)), ys=POSTS.map(h=>my(h.y));
-  const x0=Math.min(...xs)-3,x1=Math.max(...xs)+3,y0=Math.min(...ys)-3,y1=Math.max(...ys)+3; pvb={x:x0,y:y0,w:x1-x0,h:y1-y0}; papply(); }
+function pfit(){ const PB=postBox();
+  const x0=PB.x0-3,x1=PB.x1+3,y0=PB.y0-3,y1=PB.y1+3; pvb={x:x0,y:y0,w:x1-x0,h:y1-y0}; papply(); }
 function pel(tag,attrs,parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); (parent||psvg).appendChild(e); return e; }
 function drawPoleMap(){
   psvg.innerHTML=''; const cs=getComputedStyle(document.documentElement), C=k=>cs.getPropertyValue(k).trim();
@@ -1691,7 +1698,7 @@ function fieldShow(talk){
 }
 function fieldMini(r){
   const m=document.getElementById('fMini'), P=points(), cs=getComputedStyle(fm), C=k=>cs.getPropertyValue(k).trim(), set=KSET[F.kind]();
-  const pad=3; m.setAttribute('viewBox',`${mx(FP.L)-pad} ${my(FP.T)-pad} ${(FP.R-FP.L)/12+2*pad} ${(FP.T-FP.B)/12+2*pad}`);
+  const pad=3, MB=fpBox(); m.setAttribute('viewBox',`${MB.x0-pad} ${MB.y0-pad} ${MB.x1-MB.x0+2*pad} ${MB.y1-MB.y0+2*pad}`);
   let svgs=FPOLY?`<polygon points="${fpPts((x,y)=>mx(x)+','+my(y))}" fill="none" stroke="${C('--steel')}" stroke-width="0.4"/>`:`<rect x="${mx(FP.L)}" y="${my(FP.T)}" width="${(FP.R-FP.L)/12}" height="${(FP.T-FP.B)/12}" fill="none" stroke="${C('--steel')}" stroke-width="0.4"/>`;
   for (const d of DECKS) svgs+=`<polygon points="${d.p.map(n=>`${mx(BYH[n].x)},${my(BYH[n].y)}`).join(' ')}" fill="${C('--line')}" fill-opacity="0.12" stroke="none"/>`;
   if (F.kind==='layout') for (const k of [r.a,r.b]) if(P[k]) svgs+=`<line x1="${mx(P[k].x)}" y1="${my(P[k].y)}" x2="${mx(r.h.x)}" y2="${my(r.h.y)}" stroke="${C('--paint')}" stroke-width="0.35" stroke-dasharray="1 .6"/>`;
@@ -1835,9 +1842,9 @@ function footHTML(h){
     <div class="note" style="margin-top:6px">${esc(G.g.note)}</div>${G.g.doc?`<div class="docs"><button data-doc="${G.g.doc}" data-page="${G.g.page}">See sheet</button></div>`:''}`; }
   return head;
 }
-function ffit(){ fvb={x:mx(FP.L)-3,y:my(FP.T)-3,w:(FP.R-FP.L)/12+6,h:(FP.T-FP.B)/12+6}; fapply(); }
+function ffit(){ const B=fpBox(); fvb={x:B.x0-3,y:B.y0-3,w:B.x1-B.x0+6,h:B.y1-B.y0+6}; fapply(); }
 const setFVB=()=>fsvg.setAttribute('viewBox',`${fvb.x} ${fvb.y} ${fvb.w} ${fvb.h}`);
-function fapply(){ centerClamp(fvb,mx(FP.L),mx(FP.R),my(FP.T),my(FP.B)); vbFrame(setFVB); }
+function fapply(){ const B=fpBox(); centerClamp(fvb,B.x0,B.x1,B.y0,B.y1); vbFrame(setFVB); }
 function drawFoot(){
   const cs=getComputedStyle(document.documentElement), C=k=>cs.getPropertyValue(k).trim(), font='Satoshi, sans-serif';
   let o=FPOLY?`<polygon points="${fpPts((x,y)=>mx(x)+','+my(y))}" fill="${C('--bg')}" stroke="${C('--steel')}" stroke-width="0.3"/>`:`<rect x="${mx(FP.L)}" y="${my(FP.T)}" width="${(FP.R-FP.L)/12}" height="${(FP.T-FP.B)/12}" fill="${C('--bg')}" stroke="${C('--steel')}" stroke-width="0.3"/>`;
@@ -1865,13 +1872,13 @@ function renderFootList(){
 }
 document.getElementById('ftTypes').addEventListener('click',e=>{ const b=e.target.closest('[data-ft]'); if(!b) return; ftFilter = ftFilter===b.dataset.ft ? null : b.dataset.ft; renderFootTypes(); drawFoot(); });
 document.getElementById('ftList').addEventListener('click',e=>{ const b=e.target.closest('[data-fh]'); if(!b) return; selectFoot(hk(b.dataset.fh)); document.querySelector('[data-view=footings] .mapbox').scrollIntoView({behavior:'smooth',block:'start'}); });
-function selectFoot(n){ open3=n; const h=BYH[n]; if(fvb && (mx(h.x)<fvb.x||mx(h.x)>fvb.x+fvb.w||my(h.y)<fvb.y||my(h.y)>fvb.y+fvb.h)) ffit(); drawFoot(); posBubbles(); }
+function selectFoot(n){ open3=n; const h=BYH[n]; const hq=rp(mx(h.x),my(h.y)); if(fvb && (hq.x<fvb.x||hq.x>fvb.x+fvb.w||hq.y<fvb.y||hq.y>fvb.y+fvb.h)) ffit(); drawFoot(); posBubbles(); }
 const bub3=document.getElementById('bub3');
 bub3.addEventListener('click',e=>{ if(e.target.closest('[data-close]')){ open3=null; drawFoot(); posBubbles(); } });
 (function(){
   const ptrs=new Map(); let moved=0, pinch=null;
   const toS=(cx,cy)=>{const r=fsvg.getBoundingClientRect(); return {x:fvb.x+(cx-r.left)/r.width*fvb.w,y:fvb.y+(cy-r.top)/r.height*fvb.h};};
-  const zoom=(f,cx,cy)=>{f=capZoom(fvb,f,fsvg,(FP.R-FP.L)/12+6,(FP.T-FP.B)/12+6); if(f===1) return; const p=toS(cx,cy); fvb.x=p.x-(p.x-fvb.x)*f; fvb.y=p.y-(p.y-fvb.y)*f; fvb.w*=f; fvb.h*=f; fapply();};
+  const zoom=(f,cx,cy)=>{const FB=fpBox(); f=capZoom(fvb,f,fsvg,FB.x1-FB.x0+6,FB.y1-FB.y0+6); if(f===1) return; const p=toS(cx,cy); fvb.x=p.x-(p.x-fvb.x)*f; fvb.y=p.y-(p.y-fvb.y)*f; fvb.w*=f; fvb.h*=f; fapply();};
   fsvg.addEventListener('pointerdown',e=>{fsvg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);}});
   fsvg.addEventListener('pointermove',e=>{ if(!ptrs.has(e.pointerId)) return; const pr=ptrs.get(e.pointerId), cu={x:e.clientX,y:e.clientY}; ptrs.set(e.pointerId,cu);
     if(ptrs.size===1){const r=fsvg.getBoundingClientRect(); fvb.x-=(cu.x-pr.x)/r.width*fvb.w; fvb.y-=(cu.y-pr.y)/r.height*fvb.h; moved+=Math.abs(cu.x-pr.x)+Math.abs(cu.y-pr.y); fapply();}
@@ -2076,7 +2083,11 @@ document.getElementById('mBtn').onclick=()=>{ MS.on=!MS.on; MS.pts=[]; document.
 {
   const HP0=JOB.homePlan||{page:362,img:[3400,2200],crop:[200,320,2800,1640],o:[204,398],k:2.08}; const ISOH=JOB.iso&&JOB.iso.hot?JOB.iso:null;
   let V3H=!!(ISOH&&store.get('home3d',false)); let HP=V3H?ISOH:HP0, CROP=HP.crop, IMG=HP.img;
-  function setImg(){ const im=document.getElementById('hpImg'); im.src=`sheets/p-${String(HP.page).padStart(3,'0')}.jpg`; im.width=IMG[0]; im.height=IMG[1]; im.style.width=(IMG[0]/CROP[2]*100)+'%'; im.style.left=(-CROP[0]/CROP[2]*100)+'%'; im.style.top=(-CROP[1]/CROP[3]*100)+'%'; document.getElementById('hpBox').style.aspectRatio=CROP[2]+'/'+CROP[3]; document.getElementById('hpIn').style.aspectRatio=CROP[2]+'/'+CROP[3]; document.getElementById('hpBox').classList.toggle('iso3',V3H); }
+  function setImg(){ const im=document.getElementById('hpImg'); im.src=`sheets/p-${String(HP.page).padStart(3,'0')}.jpg`; im.width=IMG[0]; im.height=IMG[1]; im.style.width=(IMG[0]/CROP[2]*100)+'%'; im.style.left=(-CROP[0]/CROP[2]*100)+'%'; im.style.top=(-CROP[1]/CROP[3]*100)+'%'; document.getElementById('hpBox').style.aspectRatio=CROP[2]+'/'+CROP[3]; document.getElementById('hpIn').style.aspectRatio=CROP[2]+'/'+CROP[3]; document.getElementById('hpBox').classList.toggle('iso3',V3H); hpRotApply(); }
+  function hpRotApply(){ const d=MROT.deg, odd=d%180!==0, a=CROP[2]/CROP[3], R=document.getElementById('hpRot'), bx=document.getElementById('hpBox'), ii=document.getElementById('hpIn');
+    const ar=odd?CROP[3]+'/'+CROP[2]:CROP[2]+'/'+CROP[3]; bx.style.aspectRatio=ar; ii.style.aspectRatio=ar; bx.style.setProperty('--hpr',d+'deg');
+    R.style.width=odd?(a*100)+'%':'100%'; R.style.aspectRatio=CROP[2]+'/'+CROP[3]; R.style.transform=`translate(-50%,-50%) rotate(${d}deg)`; }
+  window.hpRotApply=()=>{ hpRotApply(); };
   setImg();
   const box=document.getElementById('hpBox'), inn=document.getElementById('hpIn'), marks=document.getElementById('hpMarks'), bub=document.getElementById('bub4');
   let HS=(JOB.hotspots||{})[HP.page]||[], HSZ=JOB.hotspotSize||IMG;
@@ -2106,6 +2117,9 @@ document.getElementById('mBtn').onclick=()=>{ MS.on=!MS.on; MS.pts=[]; document.
     return out+Object.keys(m).map(n=>{ const [ox,oy]=pxOf(BYH[n]); const [l,t]=toPct(ox,oy); const late=m[n].some(r=>remState(r)==='late');
       return `<button class="hprem${late?' late':''}" data-remh="${n}" style="left:${l}%;top:${t}%" aria-label="${esc(L('Reminder')+' · '+(LANG==='es'?'Hoyo ':'Hole ')+n)}" title="${esc(m[n].map(r=>r.text).join(' · '))}"><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 1.5L23 20.5H1z"/><text x="12" y="18.3" text-anchor="middle">!</text></svg></button>`; }).join(''); }
   window.hpDraw=draw;
+  function hpLocal(X,Y){ const R=document.getElementById('hpRot'), o=inn.getBoundingClientRect(), W=R.offsetWidth, H=R.offsetHeight, dx=X-(o.left+o.width/2), dy=Y-(o.top+o.height/2), t=-MROT.deg*Math.PI/180, c=Math.cos(t), sn=Math.sin(t);
+    const lx=dx*c-dy*sn, ly=dx*sn+dy*c; return {px:(lx+W/2)/W*100, py:(ly+H/2)/H*100, width:W, height:H}; }
+  const rPct=(u,v)=>{ const d=MROT.deg; return d===90?[1-v,u]:d===180?[1-u,1-v]:d===270?[v,1-u]:[u,v]; };
   function setZ(z, cx, cy){ // cx,cy = point in box client coords to keep still
     const r=box.getBoundingClientRect(); cx=cx??r.width/2; cy=cy??r.height/2;
     const fx=(box.scrollLeft+cx)/inn.offsetWidth, fy=(box.scrollTop+cy)/inn.offsetHeight;
@@ -2135,7 +2149,7 @@ document.getElementById('mBtn').onclick=()=>{ MS.on=!MS.on; MS.pts=[]; document.
   box.addEventListener('pointerdown',e=>{ down={x:e.clientX,y:e.clientY}; moved=false; });
   box.addEventListener('pointermove',e=>{ if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>8) moved=true; });
   box.addEventListener('click',e=>{
-    if(moved) return; const rb=e.target.closest('[data-remh],[data-remc]'); if(rb){ openRemFor(rb.dataset.remh,rb.dataset.remc); return; } const r=inn.getBoundingClientRect(); const px=(e.clientX-r.left)/r.width*100, py=(e.clientY-r.top)/r.height*100;
+    if(moved) return; const rb=e.target.closest('[data-remh],[data-remc]'); if(rb){ openRemFor(rb.dataset.remh,rb.dataset.remc); return; } const r=hpLocal(e.clientX,e.clientY), px=r.px, py=r.py;
     let best=null,bd=1e9; for(const p of poles){ const dx=(p.l-px)/100*r.width, dy=(p.t-py)/100*r.height, d=Math.hypot(dx,dy); if(d<bd){bd=d;best=p;} }
     const hits=comps.filter(c=>px>=c.l&&px<=c.r&&py>=c.t&&py<=c.b);
     if(best&&bd<=(JOB.hpAll?(hits.length?(hz<3?-1:8):14):22)){ showPole(best.h,hits.map(c=>c.k)); return; }
@@ -2155,7 +2169,7 @@ document.getElementById('mBtn').onclick=()=>{ MS.on=!MS.on; MS.pts=[]; document.
   document.getElementById('hpZfit').onclick=()=>setZ(1);
   draw();
   // phone: start zoomed so the plan fills the box height, centred on the structure
-  const startFit=window.hpStartFit=()=>{ if(V3H) return; const r=box.getBoundingClientRect(); const fill=r.height*(CROP[2]/CROP[3])/r.width; if(fill>1.15){ setZ(fill); const xs=poles.map(p=>p.l), ys=poles.map(p=>p.t); const cx=(Math.min(...xs)+Math.max(...xs))/200, cy=(Math.min(...ys)+Math.max(...ys))/200; box.scrollLeft=cx*inn.offsetWidth-r.width/2; box.scrollTop=cy*inn.offsetHeight-r.height/2; } };
+  const startFit=window.hpStartFit=()=>{ if(V3H) return; const r=box.getBoundingClientRect(); const odd=MROT.deg%180!==0, fill=r.height*(odd?CROP[3]/CROP[2]:CROP[2]/CROP[3])/r.width; if(fill>1.15){ setZ(fill); const xs=poles.map(p=>p.l), ys=poles.map(p=>p.t); const [cx,cy]=rPct((Math.min(...xs)+Math.max(...xs))/200,(Math.min(...ys)+Math.max(...ys))/200); box.scrollLeft=cx*inn.offsetWidth-r.width/2; box.scrollTop=cy*inn.offsetHeight-r.height/2; } };
   requestAnimationFrame(startFit);
   // Plan / 3D (Burke's isometric sheet): tap a part to open its install sheets
   { const sw=document.getElementById('hpV3'); if(ISOH){ sw.hidden=false;
@@ -2481,7 +2495,7 @@ function drawRemMarks(C){
 }
 function compName(k){ return (DOCS[k]&&DOCS[k][0]||k).replace(/\s*\(.*$/,'').replace(/\s+–\s.*$/,''); }
 function goComp(k){ const pts=compLayoutPts(k); if(!pts.length) return; location.hash='map'; route();
-  try{ const p=pts[0]; vb.x=mx(p.x)-vb.w/2; vb.y=my(p.y)-vb.h/2; applyVB(); drawMap(); }catch(e){} }
+  try{ const p=pts[0], q=rp(mx(p.x),my(p.y)); vb.x=q.x-vb.w/2; vb.y=q.y-vb.h/2; applyVB(); drawMap(); }catch(e){} }
 function openRemFor(n,k){
   location.hash='notes'; route();
   setTimeout(()=>{ const rows=[...document.querySelectorAll('#remList [data-rid]')].filter(d=>{ const r=REM.find(x=>x.id===d.dataset.rid); if(!r) return false; const t=remTargets(r); return k?t.comps.includes(k):t.holes.includes(hk(n)); });
@@ -3951,5 +3965,59 @@ load();
 // refresh when the app comes back to the front after 30 min
 document.addEventListener('visibilitychange',()=>{ const s=saved(); if(document.visibilityState==='visible' && (!s||Date.now()-s._at>18e5)) load(); });
 }
+</script>
+<style id="maprotcss">
+#hpRot{position:absolute;left:50%;top:50%;width:100%;transform-origin:50% 50%}
+#hpRot .hpp span{transform:rotate(calc(-1 * var(--hpr,0deg)));transform-origin:0 50%}
+#hpRot .hpcl{transform:rotate(calc(-1 * var(--hpr,0deg)));transform-origin:0 0}
+#hpRot .hprem svg{transform:rotate(calc(-1 * var(--hpr,0deg)))}
+.mapctl .rotb{font-size:24px;font-weight:700}
+.mapctl .rotb[aria-pressed="true"]{background:var(--forest2,#1f3a2c)!important;color:var(--sun,#f2c300)!important}
+.rotb i{display:none}
+.mapctl .rotb[aria-pressed="true"] i{display:block;position:absolute;left:0;right:0;bottom:3px;font:800 9px/1 sans-serif;font-style:normal;text-align:center}
+[data-view=map] .mapbox:not(.meas)[style*="height"] > #plan{height:100%}
+.mapctl .rotb{position:relative}
+</style>
+<script id="maprot">/* Rotate maps 90° at a time so the drawing matches the way you're standing.
+   One setting for the Plan, Layout map, Pole map, Footing map and the field mini map. Kept on this phone. */
+(function(){
+  const SV=[svg,psvg,fsvg,document.getElementById('fMini')].filter(Boolean);
+  const baseCTM=SVGSVGElement.prototype.getScreenCTM;
+  function rotM(el){ const c=RC(); return el.createSVGMatrix().translate(c.x,c.y).rotate(MROT.deg).translate(-c.x,-c.y); }
+  // keep every map's text upright
+  function upright(g){ const d=MROT.deg;
+    g.querySelectorAll('text').forEach(t=>{ if(t.hasAttribute('transform')&&!t.hasAttribute('data-cr')) return;
+      if(!d){ if(t.hasAttribute('data-cr')){ t.removeAttribute('transform'); t.removeAttribute('data-cr'); } return; }
+      const x=parseFloat(t.getAttribute('x'))||0, y=parseFloat(t.getAttribute('y'))||0; t.setAttribute('transform',`rotate(${-d} ${x} ${y})`); t.setAttribute('data-cr',''); }); }
+  function wrap(el){
+    let g=null;
+    const sync=()=>{
+      if(!g||g.parentNode!==el){ g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.setAttribute('class','rotg'); }
+      const kids=[...el.childNodes].filter(n=>n!==g);
+      if(g.parentNode!==el) el.appendChild(g);
+      for(const n of kids) g.appendChild(n);
+      const c=RC(); if(MROT.deg) g.setAttribute('transform',`rotate(${MROT.deg} ${c.x} ${c.y})`); else g.removeAttribute('transform');
+      upright(g);
+    };
+    new MutationObserver(recs=>{ if(recs.some(r=>[...r.addedNodes].some(n=>n!==g))) sync(); }).observe(el,{childList:true});
+    el.getScreenCTM=function(){ const b=baseCTM.call(this); if(!b||!MROT.deg) return b; return b.multiply(rotM(this)); };
+    el._rotSync=sync; sync();
+  }
+  SV.forEach(wrap);
+  function paintBtns(){ document.querySelectorAll('[data-rot]').forEach(b=>{ b.setAttribute('aria-pressed',MROT.deg?'true':'false'); b.innerHTML='↻<i>'+(MROT.deg?MROT.deg+'°':'')+'</i>'; }); }
+  function refit(){
+    SV.forEach(el=>el._rotSync&&el._rotSync());
+    try{ fit(); }catch(e){} try{ if(pvb) pfit(); }catch(e){} try{ if(fvb) ffit(); }catch(e){}
+    try{ drawMap(); }catch(e){} try{ drawPoleMap(); }catch(e){} try{ drawFoot(); }catch(e){}
+    try{ window.hpRotApply&&window.hpRotApply(); }catch(e){}
+    try{ document.getElementById('hpZfit').click(); }catch(e){}
+    requestAnimationFrame(()=>{ try{ window.hpStartFit&&window.hpStartFit(); }catch(e){} try{ posBubbles(); }catch(e){} });
+  }
+  document.addEventListener('click',e=>{ const b=e.target.closest('[data-rot]'); if(!b) return; e.preventDefault(); e.stopPropagation();
+    MROT.deg=(MROT.deg+90)%360; store.set('maprot',MROT.deg); paintBtns(); refit();
+  },true);
+  paintBtns();
+  if(MROT.deg) requestAnimationFrame(refit);
+})();
 </script>
 </body></html>
