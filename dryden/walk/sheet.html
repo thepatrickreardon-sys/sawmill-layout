@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install sheet</title>
+<style>body{margin:0;background:#e9ece8;font:14px system-ui,sans-serif}.pg{display:block;width:100%;max-width:1100px;margin:0 auto 10px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}.n{max-width:1100px;margin:8px auto 2px;color:#55605a;padding:0 6px}</style></head>
+<body><div id="b"></div>
+<script>
+const q=new URLSearchParams(location.search),a=+q.get('a')||1,b=Math.max(a,+q.get('b')||a);let h='';
+for(let n=a;n<=b;n++)h+=`<div class="n">Sheet ${n-a+1} of ${b-a+1}</div><img class="pg" loading="lazy" src="../sheets/p-${String(n).padStart(3,'0')}.jpg" alt="Sheet ${n}">`;
+document.getElementById('b').innerHTML=h;
+</script></body></html>

@@ -3857,7 +3857,8 @@ details.sigrp[open]>summary{padding-bottom:4px}
   render(); renderInfo();
 })();</script>
 <style id="scanbtncss">.scanbtn{background:var(--forest2)!important;color:var(--sun)!important;border:0!important;border-radius:99px!important;min-height:36px;padding:0 12px!important;font-weight:700}</style>
-<script id="scanbtn"></script><script>
+<script id="scanbtn">(function(){ document.head.appendChild(document.getElementById('scanbtncss')); const h=document.querySelector('.hpbar h2'); if(!h) return;
+  const w=document.createElement('a'); w.className='scanbtn btn'; w.href='walk/'; w.textContent='🛝 3D walkthrough'; w.style.cssText='display:inline-flex;align-items:center;text-decoration:none;font-size:14px'; h.after(w); })();</script><script>
 {
 const SITE={lat:40.7596,lon:-73.5826,name:'Westbury'};
 const KEY='wx_'+'dryden';
