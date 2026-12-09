@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#e8590c">
+<title>EZ Tension hex ShadePlay canopy on triangle · Step by step</title>
+<style>
+:root{--bg:#eef2f4;--panel:#fff;--ink:#15212b;--muted:#5b6b78;--line:#d3dce2;--paint:#e8590c;--paintsoft:#fff0e6;--steel:#1f5f8b;--steelsoft:#e6f0f7;--warn:#a86500;--warnbg:#fbefd9;--bad:#b42318;--badbg:#fbe4e1;--good:#1e7d45;--goodbg:#e3f3e9;
+--display:"Satoshi",system-ui,sans-serif;--body:"Satoshi",system-ui,sans-serif;--panel:#16212a;--ink:#e6edf2;--muted:#93a4b1;--line:#293844;--paint:#ff7a2e;--paintsoft:#3a2414;--steel:#6fb3e6;--steelsoft:#14283a;--warn:#f0a63a;--warnbg:#3a2a10;--bad:#ff7466;--badbg:#3d1915;--good:#4cc47e;--goodbg:#163626;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 var(--body)}
+header{position:sticky;top:0;z-index:5;background:var(--paint);color:#fff;padding:10px 14px calc(10px) 14px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+header a{color:#fff;text-decoration:none;font-weight:700;font-size:15px;border:1.5px solid rgba(255,255,255,.7);border-radius:8px;padding:5px 10px;white-space:nowrap}
+header h1{font:700 22px/1.1 var(--display);margin:0;flex:1;letter-spacing:.3px}
+header .prog{font:700 15px var(--display);background:rgba(0,0,0,.2);border-radius:20px;padding:4px 10px;white-space:nowrap}
+main{max-width:720px;margin:0 auto;padding:12px 12px 80px}
+.intro{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:15px;color:var(--muted)}
+.intro b{color:var(--ink)}
+h2{font:700 20px var(--display);text-transform:uppercase;letter-spacing:.6px;color:var(--steel);margin:22px 4px 8px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.step.done{opacity:.55}
+.step.done .num{background:var(--good)}
+.top{display:flex;gap:12px;padding:12px 14px 6px;align-items:flex-start}
+.num{flex:none;width:40px;height:40px;border-radius:50%;background:var(--paint);color:#fff;font:700 22px/40px var(--display);text-align:center;border:0;cursor:pointer}
+.what{font-weight:700;font-size:18px;padding-top:7px}
+.body{padding:0 14px 12px 66px}
+.hw{list-style:none;margin:6px 0 0;padding:0;font-size:15px}
+.hw li{padding:5px 0;border-top:1px dashed var(--line)}
+.hw li:first-child{border-top:0}
+.hw .q{display:inline-block;min-width:0;font-weight:700;color:var(--steel)}
+.pn{color:var(--muted);font-size:13px}
+.note{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--warnbg);color:var(--warn);font-size:15px;font-weight:700}
+.note.bad{background:var(--badbg);color:var(--bad)}
+.tip{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--steelsoft);color:var(--steel);font-size:15px}
+figure{margin:0;background:#fff;border-top:1px solid var(--line);padding:8px;text-align:center}
+figure img{max-width:100%;height:auto;max-height:340px;cursor:zoom-in}
+figcaption{font:700 14px var(--display);color:#5b6b78;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.figs{display:grid;grid-template-columns:1fr;gap:0}
+@media(min-width:620px){.figs.two{grid-template-columns:1fr 1fr}}
+#zoom{position:fixed;inset:0;background:#fff;z-index:20;overflow:auto;display:none}
+#zoom.on{display:block}
+#zoom img{width:200%;max-width:none;display:block}
+#zoom button{position:fixed;top:10px;right:10px;font:700 17px var(--body);background:var(--paint);color:#fff;border:0;border-radius:10px;padding:10px 16px}
+.reset{display:block;margin:20px auto;font:15px var(--body);background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:8px 14px}
+.tools{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--goodbg);color:var(--good);font-size:15px}.tools b{display:block;font:700 13px var(--display);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}.tools ul{margin:0;padding-left:18px}
+</style></head><body>
+<header><a href="../#docs">‹ App</a><h1>EZ Tension hex ShadePlay canopy on triangle · step by step</h1><span class="prog" id="prog"></span></header>
+<main>
+<div class="intro">Burke 470-0774, ×2 on this job. Left shade (212S posts) and right shade (220S posts). Hardware bag 036-1497. Packet pages 107–114 (app sheets 121–128). <b>Tap the orange number</b> to check a step off. <b>Tap a drawing</b> to blow it up. The green box under each step is the tools for that step.</div>
+<div id="list"></div>
+<button class="reset" id="reset">Clear all check marks</button>
+</main>
+<div id="zoom"><button id="zclose">Close</button><img alt=""></div>
+<script>
+const D='';
+const S=[
+{
+"n": 1,
+"t": "Look over the drawing",
+"figs": [
+[
+"shade/p121-full.jpg",
+"Front page"
+]
+],
+"tools": [
+"Tape measure"
+],
+"tip": "On this job: Left shade (212S posts) and right shade (220S posts) (×2).",
+"notes": [
+[
+"Remove ShadePlay Canopy before high winds, severe storms or winter weather to prevent damage to fabric or structure."
+],
+[
+"Posts connected to canopies require extended footers, ensure footing holes meet the required dimensions shown in FOOTING DETAIL. WARNING: DO NOT USE ANY POWER TOOLS TO TURN BOLT THIS MUST BE DONE WITH A SOCKET WRENCH"
+]
+]
+},
+{
+"n": 2,
+"t": "Lift the TENSIONING RAFTERS (with 5\" tube) onto the 5\" OD swaged posts"
+},
+{
+"n": 3,
+"t": "Attach rafters to PLATE using hardware specifed in DETAIL B",
+"figs": [
+[
+"shade/p121-B.jpg",
+"Detail B"
+],
+[
+"shade/p122-B.jpg",
+"Detail B"
+]
+],
+"hw": [
+[
+"12×",
+"3/8\" × 1\" SS Button Head Cap Screw",
+"001-0117"
+],
+[
+"12×",
+"3/8\" SS Flat Washer",
+"021-0033"
+],
+[
+"12×",
+"3/8\" SS Nut",
+"002-0036"
+],
+[
+"12×",
+"3/8\" SS Flat Washer",
+"021-0033"
+]
+],
+"tools": [
+"Allen keys: 7/32\" fits the 3/8\" button head screws",
+"9/16\" wrench or socket for the 3/8\" nuts"
+]
+},
+{
+"n": 4,
+"t": "Attach SUPPORT, RAFTERS to the TENSIONING RAFTERS using the hardware specified in DETAIL D.…",
+"figs": [
+[
+"shade/p121-D.jpg",
+"Detail D"
+],
+[
+"shade/p123-D.jpg",
+"Detail D (6 places)"
+]
+],
+"hw": [
+[
+"2×",
+"5/16\" SS Flat Washer",
+"021-0032"
+],
+[
+"2×",
+"3/8\" × 1\" SS Button Head Cap Screw",
+"001-0117"
+]
+],
+"tip": "Attach SUPPORT, RAFTERS to the TENSIONING RAFTERS using the hardware specified in DETAIL D. Tighten Hardware. Detail D: 6 places",
+"tools": [
+"Allen keys: 7/32\" fits the 3/8\" button head screws",
+"Ratchet (no impact gun: Burke says it wrecks the hardware)"
+]
+},
+{
+"n": 5,
+"t": "Attach TENSIONING RAFTERS to the SUPPORT, RAFTERS using the 2 3/8\" T-FITTINGS using the…",
+"tip": "Attach TENSIONING RAFTERS to the SUPPORT, RAFTERS using the 2 3/8\" T-FITTINGS using the hardware specified in DEATIL C."
+},
+{
+"n": 6,
+"t": "Attach other TENSIONING RAFTERS (without 5\" tube) to PLATE using hardware specified in…",
+"figs": [
+[
+"shade/p121-B.jpg",
+"Detail B"
+],
+[
+"shade/p122-B.jpg",
+"Detail B"
+]
+],
+"hw": [
+[
+"12×",
+"3/8\" × 1\" SS Button Head Cap Screw",
+"001-0117"
+],
+[
+"12×",
+"3/8\" SS Flat Washer",
+"021-0033"
+],
+[
+"12×",
+"3/8\" SS Nut",
+"002-0036"
+],
+[
+"12×",
+"3/8\" SS Flat Washer",
+"021-0033"
+]
+],
+"tip": "Attach other TENSIONING RAFTERS (without 5\" tube) to PLATE using hardware specified in DETAIL B.",
+"tools": [
+"Allen keys: 7/32\" fits the 3/8\" button head screws",
+"9/16\" wrench or socket for the 3/8\" nuts"
+]
+},
+{
+"n": 7,
+"t": "Square up rafters, being sure the rafters are in line",
+"tip": "Square up rafters, being sure the rafters are in line. Tighten all hardware.",
+"tools": [
+"Ratchet (no impact gun: Burke says it wrecks the hardware)"
+]
+},
+{
+"n": 8,
+"t": "Install all enclosures or panels between posts before installing and tightening Shade…",
+"tip": "Install all enclosures or panels between posts before installing and tightening Shade Canopy with Cables.",
+"tools": [
+"Ratchet (no impact gun: Burke says it wrecks the hardware)"
+]
+},
+{
+"n": 9,
+"t": "Lay the canopy out and loosen the turnbuckles until about 1/4 inch of thread extends out…",
+"tip": "Lay the canopy out and loosen the turnbuckles until about 1/4 inch of thread extends out each end of the turnbuckle. The canopy fabric will stretch the first time it is installed and loosening the cable turnbuckles will make the installation easier. Once the canopy is in a stretched condition, the cables can be further tightened to remove canopy wrinkles.",
+"tools": [
+"Ratchet (no impact gun: Burke says it wrecks the hardware)"
+]
+},
+{
+"n": 10,
+"t": "Lay the HEX SHADEPLAY CANOPY W/CABLES over rafters so that reinforcing fabric, turnbuckle…",
+"tip": "Lay the HEX SHADEPLAY CANOPY W/CABLES over rafters so that reinforcing fabric, turnbuckle and cables at each corner are facing down. Use caution when pulling the canopy over the rafters so as not to damage or tear the canopy. Lift canopy up over center of rafters and position each corner of the canopy on the rafter corners"
+},
+{
+"n": 11,
+"t": "Attach all tensioning arms to rafters using the dowel pin and set-screw specified in DETAIL…",
+"figs": [
+[
+"shade/p121-E.jpg",
+"Detail E"
+],
+[
+"shade/p124-E.jpg",
+"Detail E (3 places)"
+],
+[
+"shade/p121-F.jpg",
+"Detail F"
+],
+[
+"shade/p125-F.jpg",
+"Detail F (3 places)"
+]
+],
+"hw": [
+[
+"1×",
+"005-0008",
+"005-0008"
+],
+[
+"1×",
+"004-0018",
+"004-0018"
+],
+[
+"1×",
+"3/8\" × 2\" SS Button Head Cap Screw",
+"001-0121"
+],
+[
+"1×",
+"3/8\" Lock Nut",
+"002-0012"
+],
+[
+"1×",
+"3/8\" SS Flat Washer",
+"021-0033"
+],
+[
+"1×",
+"3/8\" × 3/4\" SS Button Head Cap Screw",
+"001-0140"
+],
+[
+"1×",
+"005-0008",
+"005-0008"
+],
+[
+"1×",
+"004-0018",
+"004-0018"
+],
+[
+"1×",
+"3/8\" Lock Nut",
+"002-0012"
+],
+[
+"1×",
+"Screw",
+"003-0031"
+],
+[
+"1×",
+"3/8\" × 2\" SS Button Head Cap Screw",
+"001-0121"
+],
+[
+"1×",
+"#10 SS Flat Washer",
+"021-0054"
+]
+],
+"tip": "Attach all tensioning arms to rafters using the dowel pin and set-screw specified in DETAIL E & F 'OPEN POSITION'. Make sure dowel pin is flush with side of pivot. Tighten set-screw after dowel pin is positioned. Place ARM, SHORT TENSIONING 030-2406 opposite to SHORT TENSION ARM END ADJUSTMENT 049-1786 mechanisms. The correct placement for a hex configuration is shown on the front page of this install. Detail E: 3 places · Detail F: 3 places",
+"tools": [
+"Allen keys: 7/32\" fits the 3/8\" button head screws",
+"9/16\" wrench or socket for the 3/8\" nuts",
+"T-25 Torx bit for the #10 screws",
+"Ratchet (no impact gun: Burke says it wrecks the hardware)"
+]
+},
+{
+"n": 12,
+"t": "With tension arms in open position, attach canopy corners to the hooks located at the end…",
+"figs": [
+[
+"shade/p121-E.jpg",
+"Detail E"
+],
+[
+"shade/p124-E.jpg",
+"Detail E (3 places)"
+],
+[
+"shade/p121-F.jpg",
+"Detail F"
+],
+[
+"shade/p125-F.jpg",
+"Detail F (3 places)"
+]
+],
+"hw": [
+[
+"1×",
+"005-0008",
+"005-0008"
+],
+[
+"1×",
+"004-0018",
+"004-0018"
+],
+[
+"1×",
+"3/8\" × 2\" SS Button Head Cap Screw",
+"001-0121"
+],
+[
+"1×",
+"3/8\" Lock Nut",
+"002-0012"
+],
+[
+"1×",
+"3/8\" SS Flat Washer",
+"021-0033"
+],
+[
+"1×",
+"3/8\" × 3/4\" SS Button Head Cap Screw",
+"001-0140"
+],
+[
+"1×",
+"005-0008",
+"005-0008"
+],
+[
+"1×",
+"004-0018",
+"004-0018"
+],
+[
+"1×",
+"3/8\" Lock Nut",
+"002-0012"
+],
+[
+"1×",
+"Screw",
+"003-0031"
+],
+[
+"1×",
+"3/8\" × 2\" SS Button Head Cap Screw",
+"001-0121"
+],
+[
+"1×",
+"#10 SS Flat Washer",
+"021-0054"
+]
+],
+"tip": "With tension arms in open position, attach canopy corners to the hooks located at the end of the tensioning arms shown in DETAIL E & F 'OPEN POSITION'. Ensure the hooks are in the fully released position before attaching canopy by rotating the bolt counter-clockwise. Detail E: 3 places · Detail F: 3 places",
+"tools": [
+"Allen keys: 7/32\" fits the 3/8\" button head screws",
+"9/16\" wrench or socket for the 3/8\" nuts",
+"T-25 Torx bit for the #10 screws",
+"Tape measure"
+]
+},
+{
+"n": 13,
+"t": "Begin tightening the shade canopy by pulling all of the tension arms into the closed…",
+"figs": [
+[
+"shade/p121-E.jpg",
+"Detail E"
+],
+[
+"shade/p124-E.jpg",
+"Detail E (3 places)"
+],
+[
+"shade/p121-F.jpg",
+"Detail F"
+],
+[
+"shade/p125-F.jpg",
+"Detail F (3 places)"
+],
+[
+"shade/p121-F.jpg",
+"Detail F"
+],
+[
+"shade/p125-F.jpg",
+"Detail F (3 places)"
+]
+],
+"hw": [
+[
+"1×",
+"005-0008",
+"005-0008"
+],
+[
+"1×",
+"004-0018",
+"004-0018"
+],
+[
+"1×",
+"3/8\" × 2\" SS Button Head Cap Screw",
+"001-0121"
+],
+[
+"1×",
+"3/8\" Lock Nut",
+"002-0012"
+],
+[
+"1×",
+"3/8\" SS Flat Washer",
+"021-0033"
+],
+[
+"1×",
+"3/8\" × 3/4\" SS Button Head Cap Screw",
+"001-0140"
+],
+[
+"1×",
+"005-0008",
+"005-0008"
+],
+[
+"1×",
+"004-0018",
+"004-0018"
+],
+[
+"1×",
+"3/8\" Lock Nut",
+"002-0012"
+],
+[
+"1×",
+"Screw",
+"003-0031"
+],
+[
+"1×",
+"3/8\" × 2\" SS Button Head Cap Screw",
+"001-0121"
+],
+[
+"1×",
+"#10 SS Flat Washer",
+"021-0054"
+],
+[
+"1×",
+"005-0008",
+"005-0008"
+],
+[
+"1×",
+"004-0018",
+"004-0018"
+],
+[
+"1×",
+"3/8\" Lock Nut",
+"002-0012"
+],
+[
+"1×",
+"Screw",
+"003-0031"
+],
+[
+"1×",
+"3/8\" × 2\" SS Button Head Cap Screw",
+"001-0121"
+],
+[
+"1×",
+"#10 SS Flat Washer",
+"021-0054"
+]
+],
+"tip": "Begin tightening the shade canopy by pulling all of the tension arms into the closed position shown in DETAIL E & F 'CLOSED POSITION' When arms are in closed position, insert hardware to lock arms in place see DETAIL E & F 'CLOSED POSITION.' Detail E: 3 places · Detail F: 3 places · Detail F: 3 places",
+"tools": [
+"Allen keys: 7/32\" fits the 3/8\" button head screws",
+"9/16\" wrench or socket for the 3/8\" nuts",
+"T-25 Torx bit for the #10 screws",
+"Ratchet (no impact gun: Burke says it wrecks the hardware)"
+]
+},
+{
+"n": 14,
+"t": "Using a 15/16\" socket, turn the bolt head located in the end of the SHORT TENSION ARM…",
+"tip": "Using a 15/16\" socket, turn the bolt head located in the end of the SHORT TENSION ARM ADJUSTMENT MECHANISM's until the pin holding the canopy is flush with the end of the tube. Clockwise rotation will apply tension to the canopy and counter-clockwise rotation will release the tension of the canopy. CONTINUED ON NEXT PAGE",
+"tools": [
+"Tape measure"
+]
+},
+{
+"n": 15,
+"t": "Look around at the shade canopy for small wrinkles in the fabric",
+"figs": [
+[
+"shade/p126-G.jpg",
+"Detail G"
+]
+],
+"tip": "Look around at the shade canopy for small wrinkles in the fabric. Wrinkles can be removed by removing the tension in the canopy by turning the bolt counter-clockwise and moving the tension arms back into the open position and tightening the turnbuckles a small amount (1/4 - 1/2 inch). Tighten turnbuckles the same amount then repeat steps 12 - 13. Repeat tightening turnbuckles if needed. See DETAIL G.",
+"tools": [
+"Ratchet (no impact gun: Burke says it wrecks the hardware)"
+]
+},
+{
+"n": 16,
+"t": "Install END CAPS to ends of rafters using specified hardware in DETAIL E & F",
+"figs": [
+[
+"shade/p121-E.jpg",
+"Detail E"
+],
+[
+"shade/p124-E.jpg",
+"Detail E (3 places)"
+],
+[
+"shade/p121-F.jpg",
+"Detail F"
+],
+[
+"shade/p125-F.jpg",
+"Detail F (3 places)"
+]
+],
+"hw": [
+[
+"1×",
+"005-0008",
+"005-0008"
+],
+[
+"1×",
+"004-0018",
+"004-0018"
+],
+[
+"1×",
+"3/8\" × 2\" SS Button Head Cap Screw",
+"001-0121"
+],
+[
+"1×",
+"3/8\" Lock Nut",
+"002-0012"
+],
+[
+"1×",
+"3/8\" SS Flat Washer",
+"021-0033"
+],
+[
+"1×",
+"3/8\" × 3/4\" SS Button Head Cap Screw",
+"001-0140"
+],
+[
+"1×",
+"005-0008",
+"005-0008"
+],
+[
+"1×",
+"004-0018",
+"004-0018"
+],
+[
+"1×",
+"3/8\" Lock Nut",
+"002-0012"
+],
+[
+"1×",
+"Screw",
+"003-0031"
+],
+[
+"1×",
+"3/8\" × 2\" SS Button Head Cap Screw",
+"001-0121"
+],
+[
+"1×",
+"#10 SS Flat Washer",
+"021-0054"
+]
+],
+"tip": "Detail E: 3 places · Detail F: 3 places",
+"tools": [
+"Allen keys: 7/32\" fits the 3/8\" button head screws",
+"9/16\" wrench or socket for the 3/8\" nuts",
+"T-25 Torx bit for the #10 screws"
+]
+},
+{
+"n": 17,
+"t": "Drill 1/4\" diameter holes into posts using holes in rafter as a template",
+"figs": [
+[
+"shade/p121-B.jpg",
+"Detail B"
+],
+[
+"shade/p122-B.jpg",
+"Detail B"
+]
+],
+"hw": [
+[
+"12×",
+"3/8\" × 1\" SS Button Head Cap Screw",
+"001-0117"
+],
+[
+"12×",
+"3/8\" SS Flat Washer",
+"021-0033"
+],
+[
+"12×",
+"3/8\" SS Nut",
+"002-0036"
+],
+[
+"12×",
+"3/8\" SS Flat Washer",
+"021-0033"
+]
+],
+"tip": "Drill 1/4\" diameter holes into posts using holes in rafter as a template. Insert 1/4\" diameter drive rivets and pound center pins flush to engage rivets. Apply touch up paint to exposed heads of rivets. See DETAIL B.",
+"tools": [
+"Allen keys: 7/32\" fits the 3/8\" button head screws",
+"9/16\" wrench or socket for the 3/8\" nuts",
+"Drill with 1/4\" bit and a hammer for the drive rivets"
+]
+},
+{
+"n": 18,
+"t": "Pour concrete",
+"tip": "Pour concrete. Let set for two to three days.",
+"tools": [
+"Concrete, mixer, wheelbarrow"
+]
+},
+{
+"n": 19,
+"t": "Install resilient material in accordance to installation guidelines, ASTM standards and…",
+"tip": "Install resilient material in accordance to installation guidelines, ASTM standards and CPSC guidelines."
+},
+{
+"n": 20,
+"t": "Other connections on the drawing",
+"figs": [
+[
+"shade/p121-C.jpg",
+"Detail C"
+],
+[
+"shade/p123-C.jpg",
+"Detail C (3 places)"
+],
+[
+"shade/p122-A.jpg",
+"Detail A (3 places)"
+]
+],
+"tip": "Details the instructions don't call out by letter. Check them against the drawing.",
+"hw": [
+[
+"1×",
+"Head Cap Screw",
+"001-0128"
+],
+[
+"1×",
+"3/8\" Lock Nut",
+"002-0012"
+],
+[
+"3×",
+"1/4\" × 1/2\" Drive Rivet",
+"019-0020"
+]
+],
+"tools": [
+"9/16\" wrench or socket for the 3/8\" nuts",
+"Drill with 1/4\" bit and a hammer for the drive rivets"
+]
+}
+];
+const KEY='dry-shade-steps-done';
+let done={}; try{done=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function render(){
+  let h='';
+  for(const s of S){
+    if(s.sec){h+=`<h2>${esc(s.sec)}</h2>`;continue;}
+    const id=String(s.n);
+    const figs=(s.figs||[]).map(([f,c])=>[f,c]);
+    h+=`<section class="step${done[id]?' done':''}" data-id="${esc(id)}"><div class="top"><button class="num" aria-label="Check off step ${esc(id)}">${done[id]?'✓':esc(id)}</button><div class="what">${esc(s.t)}${s.d?` <span class="pn">· Detail ${s.d.join(' & ')}</span>`:''}</div></div>`;
+    if(s.hw||s.notes||s.tip||s.tools){h+='<div class="body">';
+      if(s.hw) h+='<ul class="hw">'+s.hw.map(([q,w,p])=>`<li>${q?`<span class="q">${esc(q)}</span> `:''}${esc(w)}${p?` <span class="pn">${esc(p)}</span>`:''}</li>`).join('')+'</ul>';
+      for(const [t,c] of (s.notes||[])) h+=`<div class="note ${c||''}">⚠ ${esc(t)}</div>`;
+      if(s.tip) h+=`<div class="tip">${esc(s.tip)}</div>`;
+      if(s.tools) h+=`<div class="tools"><b>🔧 Tools</b><ul>${s.tools.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`;
+      h+='</div>';}
+    if(figs.length) h+=`<div class="figs${figs.length>1?' two':''}">`+figs.map(([src,c])=>`<figure><figcaption>${esc(c)}</figcaption><img src="${src}" alt="${esc(c)}" loading="lazy"></figure>`).join('')+'</div>';
+    h+='</section>';
+  }
+  document.getElementById('list').innerHTML=h;
+  const steps=S.filter(s=>!s.sec), n=steps.filter(s=>done[String(s.n)]).length;
+  document.getElementById('prog').textContent=n+' / '+steps.length;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.num'); if(b){const id=b.closest('.step').dataset.id; done[id]=!done[id]; if(!done[id]) delete done[id]; try{localStorage.setItem(KEY,JSON.stringify(done))}catch(_){} render(); return;}
+  const im=e.target.closest('figure img'); if(im){const z=document.getElementById('zoom'); z.querySelector('img').src=im.src; z.classList.add('on'); z.scrollTo(0,0); return;}
+});
+document.getElementById('zclose').onclick=()=>document.getElementById('zoom').classList.remove('on');
+document.getElementById('reset').onclick=()=>{ if(confirm('Clear all check marks?')){done={}; try{localStorage.removeItem(KEY)}catch(_){} render();} };
+render();
+</script>
+</body></html>
