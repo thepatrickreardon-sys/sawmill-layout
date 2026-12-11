@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Bear Mountain Walkthrough</title>
+<style>
+/* VOICE: plain field words, foreman to crew
+   IDEA: the finished Bear Mountain State Park playground you walk around; tap any piece to pull its install sheets
+   PICTURE: the full-screen sunlit site in the woods: 2–5 area, middle terrace and upper terrace
+   COLOUR and TYPE: Turf Tek spring green #86C53F on deep forest #14211B, Satoshi
+   LAYOUT: scene edge to edge; slim task pill top left, map top right, action button only when there's something to do */
+@font-face{font-family:'Satoshi';src:url('../../brand/fonts/Satoshi-Medium.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Satoshi';src:url('../../brand/fonts/Satoshi-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Satoshi';src:url('../../brand/fonts/Satoshi-Black.woff2') format('woff2');font-weight:900;font-display:swap}
+:root{color-scheme:light dark;--brand:#86C53F;--brand-d:#5f8f2c;--forest:#14211B;--forest2:#22372B;--card:rgba(20,33,27,.84);--ink:#f2f7ee;
+ --st:max(10px,env(safe-area-inset-top));--sb:max(14px,env(safe-area-inset-bottom));--sl:max(10px,env(safe-area-inset-left));--sr:max(10px,env(safe-area-inset-right))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfe9f5;font:16px/1.4 'Satoshi',system-ui,-apple-system,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;z-index:5}
+.card{background:var(--card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(134,197,63,.3);border-radius:16px;box-shadow:0 6px 22px rgba(0,0,0,.22)}
+button{font-family:inherit}
+#task{top:var(--st);left:var(--sl);width:min(270px,calc(100vw - 150px));padding:10px 12px;cursor:pointer;text-align:left;color:var(--ink)}
+#task .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+#task .k{font-size:13px;opacity:.75;white-space:nowrap}
+#task .now{font-weight:900;font-size:16px;line-height:1.15;margin:2px 0 7px}
+.bar{height:7px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--brand);border-radius:9px;transition:width .35s}
+#tl{list-style:none;margin:10px 0 0;padding:8px 0 0;border-top:1px solid rgba(255,255,255,.12);display:none}
+#task.open #tl{display:block}
+#tl li{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:3px 0;opacity:.55}
+#tl li.now{opacity:1;font-weight:700}#tl li.done{opacity:.85}
+#tl li i{flex:none;width:17px;height:17px;border-radius:50%;border:2px solid var(--brand);margin-top:2px;display:grid;place-items:center;font-style:normal;font-size:11px;color:var(--forest)}
+#tl li.done i{background:var(--brand)}#tl li.done i::after{content:'✓';font-weight:900}
+#tl small{display:block;font-size:13px;font-weight:500;opacity:.8}
+#mapw{top:var(--st);right:var(--sr);padding:7px;display:flex;flex-direction:column;gap:6px}
+#map{width:132px;height:110px;display:block;border-radius:10px}
+.row{display:flex;gap:6px}
+.btn{font:700 14px 'Satoshi',system-ui,sans-serif;color:var(--ink);background:var(--forest2);border:1px solid rgba(134,197,63,.4);border-radius:10px;min-height:38px;padding:0 10px;cursor:pointer;flex:1;white-space:nowrap}
+.btn:focus-visible,.big:focus-visible,#task:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btn.g{background:var(--brand);color:var(--forest);border-color:var(--brand)}
+#menu{display:none;flex-direction:column;gap:6px}#menu.open{display:flex}
+#prompt{left:50%;bottom:calc(var(--sb) + 4px);transform:translate(-50%,20px);opacity:0;transition:.2s;padding:9px 16px;text-align:center;width:max-content;max-width:min(460px,calc(100vw - 150px));pointer-events:none}
+#prompt.show{opacity:1;transform:translate(-50%,0)}
+#prompt b{display:block;font-size:16px;line-height:1.2}#prompt span{font-size:13px;opacity:.82}
+#act{right:var(--sr);bottom:var(--sb);transform:scale(.4);opacity:0;transition:transform .22s cubic-bezier(.3,1.6,.5,1),opacity .15s;pointer-events:none}
+#act.show{transform:scale(1);opacity:1;pointer-events:auto}
+.big{width:100px;height:100px;border-radius:50%;border:4px solid #fff;background:var(--brand);color:var(--forest);font:900 16px 'Satoshi',system-ui,sans-serif;box-shadow:0 6px 0 var(--brand-d),0 10px 24px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center;text-align:center;line-height:1.05;padding:8px;animation:pulse 1.4s infinite}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brand-d)}
+@keyframes pulse{50%{box-shadow:0 6px 0 var(--brand-d),0 0 0 10px rgba(134,197,63,.25)}}
+#joy{position:fixed;z-index:4;width:124px;height:124px;border-radius:50%;background:rgba(20,33,27,.3);border:2px solid rgba(255,255,255,.65);display:none;pointer-events:none}
+#joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(255,255,255,.92)}
+#hint{left:var(--sl);bottom:var(--sb);font-size:13px;padding:8px 12px;max-width:290px;transition:opacity .6s}
+#toast{left:50%;top:calc(var(--st) + 6px);transform:translate(-50%,-30px);opacity:0;transition:.3s;padding:9px 18px;font-weight:900;text-align:center;pointer-events:none;width:max-content;max-width:calc(100vw - 40px)}
+#toast.show{transform:translate(-50%,0);opacity:1}
+.ov{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:linear-gradient(180deg,rgba(20,33,27,.05),rgba(20,33,27,.65))}
+.ov[hidden]{display:none}
+.panel{width:min(420px,100%);padding:24px 22px;text-align:center;animation:rise .45s cubic-bezier(.2,1.3,.5,1)}
+@keyframes rise{from{transform:translateY(30px) scale(.96);opacity:0}}
+.panel img{width:140px;height:auto;display:block;margin:0 auto 12px}
+.panel h2{font-size:clamp(28px,7.5vw,40px);line-height:1.05;margin:0 0 8px;font-weight:900;text-wrap:balance}
+.panel p{margin:0 0 16px;opacity:.86;font-size:16px}
+.panel .btn{min-height:52px;font-size:16px;width:100%;margin-top:8px}
+.best{font-size:13px;opacity:.75;margin-top:10px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.facts div{background:var(--forest2);border-radius:12px;padding:9px 4px}
+.facts b{display:block;font-size:24px;font-weight:900;color:var(--brand)}
+.facts span{font-size:13px;opacity:.8}
+#coach{position:fixed;inset:0;z-index:6;display:none;pointer-events:none;transition:opacity .6s}
+#coach div{position:absolute;bottom:22%;width:44%;text-align:center;font-weight:900;font-size:17px;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#coach div:first-child{left:3%}#coach div:last-child{right:3%}
+#coach span{display:block;width:70px;height:70px;margin:0 auto 10px;border-radius:50%;border:3px dashed #fff;animation:wig 1.2s infinite}
+@keyframes wig{50%{transform:translate(10px,-8px)}}
+#task{display:none}
+#sheetP{left:50%;bottom:var(--sb);transform:translate(-50%,30px);opacity:0;pointer-events:none;transition:.22s;width:min(440px,calc(100vw - 20px));max-height:min(70vh,560px);display:flex;flex-direction:column;padding:14px 14px 10px;z-index:7}
+#sheetP.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+#sheetP .hd{display:flex;gap:10px;align-items:flex-start}
+#sheetP h3{margin:0;font-size:20px;font-weight:900;line-height:1.15;flex:1}
+#sheetP .sub{font-size:13px;opacity:.8;margin:3px 0 8px}
+#sheetP .x{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:var(--forest2);color:var(--ink);font:900 18px 'Satoshi',system-ui;cursor:pointer}
+#sheetP .lst{overflow:auto;display:flex;flex-direction:column;gap:7px;padding-bottom:4px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#sheetP .sb{display:flex;align-items:center;gap:10px;text-align:left;font:700 15px 'Satoshi',system-ui;color:var(--ink);background:var(--forest2);border:1px solid rgba(134,197,63,.35);border-radius:12px;min-height:48px;padding:8px 12px;cursor:pointer}
+#sheetP .sb.main{background:var(--brand);color:var(--forest);border-color:var(--brand)}
+#sheetP .sb small{display:block;font-weight:500;font-size:12px;opacity:.8}
+#sheetP .sb span{flex:1}
+#sheetP .sb::after{content:'›';font-size:22px;opacity:.7}
+#sheetP .feet{font-size:12px;opacity:.85;margin:2px 0 8px;line-height:1.5}
+#sheetP .feet b{display:inline-block;background:rgba(255,106,0,.9);color:#fff;border-radius:6px;padding:0 5px;margin:0 3px 3px 0;font-size:12px}
+#viewer{position:fixed;inset:0;z-index:20;background:#0e1713;display:flex;flex-direction:column}
+#viewer[hidden]{display:none}
+#viewer .vb{display:flex;align-items:center;gap:8px;padding:calc(var(--st) - 4px) var(--sr) 6px var(--sl);background:var(--forest)}
+#viewer .vb b{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#viewer iframe{flex:1;border:0;width:100%;background:#fff}
+@media(max-width:600px){
+ #map{width:96px;height:82px}
+ #mapw .btn{min-height:34px;font-size:13px;padding:0 6px}
+ #task{width:calc(100vw - 140px)}
+ #task .now{font-size:15px}
+ #hint{display:none}
+ #prompt{bottom:calc(var(--sb) + 112px);max-width:calc(100vw - 24px)}
+ #toast{top:calc(var(--st) + 200px)}
+ .big{width:92px;height:92px}
+}
+@media(prefers-reduced-motion:reduce){.big{animation:none}.panel{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<button class="hud card" id="task" aria-expanded="false">
+ <div class="top"><span class="k" id="tk">Task 1 of 6</span><span class="k" id="tc"></span></div>
+ <div class="now" id="tn">Dig the swing footings</div>
+ <div class="bar"><i id="tb"></i></div>
+ <ol id="tl"></ol>
+</button>
+
+<div class="hud card" id="mapw">
+ <canvas id="map" width="264" height="220" aria-label="Site map"></canvas>
+ <div class="row"><button class="btn" id="viewB">Plan</button><button class="btn" id="menuB" aria-expanded="false">Menu</button></div>
+ <div class="row"><button class="btn" id="zoB" aria-label="Zoom out">−</button><button class="btn" id="ziB" aria-label="Zoom in">+</button></div>
+ <div id="menu">
+  <button class="btn" id="appB">‹ Back to the app</button>
+  <button class="btn" id="allB">All sheets</button>
+  <button class="btn" id="exB" hidden>Grade height ×3</button><button class="btn" id="shB">Hide roofs &amp; sails</button>
+  <button class="btn" id="lblB">Hide labels</button>
+  <button class="btn" id="gateB">Reset view</button>
+ </div>
+</div>
+
+<div class="hud card" id="prompt"><b id="pT"></b><span id="pS"></span></div>
+<div class="hud" id="act"><button class="big" id="actB">Build</button></div>
+<div class="hud card" id="hint">Click any piece for its install sheets · drag to move · scroll to zoom · right-drag to turn and tilt · WASD to glide</div>
+<div class="hud card" id="sheetP" role="dialog" aria-label="Install sheets"><div class="hd"><div style="flex:1"><h3 id="spT"></h3><div class="sub" id="spS"></div></div><button class="x" id="spX" aria-label="Close">✕</button></div><div class="feet" id="spF"></div><div class="lst" id="spL"></div></div>
+<div id="viewer" hidden><div class="vb"><button class="btn" id="vBack" style="flex:none">‹ Site</button><b id="vT"></b></div><iframe id="vF" title="Install sheet"></iframe></div>
+<div class="hud card" id="toast"></div>
+<div id="joy"><i></i></div>
+<div id="coach"><div><span></span>Drag here to walk</div><div><span></span>Drag to look<br>Tap a piece for its sheets</div></div>
+
+<div class="ov" id="title">
+ <div class="card panel">
+  <img src="../../brand/turf-tek-logo-white.png" alt="Turf Tek">
+  <h2>Bear Mountain Walkthrough</h2>
+  <p>Bear Mountain State Park, Tomkins Cove, NY. Every LSI piece sits on its holes from the plan: the 2–5 area, the snag tower on the middle terrace, and the 23' tower, sails and walkway up top. No grade shots yet, so the ground is flat and the hills under the slides and rope pull are drawn rough. Move around with your fingers and tap any piece to pull up its install sheets.</p>
+  <button class="btn g" id="startB">Open the site</button>
+  <button class="btn" id="allB0">Just show me the sheets</button>
+ </div>
+</div>
+
+<div id="win" hidden><span id="wT"></span><span id="wY"></span><span id="wC"></span><span id="wB"></span><button id="lapB"></button><button id="againB"></button><button id="contB"></button><button id="doneB"></button><button id="sndB"></button><button id="skipB"></button><button id="resetB"></button><div id="bestL"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
+<script>
+{
+// ---------- data from the Bear Mountain layout app (inches, plan origin moved to the middle of the site: x-1100, y-1180) ----------
+const HOLES = [["A1", -716.3, -980.0, "31'-11\u00bd\"", "16'-8\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A2", -687.7, -913.0, "34'-4\u00bd\"", "22'-3\"", "Log stepper to 32\" deck w/ handloop & handrail \u00b7 14\" hole", "o"], ["A3", -675.5, -905.5, "35'-4\u00bd\"", "22'-10\u00bd\"", "Log stepper to 32\" deck w/ handloop & handrail \u00b7 14\" hole", "o"], ["A4", -668.7, -892.0, "35'-11\u00bd\"", "24'", "Log stepper to 32\" deck w/ handloop & handrail \u00b7 14\" hole", "o"], ["A5", -656.4, -882.8, "36'-11\u00bd\"", "24'-9\"", "Log stepper to 32\" deck w/ handloop & handrail \u00b7 14\" hole", "o"], ["A6", -671.1, -864.2, "35'-9\"", "26'-4\"", "2\u20135 PlayBooster structure (posts, decks, roofs) \u00b7 14\" hole", "o"], ["A7", -654.6, -825.5, "37'-1\u00bd\"", "29'-6\u00bd\"", "2\u20135 PlayBooster structure (posts, decks, roofs) \u00b7 14\" hole", "o"], ["A8", -640.7, -822.8, "38'-3\u00bd\"", "29'-9\"", "GFRC tree stump transfer module, 32\" deck \u00b7 12\" hole", "o"], ["A9", -624.0, -829.6, "39'-8\"", "29'-2\u00bd\"", "GFRC tree stump transfer module, 32\" deck \u00b7 12\" hole", "o"], ["A10", -616.0, -842.0, "40'-4\"", "28'-2\"", "2\u20135 PlayBooster structure (posts, decks, roofs) \u00b7 14\" hole", "o"], ["A11", -632.4, -880.9, "38'-11\u00bd\"", "24'-11\"", "2\u20135 PlayBooster structure (posts, decks, roofs) \u00b7 14\" hole", "o"], ["A12", -566.1, -908.7, "44'-6\"", "22'-7\u00bd\"", "2\u20135 PlayBooster structure (posts, decks, roofs) \u00b7 14\" hole", "o"], ["A13", -531.0, -926.7, "47'-5\"", "21'-1\u00bd\"", "GFRC log stack 48\" w/ bear cub (on aggregate base) \u00b7 aggregate base corner", "o"], ["A14", -527.5, -924.8, "47'-8\u00bd\"", "21'-3\"", "2\u20135 PlayBooster structure (posts, decks, roofs) \u00b7 14\" hole", "o"], ["A15", -511.1, -886.8, "49'-1\"", "24'-5\"", "2\u20135 PlayBooster structure (posts, decks, roofs) \u00b7 14\" hole", "o"], ["A16", -485.2, -880.0, "51'-3\"", "25'", "2\u20135 PlayBooster structure (posts, decks, roofs) \u00b7 12\" hole", "o"], ["A17", -472.2, -902.8, "52'-4\"", "23'-1\"", "2\u20135 PlayBooster structure (posts, decks, roofs) \u00b7 14\" hole", "o"], ["A18", -488.8, -941.1, "50'-11\"", "19'-11\"", "2\u20135 PlayBooster structure (posts, decks, roofs) \u00b7 14\" hole", "o"], ["A19", -476.3, -949.9, "51'-11\u00bd\"", "19'-2\"", "GFRC log stack 48\" w/ bear cub (on aggregate base) \u00b7 aggregate base corner", "o"], ["A20", -497.4, -999.5, "50'-2\u00bd\"", "15'-0\u00bd\"", "GFRC log stack 48\" w/ bear cub (on aggregate base) \u00b7 aggregate base corner", "o"], ["A21", -508.0, -1057.0, "49'-4\"", "10'-3\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A22", -423.0, -1022.7, "56'-5\"", "13'-1\u00bd\"", "GFRC talk tube (looks like branch) + 40' tubing \u00b7 12\" hole", "o"], ["A23", -367.8, -941.8, "61'", "19'-10\"", "48\" Rollerslide w/ hood \u00b7 14\" hole", "o"], ["A24", -355.4, -911.9, "62'-0\u00bd\"", "22'-4\"", "48\" Rollerslide w/ hood \u00b7 14\" hole", "o"], ["A25", -273.2, -915.8, "68'-11\"", "22'", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A26", -249.1, -924.7, "70'-11\"", "21'-3\u00bd\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A27", -285.7, -959.2, "67'-10\u00bd\"", "18'-5\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A28", -252.0, -995.7, "70'-8\"", "15'-4\u00bd\"", "Acorn seat \u00b7 14\" hole", "o"], ["A29", -275.2, -1029.5, "68'-9\"", "12'-6\u00bd\"", "GFRC mushroom table 4' \u00b7 14\" hole", "o"], ["A30", -242.6, -1050.8, "71'-5\u00bd\"", "10'-9\"", "Acorn seat \u00b7 14\" hole", "o"], ["A31", -300.5, -1060.0, "66'-7\u00bd\"", "10'", "Acorn seat \u00b7 14\" hole", "o"], ["A32", -141.1, -1022.2, "79'-11\"", "13'-2\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A33", -178.1, -949.7, "76'-10\"", "19'-2\u00bd\"", "GFRC twig tunnel (epoxy, DB) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["A34", -178.4, -900.8, "76'-9\u00bd\"", "23'-3\"", "GFRC twig tunnel (epoxy, DB) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["A35", -103.4, -901.0, "83'-0\u00bd\"", "23'-3\"", "GFRC twig tunnel (epoxy, DB) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["A36", -95.0, -855.5, "83'-9\"", "27'-0\u00bd\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A37", -82.1, -819.9, "84'-10\"", "30'", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A38", -95.8, -776.1, "83'-8\"", "33'-8\"", "GFRC acorn seat sit-in spinner \u00b7 14\" hole", "o"], ["A39", -140.7, -829.5, "79'-11\u00bd\"", "29'-2\u00bd\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A40", -175.9, -776.5, "77'", "33'-7\u00bd\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A41", -246.2, -761.9, "71'-2\"", "34'-10\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A42", -325.6, -762.3, "64'-6\u00bd\"", "34'-9\u00bd\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A43", -324.2, -657.1, "64'-8\"", "43'-7\"", "GFRC log tunnel slide for 48\" deck \u00b7 15\" hole", "o"], ["A44", -246.8, -657.0, "71'-1\"", "43'-7\"", "GFRC log tunnel slide for 48\" deck \u00b7 15\" hole", "o"], ["A45", -267.6, -577.2, "69'-4\u00bd\"", "50'-3\"", "Ramp deck extension (with log tunnel slide) \u00b7 14\" hole", "o"], ["A46", -255.5, -565.2, "70'-4\u00bd\"", "51'-3\"", "Ramp deck extension (with log tunnel slide) \u00b7 12\" hole", "o"], ["A47", -238.0, -564.8, "71'-10\"", "51'-3\"", "Ramp deck extension (with log tunnel slide) \u00b7 12\" hole", "o"], ["A48", -225.6, -576.9, "72'-10\u00bd\"", "50'-3\"", "Ramp deck extension (with log tunnel slide) \u00b7 14\" hole", "o"], ["A49", -303.3, -577.1, "66'-4\u00bd\"", "50'-3\"", "Ramp deck extension (with log tunnel slide) \u00b7 14\" hole", "o"], ["A50", -315.9, -564.9, "65'-4\"", "51'-3\"", "Ramp deck extension (with log tunnel slide) \u00b7 12\" hole", "o"], ["A51", -333.4, -565.0, "63'-10\u00bd\"", "51'-3\"", "Ramp deck extension (with log tunnel slide) \u00b7 12\" hole", "o"], ["A52", -345.2, -577.3, "62'-11\"", "50'-2\u00bd\"", "Ramp deck extension (with log tunnel slide) \u00b7 14\" hole", "o"], ["A53", -499.2, -688.4, "50'-1\"", "40'-11\u00bd\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A54", -502.5, -773.7, "49'-9\u00bd\"", "33'-10\u00bd\"", "30\" wide S/S slide w/ SteelX hood, 32\"\u201340\" deck \u00b7 12\" hole", "o"], ["A55", -474.6, -785.4, "52'-1\u00bd\"", "32'-10\u00bd\"", "30\" wide S/S slide w/ SteelX hood, 32\"\u201340\" deck \u00b7 12\" hole", "o"], ["A56", -494.4, -847.8, "50'-5\u00bd\"", "27'-8\"", "2\u20135 PlayBooster structure (posts, decks, roofs) \u00b7 14\" hole", "o"], ["A57", -456.2, -864.2, "53'-8\"", "26'-4\"", "2\u20135 PlayBooster structure (posts, decks, roofs) \u00b7 14\" hole", "o"], ["A58", -533.2, -831.1, "47'-3\"", "29'-1\"", "2\u20135 PlayBooster structure (posts, decks, roofs) \u00b7 14\" hole", "o"], ["A59", -549.7, -870.2, "45'-10\u00bd\"", "25'-10\"", "2\u20135 PlayBooster structure (posts, decks, roofs) \u00b7 14\" hole", "o"], ["A60", -552.0, -972.2, "45'-8\"", "17'-4\"", "GFRC log stack 48\" w/ bear cub (on aggregate base) \u00b7 aggregate base corner", "o"], ["A61", -715.9, -870.9, "32'", "25'-9\"", "GFRC bear cubs with log tunnel (on aggregate base) \u00b7 aggregate base corner", "o"], ["A62", -754.2, -861.1, "28'-10\"", "26'-7\"", "GFRC bear cubs with log tunnel (on aggregate base) \u00b7 aggregate base corner", "o"], ["A63", -823.8, -860.8, "23'", "26'-7\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A64", -734.6, -790.1, "30'-5\u00bd\"", "32'-6\"", "GFRC bear cubs with log tunnel (on aggregate base) \u00b7 aggregate base corner", "o"], ["A65", -696.4, -800.2, "33'-7\u00bd\"", "31'-8\"", "GFRC bear cubs with log tunnel (on aggregate base) \u00b7 aggregate base corner", "o"], ["A66", -678.9, -797.3, "35'-1\"", "31'-10\u00bd\"", "Mushroom climber 8\" \u00b7 14\" hole", "o"], ["A67", -661.4, -795.9, "36'-6\u00bd\"", "32'", "Independent log stepper 8\" \u00b7 14\" hole", "o"], ["A68", -728.1, -707.9, "31'", "39'-4\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A69", -96.4, -693.9, "83'-7\u00bd\"", "40'-6\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A70", -2.5, -738.6, "91'-5\u00bd\"", "36'-9\u00bd\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A71", -14.0, -776.5, "90'-6\"", "33'-7\u00bd\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A72", -1.6, -821.7, "91'-6\u00bd\"", "29'-10\u00bd\"", "GFRC acorn seat sit-in spinner \u00b7 14\" hole", "o"], ["A73", 3.0, -901.0, "91'-11\"", "23'-3\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A74", -32.6, -925.2, "88'-11\u00bd\"", "21'-3\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["A75", -103.4, -951.2, "83'-0\u00bd\"", "19'-1\"", "GFRC twig tunnel (epoxy, DB) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["A76", 113.8, -897.4, "101'-2\"", "23'-6\u00bd\"", "Welcome / age sign 2\u20135 (LSI provided) \u00b7 12\" hole", "o"], ["A77", 80.1, -822.8, "98'-4\"", "29'-9\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["C1", -97.6, -389.6, "83'-6\u00bd\"", "65'-10\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C2", -73.7, -364.8, "85'-6\u00bd\"", "67'-11\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C3", -51.8, -375.2, "87'-4\"", "67'-1\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C4", -3.5, -380.0, "91'-4\u00bd\"", "66'-8\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C5", 3.3, -343.6, "91'-11\u00bd\"", "69'-8\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C6", 4.9, -309.8, "92'-1\"", "72'-6\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C7", 12.1, -273.2, "92'-8\"", "75'-7\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C8", -33.3, -288.4, "88'-10\u00bd\"", "74'-3\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C9", -44.5, -272.0, "87'-11\u00bd\"", "75'-8\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C10", -67.4, -260.5, "86'-0\u00bd\"", "76'-7\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C11", -55.8, -237.6, "87'", "78'-6\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C12", -90.2, -248.8, "84'-2\"", "77'-7\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C13", -82.2, -283.5, "84'-10\"", "74'-8\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C14", -78.9, -283.0, "85'-1\"", "74'-9\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C15", -103.8, -303.2, "83'", "73'-1\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C16", -127.8, -298.1, "81'", "73'-6\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C17", -148.3, -318.5, "79'-3\u00bd\"", "71'-9\u00bd\"", "Independent log steppers 18\" / 28\" \u00b7 24\" hole", "o"], ["C18", -169.1, -288.0, "77'-7\"", "74'-4\"", "Independent log steppers 18\" / 28\" \u00b7 24\" hole", "o"], ["C19", -166.7, -276.8, "77'-9\u00bd\"", "75'-3\"", "Independent log steppers 18\" / 28\" \u00b7 14\" hole", "o"], ["C20", -161.8, -270.3, "78'-2\"", "75'-9\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C21", -183.4, -277.2, "76'-4\u00bd\"", "75'-3\"", "Independent log steppers 18\" / 28\" \u00b7 14\" hole", "o"], ["C22", -181.6, -282.4, "76'-6\u00bd\"", "74'-9\u00bd\"", "Independent log steppers 18\" / 28\" \u00b7 LSI DIA \"1\"", "o"], ["C23", -195.9, -281.7, "75'-4\"", "74'-10\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C24", -184.5, -258.9, "76'-3\u00bd\"", "76'-9\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C25", -195.5, -243.8, "75'-4\u00bd\"", "78'", "GFRC log on rock (corner points) \u00b7 LSI DIA \"1\"", "o"], ["C26", -207.2, -247.8, "74'-5\"", "77'-8\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C27", -172.9, -236.0, "77'-3\"", "78'-8\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C28", -232.1, -197.0, "72'-4\"", "81'-11\"", "GFRC lean-to \u00b7 LSI DIA \"1\"", "o"], ["C29", -214.3, -164.4, "73'-9\u00bd\"", "84'-7\u00bd\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["C30", -250.2, -262.0, "70'-10\"", "76'-6\"", "GFRC lean-to \u00b7 15\" hole", "o"], ["C31", -258.4, -270.1, "70'-1\u00bd\"", "75'-10\"", "GFRC log on rock (corner points) \u00b7 LSI DIA \"1\"", "o"], ["C32", -288.5, -278.4, "67'-7\u00bd\"", "75'-1\u00bd\"", "GFRC log on rock (corner points) \u00b7 LSI DIA \"1\"", "o"], ["C33", -273.4, -316.5, "68'-10\u00bd\"", "71'-11\u00bd\"", "GFRC log on rock (corner points) \u00b7 LSI DIA \"1\"", "o"], ["C34", -355.5, -281.3, "62'-0\u00bd\"", "74'-10\u00bd\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["C35", -366.0, -232.4, "61'-2\"", "78'-11\u00bd\"", "GFRC lean-to \u00b7 LSI DIA \"1\"", "o"], ["C36", -339.5, -158.6, "63'-4\u00bd\"", "85'-1\u00bd\"", "GFRC lean-to \u00b7 LSI DIA \"1\"", "o"], ["C37", -402.0, -134.6, "58'-2\"", "87'-1\u00bd\"", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["C38", -374.1, -81.2, "60'-6\"", "91'-7\"", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["C39", -332.8, -2.0, "63'-11\"", "98'-2\"", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["C40", -304.4, 51.8, "66'-3\u00bd\"", "102'-8\"", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["C41", -405.4, 104.7, "57'-10\u00bd\"", "107'-0\u00bd\"", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["C42", -433.5, 51.0, "55'-6\u00bd\"", "102'-7\"", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["C43", -474.6, -28.1, "52'-1\u00bd\"", "96'", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["C44", -502.5, -81.1, "49'-9\u00bd\"", "91'-7\"", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["C45", -480.9, -159.8, "51'-7\"", "85'", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["C46", -553.1, -229.4, "45'-7\"", "79'-2\u00bd\"", "Bear Mt post-mount zoetrope #2 \u00b7 14\" hole", "o"], ["C47", -694.5, -251.9, "33'-9\u00bd\"", "77'-4\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["C48", -783.4, -81.9, "26'-4\u00bd\"", "91'-6\"", "Bear Mt 142\" SST straight scoop slide \u00b7 LSI DIA \"2\"", "o"], ["C49", -792.7, -61.0, "25'-7\u00bd\"", "93'-3\"", "Bear Mt 142\" SST straight scoop slide \u00b7 LSI DIA \"2\"", "o"], ["C50", -754.9, -45.2, "28'-9\"", "94'-7\"", "Bear Mt 142\" SST straight scoop slide \u00b7 LSI DIA \"2\"", "o"], ["C51", -747.1, -69.6, "29'-5\"", "92'-6\u00bd\"", "Bear Mt 142\" SST straight scoop slide \u00b7 LSI DIA \"2\"", "o"], ["C52", -719.3, -25.2, "31'-8\u00bd\"", "96'-3\"", "Rope pull climber, 13' elevation change hill \u00b7 14\" hole", "o"], ["C53", -803.0, 56.1, "24'-9\"", "103'", "Bear Mt 142\" SST straight scoop slide \u00b7 LSI DIA \"2\"", "o"], ["C54", -826.7, 45.3, "22'-9\u00bd\"", "102'-1\u00bd\"", "Bear Mt 142\" SST straight scoop slide \u00b7 LSI DIA \"2\"", "o"], ["C55", -835.2, 68.4, "22'-1\"", "104'-0\u00bd\"", "Bear Mt 142\" SST straight scoop slide \u00b7 LSI DIA \"2\"", "o"], ["C56", -812.7, 76.9, "23'-11\u00bd\"", "104'-9\"", "Bear Mt 142\" SST straight scoop slide \u00b7 LSI DIA \"2\"", "o"], ["C57", -769.8, 98.5, "27'-6\"", "106'-6\u00bd\"", "Rope pull climber, 13' elevation change hill \u00b7 14\" hole", "o"], ["C58", -819.2, 224.5, "23'-5\"", "117'-0\u00bd\"", "Rope pull climber, 13' elevation change hill \u00b7 14\" hole", "o"], ["C59", -853.9, 210.6, "20'-6\"", "115'-10\u00bd\"", "Bear Mt 142\" SST straight scoop slide \u00b7 14\" hole", "o"], ["C60", -870.1, 216.3, "19'-2\"", "116'-4\u00bd\"", "Ramp deck extension, flush w/ grade (slide top) \u00b7 12\" hole", "o"], ["C61", -886.3, 211.1, "17'-9\u00bd\"", "115'-11\"", "Ramp deck extension, flush w/ grade (slide top) \u00b7 12\" hole", "o"], ["C62", -892.6, 196.2, "17'-3\u00bd\"", "114'-8\"", "Bear Mt 142\" SST straight scoop slide \u00b7 14\" hole", "o"], ["C63", -980.0, 284.5, "10'", "122'-0\u00bd\"", "Bear Mt post-mount zoetrope #1 \u00b7 14\" hole", "o"], ["C64", -943.6, -60.2, "13'-0\u00bd\"", "93'-4\"", "Skyways cantilever single-post hypar \u00b7 engineered pier", "o"], ["C65", -181.9, -429.0, "76'-6\"", "62'-7\"", "Welcome / age sign 5\u201312 (LSI provided) \u00b7 12\" hole", "o"], ["C66", -125.8, -350.1, "81'-2\"", "69'-2\"", "Independent log steppers 18\" / 28\" \u00b7 24\" hole", "o"], ["C67", -45.5, -444.8, "87'-10\u00bd\"", "61'-3\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["C68", 64.0, -400.8, "97'", "64'-11\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C69", 42.0, -364.8, "95'-2\"", "67'-11\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C70", 87.4, -359.3, "98'-11\u00bd\"", "68'-4\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C71", 123.4, -337.0, "101'-11\u00bd\"", "70'-3\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C72", 123.7, -379.5, "101'-11\u00bd\"", "66'-8\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C73", 159.9, -358.7, "105'", "68'-5\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C74", 159.7, -316.6, "104'-11\u00bd\"", "71'-11\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C75", 123.4, -295.5, "101'-11\u00bd\"", "73'-8\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C76", 87.1, -316.9, "98'-11\"", "71'-11\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C77", 63.2, -277.9, "96'-11\"", "75'-2\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C78", 183.2, -276.8, "106'-11\"", "75'-3\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C79", 239.5, -260.6, "111'-7\u00bd\"", "76'-7\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C80", 264.9, -260.4, "113'-9\"", "76'-7\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C81", 264.6, -234.9, "113'-8\u00bd\"", "78'-9\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C82", 290.3, -260.5, "115'-10\u00bd\"", "76'-7\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C83", 264.9, -285.8, "113'-9\"", "74'-6\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C84", 346.4, -253.7, "120'-6\u00bd\"", "77'-2\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C85", 270.7, -179.0, "114'-2\u00bd\"", "83'-5\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C86", 265.6, -387.7, "113'-9\u00bd\"", "66'-0\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C87", 266.0, -417.8, "113'-10\"", "63'-6\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C88", 240.5, -418.0, "111'-8\u00bd\"", "63'-6\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C89", 266.2, -436.3, "113'-10\"", "61'-11\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C90", 291.5, -417.6, "115'-11\u00bd\"", "63'-6\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["C91", 271.8, -342.1, "114'-4\"", "69'-10\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 reference point", "o"], ["C92", 183.9, -400.4, "107'", "64'-11\u00bd\"", "Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber \u00b7 trench footing", "o"], ["E1", 236.2, 581.7, "111'-4\"", "146'-9\u00bd\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["E2", 331.5, 582.3, "119'-3\u00bd\"", "146'-10\u00bd\"", "GFRC Adventurescapes #5: Pinnacle + Pointe rock towers, corkscrew net, high wire \u00b7 LSI DIA \"1\"", "o"], ["E3", 355.7, 574.8, "121'-3\u00bd\"", "146'-3\"", "GFRC Adventurescapes #5: Pinnacle + Pointe rock towers, corkscrew net, high wire \u00b7 LSI DIA \"1\"", "o"], ["E4", 415.2, 605.5, "126'-3\"", "148'-9\u00bd\"", "GFRC Adventurescapes #5: Pinnacle + Pointe rock towers, corkscrew net, high wire \u00b7 LSI DIA \"1\"", "o"], ["E5", 407.0, 621.8, "125'-7\"", "150'-2\"", "GFRC Adventurescapes #5: Pinnacle + Pointe rock towers, corkscrew net, high wire \u00b7 LSI DIA \"1\"", "o"], ["E6", 480.1, 611.8, "131'-8\"", "149'-4\"", "GFRC Adventurescapes #5: Pinnacle + Pointe rock towers, corkscrew net, high wire \u00b7 14\" hole", "o"], ["E7", 604.1, 628.2, "142'", "150'-8\"", "GFRC Adventurescapes #5: Pinnacle + Pointe rock towers, corkscrew net, high wire \u00b7 LSI DIA \"1\"", "o"], ["E8", 620.0, 636.3, "143'-4\"", "151'-4\u00bd\"", "GFRC Adventurescapes #5: Pinnacle + Pointe rock towers, corkscrew net, high wire \u00b7 LSI DIA \"1\"", "o"], ["E9", 577.9, 717.5, "139'-10\"", "158'-1\u00bd\"", "GFRC Adventurescapes #5: Pinnacle + Pointe rock towers, corkscrew net, high wire \u00b7 LSI DIA \"1\"", "o"], ["E10", 562.1, 708.6, "138'-6\"", "157'-4\u00bd\"", "GFRC Adventurescapes #5: Pinnacle + Pointe rock towers, corkscrew net, high wire \u00b7 LSI DIA \"1\"", "o"], ["E11", 571.2, 804.3, "139'-3\"", "165'-4\u00bd\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["E12", 737.3, 683.4, "153'-1\u00bd\"", "155'-3\u00bd\"", "GFRC telescope on epoxy themed post \u00b7 14\" hole", "o"], ["E13", 760.4, 592.2, "155'-0\u00bd\"", "147'-8\"", "GFRC telescope on epoxy themed post \u00b7 14\" hole", "o"], ["E14", 764.7, 499.9, "155'-4\u00bd\"", "140'", "GFRC telescope on epoxy themed post \u00b7 14\" hole", "o"], ["E15", 760.4, 469.1, "155'-0\u00bd\"", "137'-5\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["E16", 694.1, 463.5, "149'-6\"", "136'-11\u00bd\"", "96\" stainless spiral scoop slide \u00b7 trench footing", "o"], ["E17", 683.0, 484.7, "148'-7\"", "138'-8\u00bd\"", "96\" stainless spiral scoop slide \u00b7 trench footing", "o"], ["E18", 661.6, 473.4, "146'-9\u00bd\"", "137'-9\u00bd\"", "96\" stainless spiral scoop slide \u00b7 trench footing", "o"], ["E19", 672.5, 452.0, "147'-8\u00bd\"", "136'", "96\" stainless spiral scoop slide \u00b7 trench footing", "o"], ["E20", 626.5, 497.1, "143'-10\u00bd\"", "139'-9\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 trench footing", "o"], ["E21", 615.9, 518.4, "143'", "141'-6\u00bd\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 trench footing", "o"], ["E22", 587.5, 503.8, "140'-7\u00bd\"", "140'-4\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 trench footing", "o"], ["E23", 598.6, 482.6, "141'-6\u00bd\"", "138'-6\u00bd\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 trench footing", "o"], ["E24", 578.8, 472.4, "139'-11\"", "137'-8\u00bd\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 14\" hole", "o"], ["E25", 568.4, 440.5, "139'-0\u00bd\"", "135'-0\u00bd\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 trench footing", "o"], ["E26", 562.2, 420.9, "138'-6\"", "133'-5\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 reference point", "o"], ["E27", 541.5, 453.0, "136'-9\u00bd\"", "136'-1\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 14\" hole", "o"], ["E28", 504.0, 433.7, "133'-8\"", "134'-5\u00bd\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 14\" hole", "o"], ["E29", 484.0, 427.0, "132'", "133'-11\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 12\" hole", "o"], ["E30", 466.9, 414.8, "130'-7\"", "132'-11\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 14\" hole", "o"], ["E31", 481.0, 378.8, "131'-9\"", "129'-11\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 reference point", "o"], ["E32", 443.2, 375.3, "128'-7\"", "129'-7\u00bd\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 trench footing", "o"], ["E33", 418.4, 363.8, "126'-6\u00bd\"", "128'-8\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 14\" hole", "o"], ["E34", 435.8, 346.5, "128'", "127'-2\u00bd\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 8\" hole", "o"], ["E35", 419.6, 338.0, "126'-7\u00bd\"", "126'-6\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 8\" hole", "o"], ["E36", 502.3, 338.0, "133'-6\u00bd\"", "126'-6\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 reference point", "o"], ["E37", 523.6, 297.6, "135'-3\u00bd\"", "123'-1\u00bd\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 reference point", "o"], ["E38", 563.9, 318.7, "138'-8\"", "124'-10\u00bd\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 reference point", "o"], ["E39", 604.7, 340.0, "142'-0\u00bd\"", "126'-8\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 reference point", "o"], ["E40", 594.6, 360.3, "141'-2\u00bd\"", "128'-4\u00bd\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 reference point", "o"], ["E41", 583.3, 380.2, "140'-3\u00bd\"", "130'", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 reference point", "o"], ["E42", 617.6, 398.0, "143'-1\u00bd\"", "131'-6\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 14\" hole", "o"], ["E43", 636.9, 360.9, "144'-9\"", "128'-5\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 14\" hole", "o"], ["E44", 633.3, 315.0, "144'-5\u00bd\"", "124'-7\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 trench footing", "o"], ["E45", 542.9, 359.2, "136'-11\"", "128'-3\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 reference point", "o"], ["E46", 522.0, 400.0, "135'-2\"", "131'-8\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 reference point", "o"], ["E47", 598.1, 435.1, "141'-6\"", "134'-7\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 14\" hole", "o"], ["E48", 509.5, 489.0, "134'-1\u00bd\"", "139'-1\"", "Vertical ladder w/ SteelX handholds / 72\" arcade climber \u00b7 14\" hole", "o"], ["E49", 493.3, 480.5, "132'-9\u00bd\"", "138'-4\u00bd\"", "Vertical ladder w/ SteelX handholds / 72\" arcade climber \u00b7 14\" hole", "o"], ["E50", 393.4, 501.8, "124'-5\u00bd\"", "140'-2\"", "GFRC Adventurescapes #5: Pinnacle + Pointe rock towers, corkscrew net, high wire \u00b7 LSI DIA \"1\"", "o"], ["E51", 377.5, 493.6, "123'-1\u00bd\"", "139'-5\u00bd\"", "GFRC Adventurescapes #5: Pinnacle + Pointe rock towers, corkscrew net, high wire \u00b7 LSI DIA \"1\"", "o"], ["E52", 330.9, 359.2, "119'-3\"", "128'-3\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["E53", 508.1, 250.0, "134'", "119'-2\"", "Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC \u00b7 trench footing", "o"], ["E54", 682.8, 105.5, "148'-7\"", "107'-1\u00bd\"", "Bear Mt 26.6' SST tunnel\u2013scoop slide (from tower) \u00b7 12\" hole", "o"], ["E55", 568.5, -57.9, "139'-0\u00bd\"", "93'-6\"", "Skyways joined triangle sails (engineered piers) \u00b7 engineered pier", "o"], ["E56", 650.8, -110.8, "145'-11\"", "89'-1\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["E57", 742.6, -131.0, "153'-6\u00bd\"", "87'-5\"", "Bear Mt 26.6' SST tunnel\u2013scoop slide (from tower) \u00b7 12\" hole", "o"], ["E58", 829.5, -116.7, "160'-9\u00bd\"", "88'-7\u00bd\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["E59", 900.0, -183.9, "166'-8\"", "83'", "Skyways joined triangle sails (engineered piers) \u00b7 engineered pier", "o"], ["E60", 767.3, -289.8, "155'-7\u00bd\"", "74'-2\"", "Bear Mt 26.6' SST tunnel\u2013scoop slide (from tower) \u00b7 trench footing", "o"], ["E61", 768.5, -309.7, "155'-8\u00bd\"", "72'-6\u00bd\"", "Bear Mt 26.6' SST tunnel\u2013scoop slide (from tower) \u00b7 trench footing", "o"], ["E62", 736.1, -311.8, "153'", "72'-4\"", "Bear Mt 26.6' SST tunnel\u2013scoop slide (from tower) \u00b7 trench footing", "o"], ["E63", 735.5, -291.8, "152'-11\u00bd\"", "74'", "Bear Mt 26.6' SST tunnel\u2013scoop slide (from tower) \u00b7 trench footing", "o"], ["E64", 741.1, -429.8, "153'-5\"", "62'-6\"", "Bear Mt 26.6' SST tunnel\u2013scoop slide (from tower) \u00b7 trench footing", "o"], ["E65", 742.0, -449.8, "153'-6\"", "60'-10\"", "Bear Mt 26.6' SST tunnel\u2013scoop slide (from tower) \u00b7 trench footing", "o"], ["E66", 773.8, -448.0, "156'-2\"", "61'", "Bear Mt 26.6' SST tunnel\u2013scoop slide (from tower) \u00b7 trench footing", "o"], ["E67", 772.5, -428.0, "156'-0\u00bd\"", "62'-8\"", "Bear Mt 26.6' SST tunnel\u2013scoop slide (from tower) \u00b7 trench footing", "o"], ["E68", 890.8, -477.1, "165'-11\"", "58'-7\"", "Skyways joined triangle sails (engineered piers) \u00b7 engineered pier", "o"], ["E69", 765.2, -583.4, "155'-5\"", "49'-8\u00bd\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["E70", 603.2, -405.9, "141'-11\"", "64'-6\"", "Skyways joined triangle sails (engineered piers) \u00b7 engineered pier", "o"], ["E71", -85.7, 288.6, "84'-6\u00bd\"", "122'-4\u00bd\"", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["E72", -43.7, 331.5, "88'-0\u00bd\"", "125'-11\u00bd\"", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["E73", -17.3, 436.1, "90'-2\u00bd\"", "134'-8\"", "GFRC bear on rock formation (aggregate base corners) \u00b7 aggregate base corner", "o"], ["E74", -18.9, 499.3, "90'-1\"", "139'-11\u00bd\"", "GFRC bear on rock formation (aggregate base corners) \u00b7 aggregate base corner", "o"], ["E75", 85.2, 496.3, "98'-9\"", "139'-8\u00bd\"", "GFRC bear on rock formation (aggregate base corners) \u00b7 aggregate base corner", "o"], ["E76", 94.8, 490.4, "99'-7\"", "139'-2\u00bd\"", "GFRC rock (aggregate base corners) \u00b7 aggregate base corner", "o"], ["E77", 89.8, 482.5, "99'-2\"", "138'-6\u00bd\"", "GFRC rock seat \u00b7 15\" hole", "o"], ["E78", 131.2, 489.8, "102'-7\"", "139'-2\"", "GFRC rock (aggregate base corners) \u00b7 aggregate base corner", "o"], ["E79", 131.5, 542.6, "102'-7\u00bd\"", "143'-6\u00bd\"", "GFRC rock (aggregate base corners) \u00b7 aggregate base corner", "o"], ["E80", 94.5, 544.3, "99'-6\u00bd\"", "143'-8\u00bd\"", "GFRC rock (aggregate base corners) \u00b7 aggregate base corner", "o"], ["E81", 85.9, 435.8, "98'-10\"", "134'-8\"", "GFRC bear on rock formation (aggregate base corners) \u00b7 aggregate base corner", "o"], ["E82", -127.7, 412.0, "81'-0\u00bd\"", "132'-8\"", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["E83", -168.1, 366.7, "77'-8\"", "128'-10\u00bd\"", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["E84", -231.0, 302.9, "72'-5\"", "123'-7\"", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["E85", -270.9, 257.0, "69'-1\"", "119'-9\"", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["E86", -269.1, 173.5, "69'-3\"", "112'-9\u00bd\"", "Use-zone / layout reference point \u2013 mark only, no footing (LSI \"REF PT\")", "o"], ["E87", -188.7, 179.6, "75'-11\u00bd\"", "113'-3\u00bd\"", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["E88", -148.3, 224.0, "79'-3\u00bd\"", "117'", "GFRC embankment slides (2) \u2013 corner points \u00b7 LSI DIA \"1\"", "o"], ["E89", -565.6, 414.2, "44'-6\u00bd\"", "132'-10\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E90", -585.4, 425.5, "42'-10\u00bd\"", "133'-9\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E91", -613.7, 391.5, "40'-6\u00bd\"", "130'-11\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E92", -652.1, 362.7, "37'-4\"", "128'-6\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E93", -645.8, 347.3, "37'-10\"", "127'-3\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E94", -673.5, 417.8, "35'-6\u00bd\"", "133'-2\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E95", -627.4, 453.4, "39'-4\u00bd\"", "136'-1\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E96", -541.1, 591.2, "46'-7\"", "147'-7\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E97", -499.4, 565.2, "50'-0\u00bd\"", "145'-5\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E98", -413.4, 704.5, "57'-2\u00bd\"", "157'-0\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E99", -393.4, 689.8, "58'-10\u00bd\"", "155'-10\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E100", -348.0, 727.5, "62'-8\"", "158'-11\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E101", -356.7, 751.5, "61'-11\u00bd\"", "160'-11\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E102", -374.5, 797.4, "60'-5\u00bd\"", "164'-9\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E103", -407.2, 753.8, "57'-9\"", "161'-2\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E104", -455.1, 728.5, "53'-9\"", "159'-0\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E105", -247.0, 793.8, "71'-1\"", "164'-6\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E106", -264.6, 840.7, "69'-7\u00bd\"", "168'-4\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 18\" hole", "o"], ["E107", -166.7, 888.5, "77'-9\u00bd\"", "172'-4\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 LSI DIA \"1\"", "o"], ["E108", -149.9, 895.9, "79'-2\"", "173'", "Bear Mt elevated walkway (non-play) \u00b7 LSI DIA \"1\"", "o"], ["E109", -140.9, 898.4, "79'-11\"", "173'-2\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 LSI DIA \"1\"", "o"], ["E110", -115.8, 837.3, "82'", "168'-1\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 LSI DIA \"1\"", "o"], ["E111", -125.2, 832.9, "81'-3\"", "167'-9\"", "Bear Mt elevated walkway (non-play) \u00b7 LSI DIA \"1\"", "o"], ["E112", -142.3, 826.4, "79'-9\u00bd\"", "167'-2\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 LSI DIA \"1\"", "o"], ["E113", 39.5, 646.0, "94'-11\u00bd\"", "152'-2\"", "Welcome / age sign 5\u201312 (LSI provided) \u00b7 12\" hole", "o"], ["E114", -803.2, 295.4, "24'-9\"", "122'-11\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 LSI DIA \"1\"", "o"], ["E115", -820.0, 288.9, "23'-4\"", "122'-5\"", "Bear Mt elevated walkway (non-play) \u00b7 LSI DIA \"1\"", "o"], ["E116", -828.8, 284.2, "22'-7\"", "122'", "Bear Mt elevated walkway (non-play) \u00b7 LSI DIA \"1\"", "o"], ["E117", -855.9, 352.8, "20'-4\"", "127'-9\"", "Bear Mt elevated walkway (non-play) \u00b7 LSI DIA \"1\"", "o"], ["E118", -846.1, 354.0, "21'-2\"", "127'-10\"", "Bear Mt elevated walkway (non-play) \u00b7 LSI DIA \"1\"", "o"], ["E119", -830.0, 362.5, "22'-6\"", "128'-6\u00bd\"", "Bear Mt elevated walkway (non-play) \u00b7 LSI DIA \"1\"", "o"]];
+const POLYS = [[[-713, -186], [-681, -187], [-645, -205], [-628, -207], [-615, -201], [-590, -175], [-557, -157], [-550, -135], [-567, -95], [-565, -61], [-542, -25], [-530, 8], [-503, 37], [-495, 76], [-473, 107], [-460, 142], [-441, 160], [-419, 169], [-393, 170], [-365, 161], [-343, 169], [-327, 209], [-337, 258], [-332, 282], [-322, 298], [-297, 320], [-273, 353], [-239, 373], [-220, 408], [-194, 430], [-169, 463], [-146, 475], [-108, 478], [-93, 486], [-77, 531], [-55, 555], [-26, 565], [21, 562], [53, 596], [81, 609], [166, 607], [199, 636], [223, 646], [248, 647], [285, 635], [337, 649], [371, 677], [393, 686], [419, 687], [454, 675], [479, 680], [493, 694], [499, 728], [513, 757], [505, 804], [511, 830], [530, 856], [559, 869], [597, 865], [626, 840], [637, 810], [631, 761], [642, 735], [653, 724], [675, 721], [711, 744], [738, 749], [769, 741], [793, 719], [803, 691], [801, 651], [825, 604], [825, 580], [817, 549], [829, 514], [830, 493], [822, 445], [803, 419], [773, 404], [725, 405], [711, 397], [703, 382], [698, 297], [710, 264], [711, 244], [694, 204], [693, 189], [700, 173], [737, 143], [749, 107], [741, 75], [719, 50], [695, 41], [671, 41], [647, 50], [631, 64], [620, 86], [617, 106], [622, 131], [635, 155], [635, 170], [626, 185], [593, 208], [571, 212], [528, 187], [507, 184], [488, 187], [457, 209], [447, 225], [440, 255], [428, 268], [394, 277], [363, 296], [311, 296], [284, 313], [266, 346], [268, 378], [284, 405], [316, 428], [323, 448], [309, 510], [300, 521], [284, 527], [248, 517], [221, 516], [207, 509], [199, 497], [186, 454], [155, 426], [140, 399], [122, 381], [93, 370], [53, 376], [33, 370], [22, 354], [21, 319], [11, 294], [-21, 267], [-43, 238], [-78, 218], [-97, 183], [-123, 161], [-143, 132], [-175, 115], [-226, 115], [-244, 97], [-238, 53], [-243, 27], [-265, -5], [-278, -38], [-302, -63], [-308, -75], [-304, -99], [-286, -116], [-266, -118], [-226, -100], [-196, -101], [-178, -109], [-163, -123], [-153, -140], [-145, -170], [-129, -185], [-115, -187], [-68, -173], [-44, -173], [-20, -182], [8, -206], [42, -213], [77, -213], [120, -230], [136, -228], [159, -216], [192, -206], [202, -194], [208, -159], [224, -133], [251, -116], [283, -114], [317, -132], [343, -181], [388, -202], [408, -229], [412, -261], [402, -290], [382, -309], [350, -323], [339, -340], [337, -365], [357, -410], [352, -444], [338, -465], [297, -495], [273, -502], [248, -500], [196, -468], [164, -463], [123, -446], [78, -465], [25, -466], [-4, -496], [-32, -509], [-70, -506], [-106, -478], [-121, -474], [-164, -493], [-177, -509], [-178, -526], [-160, -570], [-163, -611], [-153, -629], [-134, -636], [-102, -628], [-78, -631], [-55, -642], [-28, -671], [10, -674], [29, -681], [53, -703], [73, -750], [112, -765], [135, -786], [143, -804], [149, -837], [172, -866], [180, -892], [172, -928], [150, -953], [113, -963], [94, -960], [67, -948], [50, -949], [-7, -986], [-55, -997], [-72, -1015], [-86, -1058], [-111, -1081], [-135, -1088], [-177, -1084], [-223, -1114], [-262, -1116], [-295, -1126], [-331, -1119], [-365, -1086], [-381, -1080], [-445, -1090], [-471, -1111], [-490, -1120], [-509, -1123], [-533, -1118], [-550, -1108], [-566, -1089], [-579, -1036], [-613, -1002], [-626, -996], [-648, -1001], [-674, -1031], [-698, -1043], [-730, -1045], [-759, -1031], [-780, -998], [-779, -954], [-785, -938], [-802, -926], [-836, -926], [-861, -915], [-882, -891], [-890, -861], [-885, -836], [-870, -814], [-848, -800], [-814, -792], [-801, -780], [-788, -747], [-793, -694], [-775, -662], [-759, -649], [-740, -643], [-716, -643], [-698, -649], [-670, -676], [-660, -715], [-652, -727], [-625, -741], [-602, -760], [-579, -761], [-567, -753], [-558, -736], [-564, -676], [-557, -657], [-542, -638], [-519, -625], [-494, -623], [-469, -630], [-439, -650], [-417, -648], [-406, -639], [-401, -626], [-411, -584], [-409, -559], [-400, -540], [-379, -518], [-345, -500], [-310, -499], [-284, -504], [-258, -498], [-244, -488], [-239, -472], [-247, -436], [-247, -408], [-254, -392], [-266, -384], [-304, -375], [-337, -349], [-374, -345], [-398, -332], [-417, -306], [-422, -269], [-432, -240], [-449, -225], [-464, -224], [-478, -229], [-503, -272], [-535, -293], [-567, -294], [-602, -276], [-617, -274], [-630, -279], [-653, -303], [-676, -315], [-707, -317], [-730, -307], [-753, -282], [-760, -245], [-746, -211]], [[608, -161], [578, -127], [549, -121], [527, -109], [514, -95], [505, -76], [503, -51], [511, -26], [527, -6], [550, 5], [574, 8], [594, 3], [615, -11], [639, -41], [675, -50], [709, -69], [743, -65], [777, -69], [824, -51], [854, -55], [880, -74], [902, -113], [941, -132], [961, -159], [966, -178], [963, -202], [955, -220], [941, -235], [906, -250], [855, -243], [836, -256], [832, -269], [833, -322], [816, -367], [833, -402], [846, -414], [860, -417], [903, -412], [937, -430], [955, -464], [954, -497], [941, -520], [917, -538], [892, -543], [855, -538], [840, -546], [831, -561], [831, -591], [824, -614], [808, -634], [790, -645], [766, -649], [745, -646], [724, -635], [710, -619], [701, -597], [699, -578], [716, -535], [716, -521], [673, -465], [652, -458], [615, -471], [585, -469], [561, -456], [542, -430], [537, -407], [540, -387], [548, -370], [562, -354], [591, -341], [644, -347], [664, -336], [670, -322], [670, -286], [675, -266], [688, -246], [711, -227], [717, -214], [713, -194], [694, -177], [681, -173], [652, -177], [631, -174]], [[-958, 191], [-971, 214], [-1005, 223], [-1022, 234], [-1043, 266], [-1046, 292], [-1039, 315], [-1026, 332], [-1005, 346], [-974, 350], [-948, 342], [-926, 322], [-910, 291], [-896, 282], [-857, 282], [-812, 290], [-787, 282], [-768, 266], [-753, 230], [-761, 191], [-759, 176], [-751, 164], [-727, 149], [-712, 130], [-704, 99], [-711, 66], [-709, 52], [-701, 40], [-669, 17], [-654, -13], [-654, -32], [-661, -56], [-706, -121], [-728, -135], [-789, -148], [-821, -136], [-848, -102], [-863, -93], [-883, -95], [-912, -118], [-938, -126], [-969, -121], [-995, -101], [-1006, -80], [-1010, -59], [-1006, -40], [-995, -19], [-963, 3], [-911, 7], [-900, 17], [-895, 30], [-901, 68], [-894, 102], [-896, 116], [-906, 130], [-943, 154], [-954, 172]]];
+const POLY = POLYS[0];
+const OC = [9000,9000];
+const P = (x,y)=>[x/12,-y/12];
+const $ = id=>document.getElementById(id);
+const TOUCH = matchMedia('(pointer:coarse)').matches;
+const lerpA=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
+
+// ---------- renderer ----------
+const cv=$('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio,TOUCH?1.6:2));
+R.outputEncoding=THREE.sRGBEncoding;
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=0.62;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const ANISO=Math.min(8,R.capabilities.getMaxAnisotropy());
+const S=new THREE.Scene();
+const FOG=new THREE.Color(0xbfd3e2);S.fog=new THREE.Fog(FOG,140,420);S.background=FOG.clone();
+const cam=new THREE.PerspectiveCamera(50,1,0.3,2000);
+
+// sun + sky (Preetham atmosphere)
+const SUN_EL=36,SUN_AZ=215;
+const sunDir=new THREE.Vector3().setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-SUN_EL),THREE.MathUtils.degToRad(SUN_AZ));
+let sky=null;
+if(THREE.Sky){sky=new THREE.Sky();sky.scale.setScalar(4000);const u=sky.material.uniforms;
+ u.turbidity.value=3.2;u.rayleigh.value=2.0;u.mieCoefficient.value=0.004;u.mieDirectionalG.value=0.82;u.sunPosition.value.copy(sunDir);S.add(sky);
+ const envS=new THREE.Scene();const sk2=new THREE.Sky();sk2.scale.setScalar(4000);Object.keys(u).forEach(k=>{const v=u[k].value;sk2.material.uniforms[k].value=v&&v.clone?v.clone():v;});envS.add(sk2);
+ const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(envS).texture;pm.dispose();S.background=null;}
+const sun=new THREE.DirectionalLight(0xfff1dc,2.6);
+sun.castShadow=true;const SM=TOUCH?2048:4096;sun.shadow.mapSize.set(SM,SM);sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.04;
+Object.assign(sun.shadow.camera,{left:-115,right:115,top:115,bottom:-115,near:5,far:520});
+S.add(sun,sun.target);
+S.add(new THREE.HemisphereLight(0xcfe3f5,0x4b5d33,0.35));
+
+// ---------- procedural textures ----------
+function vnoise(period){const g=new Float32Array(period*period);for(let i=0;i<g.length;i++)g[i]=Math.random();
+ return (x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+  const X0=((xi%period)+period)%period,Y0=((yi%period)+period)%period,X1=(X0+1)%period,Y1=(Y0+1)%period;
+  const a=g[Y0*period+X0],b=g[Y0*period+X1],c=g[Y1*period+X0],d=g[Y1*period+X1];return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;};}
+function fbmField(size,base,oct=4){const ns=[];for(let o=0;o<oct;o++)ns.push([vnoise(base<<o),base<<o]);const f=new Float32Array(size*size);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){let s=0,a=.5,t=0;for(const [n,p] of ns){s+=n(x/size*p,y/size*p)*a;t+=a;a*=.5;}f[y*size+x]=s/t;}return f;}
+const lerp=(a,b,t)=>a+(b-a)*t;
+function hex(h){return [(h>>16)&255,(h>>8)&255,h&255];}
+function canvasTex(size,draw,{rep=1,normal=0,srgb=true}={}){
+ const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');draw(g,size);
+ const map=new THREE.CanvasTexture(c);map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(rep,rep);map.anisotropy=ANISO;if(srgb)map.encoding=THREE.sRGBEncoding;
+ let nmap=null;if(normal){const d=g.getImageData(0,0,size,size).data,h=new Float32Array(size*size);for(let i=0;i<h.length;i++)h[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)/255;
+  const nc=document.createElement('canvas');nc.width=nc.height=size;const ng=nc.getContext('2d'),id=ng.createImageData(size,size);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){const l=h[y*size+(x-1+size)%size],r=h[y*size+(x+1)%size],u=h[((y-1+size)%size)*size+x],dn=h[((y+1)%size)*size+x];
+   let nx=(l-r)*normal,ny=(u-dn)*normal,nz=1;const L=Math.hypot(nx,ny,nz);const k=(y*size+x)*4;id.data[k]=(nx/L*.5+.5)*255;id.data[k+1]=(ny/L*.5+.5)*255;id.data[k+2]=(nz/L*.5+.5)*255;id.data[k+3]=255;}
+  ng.putImageData(id,0,0);nmap=new THREE.CanvasTexture(nc);nmap.wrapS=nmap.wrapT=THREE.RepeatWrapping;nmap.repeat.set(rep,rep);nmap.anisotropy=ANISO;}
+ return {map,nmap};
+}
+function noisePaint(g,size,base,cols,amt=1){const f=fbmField(size,base),id=g.createImageData(size,size),cs=cols.map(hex);
+ for(let i=0;i<f.length;i++){const v=Math.min(.999,Math.max(0,(f[i]-.5)*amt+.5))*(cs.length-1),k=Math.floor(v),t=v-k,a=cs[k],b=cs[k+1]||a;id.data[i*4]=lerp(a[0],b[0],t);id.data[i*4+1]=lerp(a[1],b[1],t);id.data[i*4+2]=lerp(a[2],b[2],t);id.data[i*4+3]=255;}
+ g.putImageData(id,0,0);}
+const TS=TOUCH?256:512;
+const TX={
+ grass:canvasTex(TS,(g,s)=>{noisePaint(g,s,6,[0x3f5f22,0x55782c,0x6a8a35,0x7d9a44],1.6);for(let i=0;i<s*s/6;i++){const x=Math.random()*s,y=Math.random()*s,l=2+Math.random()*5;g.strokeStyle=`hsla(${78+Math.random()*30},${35+Math.random()*25}%,${22+Math.random()*28}%,.75)`;g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+(Math.random()-.5)*2,y-l);g.stroke();}},{normal:3}),
+ dirt:canvasTex(TS,(g,s)=>{noisePaint(g,s,5,[0x5a4029,0x7a5a3d,0x8e6c4a,0xa08060],1.4);for(let i=0;i<s*1.2;i++){const x=Math.random()*s,y=Math.random()*s,r=.6+Math.random()*2.2,l=110+Math.random()*90;g.fillStyle=`rgb(${l},${l*.9|0},${l*.78|0})`;g.beginPath();g.ellipse(x,y,r,r*.8,Math.random()*3,0,7);g.fill();g.fillStyle='rgba(30,20,10,.35)';g.beginPath();g.ellipse(x+.6,y+.6,r,r*.8,0,0,7);g.fill();}},{normal:4}),
+ chips:canvasTex(TS,(g,s)=>{g.fillStyle='#3e2916';g.fillRect(0,0,s,s);for(let i=0;i<s*s/14;i++){const x=Math.random()*s,y=Math.random()*s,w=3+Math.random()*9,h=1+Math.random()*2.6,l=Math.random();g.save();g.translate(x,y);g.rotate(Math.random()*Math.PI);g.fillStyle='rgba(20,12,5,.5)';g.fillRect(-w/2+1,-h/2+1,w,h);g.fillStyle=`hsl(${24+l*14},${38+l*22}%,${30+l*34}%)`;g.fillRect(-w/2,-h/2,w,h);g.restore();}},{normal:5}),
+ concrete:canvasTex(TS,(g,s)=>{noisePaint(g,s,8,[0x9e9b94,0xb3b0a8,0xc2bfb7],.9);for(let i=0;i<s*s/30;i++){g.fillStyle=Math.random()<.5?'rgba(70,70,70,.35)':'rgba(255,255,255,.25)';g.fillRect(Math.random()*s,Math.random()*s,1,1);}},{normal:1.5}),
+ asphalt:canvasTex(TS,(g,s)=>{noisePaint(g,s,8,[0x2e2f31,0x3a3b3d,0x47484a],.9);for(let i=0;i<s*s/8;i++){const l=40+Math.random()*80;g.fillStyle=`rgba(${l},${l},${l},.6)`;g.fillRect(Math.random()*s,Math.random()*s,1.2,1.2);}},{normal:2}),
+ bark:canvasTex(256,(g,s)=>{noisePaint(g,s,4,[0x2e2219,0x4a3a2c,0x5e4b3a],1.3);for(let i=0;i<260;i++){g.strokeStyle=`rgba(20,14,9,${.3+Math.random()*.4})`;g.lineWidth=1+Math.random()*2;const x=Math.random()*s;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+6,s*.3,x-6,s*.6,x+3,s);g.stroke();}},{normal:4}),
+ leaves:canvasTex(256,(g,s)=>{g.fillStyle='#2a4419';g.fillRect(0,0,s,s);for(let i=0;i<3200;i++){const x=Math.random()*s,y=Math.random()*s,l=Math.random();g.fillStyle=`hsl(${85+l*30},${40+l*25}%,${16+l*30}%)`;g.beginPath();g.ellipse(x,y,2+Math.random()*3,1.2+Math.random()*1.6,Math.random()*3,0,7);g.fill();}},{normal:5}),
+ siding:canvasTex(256,(g,s)=>{g.fillStyle='#fff';g.fillRect(0,0,s,s);for(let y=0;y<s;y+=16){const gr=g.createLinearGradient(0,y,0,y+16);gr.addColorStop(0,'#a9a9a9');gr.addColorStop(.12,'#f4f4f4');gr.addColorStop(1,'#dcdcdc');g.fillStyle=gr;g.fillRect(0,y,s,16);}},{normal:3}),
+ shingle:canvasTex(256,(g,s)=>{for(let y=0;y<s;y+=16){const off=(y/16%2)*12;for(let x=-24;x<s;x+=24){const l=55+Math.random()*35;g.fillStyle=`rgb(${l},${l*.97|0},${l*.95|0})`;g.fillRect(x+off,y,23,15);g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x+off,y+14,24,2);}}for(let i=0;i<4000;i++){g.fillStyle=`rgba(${Math.random()<.5?0:255},${Math.random()<.5?0:255},255,.08)`;g.fillRect(Math.random()*s,Math.random()*s,1,1);}},{normal:3}),
+ rubber:canvasTex(TS,(g,s)=>{g.fillStyle='#2f5f9c';g.fillRect(0,0,s,s);for(let i=0;i<s*s/5;i++){const l=Math.random();g.fillStyle=l<.15?'#16324f':l<.25?'#7aa7d6':`hsl(213,${45+l*20}%,${30+l*18}%)`;g.fillRect(Math.random()*s,Math.random()*s,1.6,1.6);}},{normal:2}),
+ cardboard:canvasTex(256,(g,s)=>{noisePaint(g,s,6,[0x9a7448,0xae8656,0xbb9465],.8);g.strokeStyle='rgba(80,55,30,.25)';for(let i=0;i<300;i++){g.beginPath();const y=Math.random()*s;g.moveTo(0,y);g.lineTo(s,y+(Math.random()-.5)*4);g.stroke();}g.fillStyle='rgba(205,190,160,.9)';g.fillRect(0,s*.45,s,s*.1);}),
+ deck:canvasTex(256,(g,s)=>{g.fillStyle='#6b4a2f';g.fillRect(0,0,s,s);for(let y=8;y<s;y+=16)for(let x=8;x<s;x+=16){g.fillStyle='#24170d';g.beginPath();g.arc(x+(y/16%2)*8,y,3.2,0,7);g.fill();}},{normal:6}),
+ jeans:canvasTex(128,(g,s)=>{noisePaint(g,s,8,[0x2a3a55,0x34486a,0x40557a],1);for(let i=0;i<900;i++){g.strokeStyle='rgba(255,255,255,.06)';g.beginPath();const x=Math.random()*s,y=Math.random()*s;g.moveTo(x,y);g.lineTo(x+3,y+3);g.stroke();}},{normal:1.5}),
+ wood:canvasTex(256,(g,s)=>{noisePaint(g,s,3,[0x8a6a45,0xa17e55,0xb48f62],1.2);for(let i=0;i<120;i++){g.strokeStyle='rgba(70,45,20,.25)';const y=Math.random()*s;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(s*.3,y+4,s*.6,y-4,s,y);g.stroke();}},{normal:2}),
+};
+const fenceTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.strokeStyle='#c9ced1';g.lineWidth=3;g.beginPath();g.moveTo(0,32);g.lineTo(32,0);g.lineTo(64,32);g.lineTo(32,64);g.closePath();g.moveTo(-32,32);g.lineTo(0,0);g.moveTo(64,32);g.lineTo(96,0);g.stroke();
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;return t;})();
+function holeTex(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const r=g.createRadialGradient(64,64,4,64,64,64);r.addColorStop(0,'#0b0704');r.addColorStop(.6,'#1d130a');r.addColorStop(.85,'#3a2918');r.addColorStop(1,'rgba(70,50,30,0)');g.fillStyle=r;g.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;}
+
+// ---------- materials ----------
+const matC={};
+function M(c,o={}){const k=c+JSON.stringify(o,(key,v)=>v&&v.isTexture?v.uuid:v);if(matC[k])return matC[k];
+ const m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8,metalness:0},o));m.color.convertSRGBToLinear();if(m.emissive)m.emissive.convertSRGBToLinear();return matC[k]=m;}
+const tm=(t,rep,o={})=>{const map=t.map.clone(),n=t.nmap?t.nmap.clone():null;map.needsUpdate=true;map.repeat.set(rep[0],rep[1]);if(n){n.needsUpdate=true;n.repeat.set(rep[0],rep[1]);}return new THREE.MeshStandardMaterial(Object.assign({map,normalMap:n,roughness:.9},o));};
+function mesh(geo,mat,x=0,y=0,z=0,shadow=true){const m=new THREE.Mesh(geo,typeof mat==='number'?M(mat):mat);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;return m;}
+function labelCanvas(text,bg,fg,size){
+ const c=document.createElement('canvas'),g=c.getContext('2d');const f=`700 ${size}px Satoshi, system-ui, sans-serif`;
+ g.font=f;const w=Math.ceil(g.measureText(text).width)+size;c.width=w;c.height=Math.round(size*1.6);g.font=f;
+ const r=c.height/2;g.fillStyle=bg;g.beginPath();g.moveTo(r,0);g.arcTo(w,0,w,c.height,r);g.arcTo(w,c.height,0,c.height,r);g.arcTo(0,c.height,0,0,r);g.arcTo(0,0,w,0,r);g.fill();
+ g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,c.height/2+2);return c;
+}
+function label(text,{bg='rgba(20,33,27,.8)',fg='#fff',size=40,scale=1}={}){
+ const c=labelCanvas(text,bg,fg,size);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,fog:false,toneMapped:false}));
+ sp.scale.set(c.width/c.height*1.4*scale,1.4*scale,1);sp.renderOrder=5;return sp;
+}
+function inPoly(x,z){return POLYS.some(Q=>inPoly1(Q,x,z));}
+function inPoly1(Q,x,z){let a=false;const pts=Q.map(p=>P(...p));for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [xi,zi]=pts[i],[xj,zj]=pts[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)a=!a;}return a;}
+
+// ---------- ground, woods ----------
+const PATCH={x0:-130,x1:130,z0:-140,z1:140};
+const grass=(()=>{const sh=new THREE.Shape([[-900,-900],[900,-900],[900,900],[-900,900]].map(([x,y])=>new THREE.Vector2(x,y)));
+ const ho=new THREE.Path([[PATCH.x0,PATCH.z0],[PATCH.x0,PATCH.z1],[PATCH.x1,PATCH.z1],[PATCH.x1,PATCH.z0]].map(([x,y])=>new THREE.Vector2(x,y)));sh.holes.push(ho);
+ const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=tm(TX.grass,[1/5.38,1/5.38],{roughness:.95,normalScale:new THREE.Vector2(.6,.6)});
+ const ms=mesh(g,m,0,0,0,false);return ms;})();S.add(grass);
+const shape=new THREE.Shape();POLY.forEach(([x,y],i)=>{const [X,Z]=P(x,y);i?shape.lineTo(X,Z):shape.moveTo(X,Z);});
+const dirtMat=tm(TX.dirt,[.1,.1],{roughness:1,normalScale:new THREE.Vector2(1.2,1.2)});
+const dirt=mesh(new THREE.ShapeGeometry(shape),dirtMat,0,0.04,0,false);dirt.geometry.rotateX(Math.PI/2);dirt.material.side=THREE.DoubleSide;S.add(dirt);
+const strings=new THREE.Group();S.add(strings);
+const fenceX=-1e4;const gl=new THREE.Group();
+const cols=[];const addCol=(x,z,r)=>cols.push({x,z,r});const dropCol=x=>{const i=cols.findIndex(c=>c.x===x);if(i>=0)cols.splice(i,1);};
+const glassM=M(0x1d2a33,{roughness:.05,metalness:.9});const trimM=M(0xf2f2ee,{roughness:.6});
+// Bear Mountain itself, far off past the upper terrace
+{const g=new THREE.ConeGeometry(1,1,48,10,true),p=g.attributes.position,n=vnoise(9);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+(n(Math.atan2(z,x)*3+5,y*4+5)-.5)*.35;p.setXYZ(i,x*k,y,z*k);}g.computeVertexNormals();
+ [[-120,-640,520,230,0x4f6b46],[260,-700,460,180,0x5a7650],[-560,-420,420,150,0x5f7a55]].forEach(([x,z,r,h,c])=>{const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:new THREE.Color(c).convertSRGBToLinear()}));m.scale.set(r,h,r*.8);m.position.set(x,h/2-6,z);S.add(m);});}
+// trees: tapered trunk, branches, lumpy leafy crowns
+const barkM=tm(TX.bark,[1,2],{roughness:.95});
+const leafMs=[0x4a6b2a,0x3f5e24,0x587a32].map(c=>{const m=tm(TX.leaves,[2,2],{roughness:.9,normalScale:new THREE.Vector2(1.4,1.4)});m.color=new THREE.Color(c).convertSRGBToLinear().multiplyScalar(2.2);return m;});
+const crownG=(()=>{const g=new THREE.IcosahedronGeometry(1,TOUCH?2:3);const p=g.attributes.position,n=vnoise(8);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);const k=1+(n(x*3+5,y*3+z*2+5)-.5)*.5;p.setXYZ(i,x*k,y*k,z*k);}g.computeVertexNormals();return g;})();
+function tree(x,z,s){const t=new THREE.Group();
+ const tr=mesh(new THREE.CylinderGeometry(.45,.85,9,10),barkM,0,4.5,0);t.add(tr);
+ for(let i=0;i<4;i++){const a=i*1.7+x,br=mesh(new THREE.CylinderGeometry(.15,.3,5,7),barkM,Math.cos(a)*1.4,8.5,Math.sin(a)*1.4);br.rotation.set(Math.sin(a)*.8,0,-Math.cos(a)*.8);t.add(br);}
+ const lm=leafMs[Math.abs(x*3+z|0)%3];
+ [[0,12.5,0,5.2],[3,11,1.5,3.8],[-3,11.2,-1,3.9],[1,10.5,-3,3.6],[-1.5,10.3,3,3.5],[0,15.2,.5,3.6],[2.2,13.8,-1.8,3],[-2.4,14,1.6,3]].forEach(([dx,dy,dz,r])=>{const c=mesh(crownG,lm,dx,dy,dz);c.scale.set(r,r*.85,r);c.rotation.set(dx,dz,dy);t.add(c);});
+ t.position.set(x,0,z);t.scale.setScalar(s);t.rotation.y=x*1.3;S.add(t);addCol(x,z,.9*s);}
+{const T=[];for(let i=0;i<(TOUCH?34:52);i++){const a=i/(TOUCH?34:52)*Math.PI*2+((i*53)%7)/14,r=140+((i*37)%9)*7;T.push([Math.cos(a)*r*1.05,Math.sin(a)*r]);}[[-110,40],[-112,-30],[-105,-95],[100,60],[118,-10],[-60,-118],[30,-128],[-20,118],[80,120]].forEach(p=>T.push(p));T.forEach(([x,z],i)=>tree(x,z,1.05+((i*37)%5)/10));}
+// lawn: instanced swaying grass tufts
+const windU={value:0};
+{const blades=TOUCH?6:9,pos=[],nrm=[];for(let k=0;k<blades;k++){const a=Math.random()*Math.PI,ox=(Math.random()-.5)*.35,oz=(Math.random()-.5)*.35,h=.16+Math.random()*.2,w=.035,bend=(Math.random()-.5)*.2,ca=Math.cos(a),sa=Math.sin(a);
+  const segs=3;for(let s=0;s<segs;s++){const y0=s/segs,y1=(s+1)/segs,w0=w*(1-y0),w1=w*(1-y1),b0=bend*y0*y0,b1=bend*y1*y1;
+   const q=[[-w0,y0,b0],[w0,y0,b0],[w1,y1,b1],[-w0,y0,b0],[w1,y1,b1],[-w1,y1,b1]];q.forEach(([x,y,z])=>{pos.push(ox+x*ca-z*sa,y*h,oz+x*sa+z*ca);nrm.push(-sa*.3,.9,ca*.3);});}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));
+ const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85,side:THREE.DoubleSide});
+ m.onBeforeCompile=sh=>{sh.uniforms.uWind=windU;sh.vertexShader='uniform float uWind;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vec4 ip=instanceMatrix*vec4(0.,0.,0.,1.);\n float sw=sin(uWind*1.8+ip.x*.35+ip.z*.22)+.4*sin(uWind*3.3+ip.x*.9);\n transformed.x+=sw*.05*position.y*3.;\n transformed.z+=sw*.05*position.y;');};
+ const n=TOUCH?9000:24000,im=new THREE.InstancedMesh(g,m,n),d=new THREE.Object3D(),c=new THREE.Color();let k=0,guard=0;
+ while(k<n&&guard++<n*5){const r=Math.sqrt(Math.random())*150,a=Math.random()*Math.PI*2,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  if(inPoly(x,z))continue;
+  d.position.set(x,0,z);d.rotation.set(0,Math.random()*6.28,0);const s=.7+Math.random()*.8;d.scale.set(s,s*(.8+Math.random()*.5),s);d.updateMatrix();im.setMatrixAt(k,d.matrix);
+  c.setHSL(.22+Math.random()*.05,.42+Math.random()*.15,.27+Math.random()*.1).convertSRGBToLinear();im.setColorAt(k,c);k++;}
+ im.count=k;im.receiveShadow=true;S.add(im);}
+
+// Turf Tek truck in the parking lot
+const truck=new THREE.Group();
+const paint=M(0xf3f4f1,{roughness:.28,metalness:.15}),green=M(0x86C53F,{roughness:.3,metalness:.15}),tire=M(0x1b1b1b,{roughness:.9}),rim=M(0xbfc3c6,{metalness:.9,roughness:.3});
+truck.add(mesh(new THREE.BoxGeometry(16,8,7.6),paint,-2,5.4,0));
+truck.add(mesh(new THREE.BoxGeometry(5.6,5.6,7.2),green,8.4,4.4,0));
+truck.add(mesh(new THREE.BoxGeometry(2.5,2.4,6.6),glassM,10.2,5.7,0,false));
+[3.62,-3.62].forEach(z=>truck.add(mesh(new THREE.BoxGeometry(2.6,2,.05),glassM,8.6,5.6,z,false)));
+truck.add(mesh(new THREE.BoxGeometry(23,1,7),M(0x262626,{roughness:.6,metalness:.4}),1,1.5,0));
+truck.add(mesh(new THREE.BoxGeometry(.4,.8,7.4),M(0x9da2a5,{metalness:.9,roughness:.3}),11.3,2.2,0));
+[[10.8,3.3],[10.8,-3.3]].forEach(([x,z])=>truck.add(mesh(new THREE.BoxGeometry(.2,.6,1),M(0xfff6d8,{emissive:0x332a10}),x+.15,3.4,z,false)));
+const wheelG=new THREE.CylinderGeometry(1.45,1.45,1.1,22),rimG=new THREE.CylinderGeometry(.8,.8,1.15,16);
+[[-6,3.6],[-6,-3.6],[7.6,3.6],[7.6,-3.6]].forEach(([x,z])=>{const w=mesh(wheelG,tire,x,1.45,z);w.rotation.x=Math.PI/2;truck.add(w);const r=mesh(rimG,rim,x,1.45,z,false);r.rotation.x=Math.PI/2;truck.add(r);});
+const logoMat=new THREE.MeshStandardMaterial({color:0x14211B,roughness:.35});
+[3.82,-3.82].forEach(z=>{const p=mesh(new THREE.PlaneGeometry(14,5.4),logoMat,-2,5.6,z,false);if(z<0)p.rotation.y=Math.PI;truck.add(p);});
+new THREE.TextureLoader().load('../../brand/turf-tek-logo-white.png',t=>{const c=document.createElement('canvas');c.width=1400;c.height=540;const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,1400,540);g.fillStyle='#14211B';g.fillRect(0,0,1400,540);g.drawImage(t.image,120,40,1160,445);const ct=new THREE.CanvasTexture(c);ct.encoding=THREE.sRGBEncoding;logoMat.map=ct;logoMat.color.set(0xffffff);logoMat.needsUpdate=true;});
+truck.position.set(-12,0,118);truck.rotation.y=0.15;S.add(truck);
+
+// ---------- people ----------
+const SKIN=[0xc68a64,0xe1b393,0x8d5a3b,0xf0c8a4,0xa86f4c];
+function guy(o){
+ const g=new THREE.Group(),b=new THREE.Group();g.add(b);
+ const C=(r1,r2,h,mat,y,seg=14)=>mesh(new THREE.CylinderGeometry(r1,r2,h,seg),mat,0,y,0);
+ const sk=M(o.skin,{roughness:.6}),boot=M(o.boot||0x4a3524,{roughness:.75});
+ const limb=(x,y,parts)=>{const pv=new THREE.Group();pv.position.set(x,y,0);parts.forEach(p=>pv.add(p));b.add(pv);return pv;};
+ const leg=x=>limb(x,2.0,[C(.19,.14,1.9,o.pants,-.95),mesh(new THREE.SphereGeometry(.19,12,8),o.pants,0,0,0),mesh(new THREE.BoxGeometry(.3,.24,.6),boot,0,-1.92,.1)]);
+ const legL=leg(-.18),legR=leg(.18);
+ b.add(C(.37,.35,.36,o.pants,2.02));
+ const prof=[[.001,0],[.37,0],[.38,.3],[.41,.75],[.47,1.12],[.46,1.27],[.24,1.4],[.001,1.43]].map(([x,y])=>new THREE.Vector2(x,y));
+ const torso=mesh(new THREE.LatheGeometry(prof,20),o.shirt,0,2.0,0);torso.scale.z=.68;b.add(torso);
+ if(o.vest){const vp=[[.4,.28],[.43,.75],[.49,1.12],[.47,1.26]].map(([x,y])=>new THREE.Vector2(x,y));const v=mesh(new THREE.LatheGeometry(vp,20),M(0xd8ff1f,{roughness:.6,side:THREE.DoubleSide,emissive:0x1d2400}),0,2.0,0);v.scale.z=.7;b.add(v);
+  [2.42,2.82].forEach(y=>{const s=mesh(new THREE.CylinderGeometry(.445,.425,.09,20,1,true),M(0xd9dde0,{roughness:.2,metalness:.7,side:THREE.DoubleSide}),0,y,0,false);s.scale.z=.71;b.add(s);});}
+ b.add(C(.11,.12,.26,sk,3.5));
+ const head=mesh(new THREE.SphereGeometry(.28,20,16),sk,0,3.82,.02);head.scale.set(.92,1.12,1);b.add(head);
+ [-.27,.27].forEach(x=>b.add(mesh(new THREE.SphereGeometry(.06,8,6),sk,x,3.8,0,false)));
+ b.add(mesh(new THREE.SphereGeometry(.055,8,6),sk,0,3.77,.29,false));
+ [-.1,.1].forEach(x=>b.add(mesh(new THREE.SphereGeometry(.03,8,6),M(0x1a1410,{roughness:.2}),x,3.87,.25,false)));
+ if(o.hat==='hard'){const hm=M(o.hatC,{roughness:.25,metalness:.05});const dome=mesh(new THREE.SphereGeometry(.34,20,12,0,Math.PI*2,0,Math.PI/2),hm,0,3.93,0);dome.scale.y=.9;b.add(dome);const brim=mesh(new THREE.CylinderGeometry(.42,.42,.04,24),hm,0,3.94,.03);brim.scale.z=1.08;b.add(brim);}
+ else if(o.hat==='cap'){const hm=M(o.hatC,{roughness:.8});b.add(mesh(new THREE.SphereGeometry(.31,18,10,0,Math.PI*2,0,Math.PI/2),hm,0,3.92,0));b.add(mesh(new THREE.BoxGeometry(.36,.04,.3),hm,0,3.93,.34));}
+ else{const hr=mesh(new THREE.SphereGeometry(.3,16,10,0,Math.PI*2,0,Math.PI/1.9),M(o.hair||0x3b2a1e,{roughness:.9}),0,3.86,-.03);b.add(hr);}
+ const arm=x=>limb(x,3.3,[mesh(new THREE.SphereGeometry(.13,10,8),o.shirt,0,0,0),C(.12,.09,1.45,o.shirt,-.72,10),mesh(new THREE.SphereGeometry(.1,10,8),sk,0,-1.5,0)]);
+ const armL=arm(-.52),armR=arm(.52);
+ let tool=null;if(o.shovel){tool=new THREE.Group();tool.add(mesh(new THREE.CylinderGeometry(.035,.035,2.4,8),M(0x9c6b3c,{map:TX.wood.map,roughness:.6}),0,-.7,0));const bl=mesh(new THREE.BoxGeometry(.42,.52,.04),M(0x6f777c,{metalness:.8,roughness:.4}),0,-2.1,0);tool.add(bl);tool.rotation.x=.3;tool.position.y=-1.5;armR.add(tool);tool.visible=false;}
+ g.scale.setScalar(o.s||1.5);
+ return {g,b,legL,legR,armL,armR,tool,ph:Math.random()*6};
+}
+function animGuy(c,speed,dt,mode){
+ c.ph+=dt*(mode==='dig'?12:Math.max(2,speed*1.5));
+ if(mode==='dig'){const s=Math.sin(c.ph);c.armR.rotation.x=-1.3+s*.5;c.armL.rotation.x=-1.1+s*.5;c.b.rotation.x=.3+s*.07;c.legL.rotation.x=-.15;c.legR.rotation.x=.25;c.b.position.y=-.05;if(c.tool)c.tool.visible=true;return;}
+ if(mode==='cheer'){c.armL.rotation.x=c.armR.rotation.x=-2.9+Math.sin(c.ph*1.5)*.25;c.b.position.y=Math.abs(Math.sin(c.ph*1.2))*.25;c.legL.rotation.x=c.legR.rotation.x=0;c.b.rotation.x=0;return;}
+ if(c.tool)c.tool.visible=false;c.b.rotation.x=speed>1?Math.min(.12,speed*.008):0;
+ const a=speed>0.3?Math.sin(c.ph)*Math.min(.7,speed*.06):0;
+ c.legL.rotation.x=a;c.legR.rotation.x=-a;c.armL.rotation.x=-a*.8;c.armR.rotation.x=a*.8;
+ c.b.position.y=speed>0.3?Math.abs(Math.cos(c.ph))*.06:Math.sin(c.ph*.5)*.012;
+}
+const denim=tm(TX.jeans,[2,2],{roughness:.95});
+const player=guy({shirt:M(0x4e7a2c,{roughness:.9}),pants:denim,skin:0xe1b393,hat:'hard',hatC:0xf6f6f2,vest:true,shovel:true});
+player.g.position.set(-19.4,0,14.5);player.g.rotation.y=Math.PI/2;S.add(player.g);
+const crew=[['Frizzly',0x6d7a4a,0xff7a1a,'cap',[-11,9],0xc68a64],['Dan',0x37526b,0xf2d21b,'hard',[-12,19],0xa86f4c]].map(([n,sh,hc,hat,home,sk])=>{
+ const c=guy({shirt:M(sh,{roughness:.9}),pants:M(0x5a554a,{roughness:.95}),skin:sk,hat,hatC:hc,vest:true,shovel:true});c.g.position.set(home[0],0,home[1]);c.home=home;c.tgt=home.slice();c.name=n;c.job=null;
+ const l=label(n,{scale:.32});l.position.y=4.9;c.g.add(l);S.add(c.g);c.g.visible=false;return c;});
+
+// ---------- holes ----------
+const pinG=new THREE.CylinderGeometry(.02,.02,2.6,5),flagG=new THREE.PlaneGeometry(.42,.3,4,1),holeG=new THREE.CircleGeometry(.75,24);
+const flagM=new THREE.MeshStandardMaterial({color:new THREE.Color(0xff4a1c).convertSRGBToLinear(),emissive:new THREE.Color(0x3a0800),roughness:.6,side:THREE.DoubleSide});
+const paintM=new THREE.MeshBasicMaterial({color:new THREE.Color(0xff3d8b).convertSRGBToLinear(),transparent:true,opacity:.85,depthWrite:false});
+const holeM=new THREE.MeshBasicMaterial({map:holeTex(),transparent:true,depthWrite:false});
+const concM=tm(TX.concrete,[.3,.3],{roughness:.85});
+const moundG=(()=>{const g=new THREE.SphereGeometry(.85,14,8,0,Math.PI*2,0,Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const k=1+(Math.random()-.5)*.25;p.setXYZ(i,p.getX(i)*k,p.getY(i)*k*.7,p.getZ(i)*k);}g.computeVertexNormals();return g;})();
+const moundM=tm(TX.dirt,[.6,.6],{roughness:1});
+const holes=HOLES.map(([h,x,y,X,Y,d,g])=>{
+ const [wx,wz]=P(x,y);const o={h,X,Y,d,g,x:wx,z:wz,dug:false,claim:null};
+ if(g==='o')return o;
+ o.flag=new THREE.Group();o.flag.add(mesh(pinG,M(0xb7bbbd,{metalness:.8,roughness:.4}),0,1.3,0));const f=mesh(flagG,flagM,.22,2.42,0,true);o.flag.add(f);o.flag.userData.f=f;
+ [.785,-.785].forEach(r=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.12),paintM);p.rotation.set(-Math.PI/2,0,r);p.position.y=.06;o.flag.add(p);});
+ o.flag.position.set(wx,0,wz);o.flag.rotation.y=Math.random()*6;S.add(o.flag);
+ o.hole=new THREE.Mesh(holeG,holeM);o.hole.rotation.x=-Math.PI/2;o.hole.position.set(wx,.07,wz);o.hole.visible=false;S.add(o.hole);
+ o.mound=mesh(moundG,moundM,wx+1,0,wz+.5);o.mound.visible=false;o.mound.rotation.y=Math.random()*6;S.add(o.mound);
+ o.num=label(h,{scale:.42,bg:'rgba(255,90,20,.92)'});o.num.position.set(wx,3.6,wz);o.num.visible=false;S.add(o.num);
+ return o;});
+const byG=g=>holes.filter(o=>o.g===g);
+const H=Object.fromEntries(holes.map(o=>[o.h,o]));
+
+// ---------- animation helpers ----------
+const anims=[];
+const outBack=k=>{const c=1.4;return 1+(c+1)*(k-1)**3+c*(k-1)**2;};
+function pop(obj,delay,drop=7,dur=.6){obj.userData.y=obj.position.y;obj.visible=false;const a={obj,t:-delay,dur,drop};anims.push(a);return a;}
+function runAnims(dt){for(let i=anims.length-1;i>=0;i--){const a=anims[i];a.t+=dt;if(a.t<0)continue;
+ if(!a.started){a.started=true;a.obj.visible=true;if(a.snd)a.snd();}
+ const k=Math.min(1,a.t/a.dur),e=a.noScale?k*(2-k):outBack(k);a.obj.position.y=a.obj.userData.y+(1-e)*a.drop;
+ if(!a.noScale){const s=.6+.4*Math.min(1,k*1.6);a.obj.scale.setScalar(s*(a.obj.userData.s||1));}
+ if(k>=1){a.obj.position.y=a.obj.userData.y;if(!a.noScale)a.obj.scale.setScalar(a.obj.userData.s||1);anims.splice(i,1);}}}
+function place(group,parts,instant,gap=.12){parts.forEach((p,i)=>{group.add(p);p.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});if(!instant){const a=pop(p,i*gap);a.snd=()=>{blip(380+i*22,.07);if(i%3===0)shake=.1;};}});return parts.length*gap+.6;}
+
+const pG=new THREE.DodecahedronGeometry(.14,0),parts=[];
+const dirtPM=[0x5a4029,0x7a5a3d,0x8e6c4a].map(c=>M(c,{roughness:1}));
+for(let i=0;i<80;i++){const d=new THREE.Mesh(pG,dirtPM[i%3]);d.visible=false;d.v=new THREE.Vector3();d.life=0;d.castShadow=true;S.add(d);parts.push(d);}
+function puff(x,z,n=14,col,up=4){for(let i=0;i<n;i++){const d=parts.find(d=>d.life<=0);if(!d)break;d.position.set(x,.3,z);d.v.set((Math.random()-.5)*5,up+Math.random()*4,(Math.random()-.5)*5);d.life=.7+Math.random()*.4;d.visible=true;d.material=col?M(col,{roughness:1}):dirtPM[i%3];d.scale.setScalar(.6+Math.random()*1.2);}}
+const conf=[];{const cg=new THREE.PlaneGeometry(.35,.22);const cc=[0x86C53F,0xf2c12e,0x2f7fc1,0xe0523c,0xff9ec7,0xffffff];
+ for(let i=0;i<(TOUCH?90:150);i++){const m=new THREE.Mesh(cg,M(cc[i%cc.length],{side:THREE.DoubleSide,roughness:.5}));m.visible=false;m.v=new THREE.Vector3();m.life=0;m.spin=new THREE.Vector3(Math.random()*6,Math.random()*6,0);S.add(m);conf.push(m);}}
+function confetti(x,z){conf.forEach(m=>{m.position.set(x+(Math.random()-.5)*30,18+Math.random()*12,z+(Math.random()-.5)*24);m.v.set((Math.random()-.5)*4,-2-Math.random()*3,(Math.random()-.5)*4);m.life=5+Math.random()*3;m.visible=true;});}
+function runParts(dt){
+ parts.forEach(d=>{if(d.life<=0)return;d.life-=dt;d.v.y-=16*dt;d.position.addScaledVector(d.v,dt);d.rotation.x+=dt*5;if(d.position.y<.12){d.position.y=.12;d.v.multiplyScalar(.4);}if(d.life<=0)d.visible=false;});
+ conf.forEach(m=>{if(m.life<=0)return;m.life-=dt;m.position.addScaledVector(m.v,dt);m.position.x+=Math.sin(m.life*3+m.spin.x)*dt*2;m.rotation.x+=m.spin.x*dt;m.rotation.y+=m.spin.y*dt;if(m.position.y<.5){m.v.set(0,0,0);m.position.y=.5;}if(m.life<=0)m.visible=false;});}
+const floaters=[];
+function floatText(text,x,y,z,bg='rgba(134,197,63,.95)',fg='#14211B'){const s=label(text,{bg,fg,scale:.55});s.position.set(x,y,z);S.add(s);floaters.push({s,t:0});}
+function runFloat(dt){for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.t+=dt;f.s.position.y+=dt*2;f.s.material.opacity=Math.max(0,1-f.t/1.1);if(f.t>1.1){S.remove(f.s);f.s.material.map.dispose();f.s.material.dispose();floaters.splice(i,1);}}}
+
+// ---------- equipment (powder-coated steel, PVC-coated decks, rotomolded plastic) ----------
+const POSTM=M(0x2d5a34,{roughness:.32,metalness:.55}),CAPM=M(0xe0b72a,{roughness:.3,metalness:.2});
+const BLUE=M(0x2a6fb5,{roughness:.22}),YEL=M(0xf0be2a,{roughness:.22}),RED=M(0xc9452f,{roughness:.3}),GREY=M(0x8d8a83,{roughness:.6});
+const deckM=tm(TX.deck,[1.2,1.2],{roughness:.55,metalness:.1});
+const chainM=M(0x9ea3a6,{metalness:.95,roughness:.3});
+function tag(o,k){o.userData.item=k;return o;}
+function tubeBetween(a,b,r,mat){const v=new THREE.Vector3().subVectors(b,a);const m=mesh(new THREE.CylinderGeometry(r,r,v.length(),12),mat);m.position.copy(a).addScaledVector(v,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.clone().normalize());return m;}
+function slide(from,to,hA,hB,w,mat){const a=new THREE.Vector3(from[0],hA,from[1]),b=new THREE.Vector3(to[0],hB,to[1]);const g=new THREE.Group();const v=new THREE.Vector3().subVectors(b,a),L=v.length();
+ const sh=new THREE.Shape();sh.moveTo(-w/2-.12,.7);sh.lineTo(-w/2-.12,0);sh.quadraticCurveTo(-w/2-.12,-.25,-w/2+.25,-.25);sh.lineTo(w/2-.25,-.25);sh.quadraticCurveTo(w/2+.12,-.25,w/2+.12,0);sh.lineTo(w/2+.12,.7);sh.lineTo(w/2,.7);sh.lineTo(w/2,0);sh.lineTo(-w/2,0);sh.lineTo(-w/2,.7);sh.closePath();
+ const ge=new THREE.ExtrudeGeometry(sh,{depth:L,bevelEnabled:false,steps:1});ge.translate(0,0,-L/2);g.add(mesh(ge,mat));
+ g.position.copy(a).addScaledVector(v,.5);g.lookAt(b.x,b.y,b.z);return g;}
+const crates={};
+function crate(key,x,z,n){const g=new THREE.Group(),cb=tm(TX.cardboard,[1,1],{roughness:.9}),pw=tm(TX.wood,[1,1],{roughness:.85});
+ for(let i=0;i<5;i++)g.add(mesh(new THREE.BoxGeometry(.6,.35,4),pw,-1.6+i*.8+1.6,.25,0));g.add(mesh(new THREE.BoxGeometry(4,.12,4),pw,1.6,.5,0));
+ for(let i=0;i<n;i++){const c=mesh(new THREE.BoxGeometry(i%2?1.8:3.6,1.6,i>1?1.8:3.2),cb,(i%2)*1.6+.8,1.4+(i>1?1.6:0),(i>1?.5:0));c.rotation.y=(i*.17)%.2;g.add(c);}
+ g.position.set(x,0,z);S.add(g);crates[key]=g;addCol(x+1.6,z,2.6);}
+
+const swingG=new THREE.Group(),structG=new THREE.Group(),orbitG=new THREE.Group();S.add(swingG,structG,orbitG);
+const seats=[];
+function buildSwing(instant){
+ const frames=[['11','12'],['14','13'],['9','10'],['3','4'],['1','2']],top=8.3,pts=[],tops=[];
+ frames.forEach(([a,b])=>{const A=H[a],B=H[b];const zm=(A.z+B.z)/2,t=new THREE.Vector3(A.x,top,zm);tops.push(t);const fr=new THREE.Group();
+  [A,B].forEach(p=>{const c=new THREE.QuadraticBezierCurve3(new THREE.Vector3(p.x,0,p.z),new THREE.Vector3(p.x,top*.55,p.z+(p.z-zm)*.45),t);fr.add(mesh(new THREE.TubeGeometry(c,24,.2,12),POSTM));addCol(p.x,p.z,.45);});
+  fr.add(mesh(new THREE.SphereGeometry(.32,14,10),POSTM,t.x,t.y,t.z));pts.push(tag(fr,'swing'));});
+ for(let i=0;i<4;i++){const a=tops[i],b=tops[i+1],mid=a.clone().lerp(b,.5);mid.y+=1.1;const c=new THREE.QuadraticBezierCurve3(a,mid,b);pts.push(tag(mesh(new THREE.TubeGeometry(c,24,.22,12),POSTM),'swing'));
+  const kinds=i===0?['free']:i===1?['tot','tot']:['belt','belt'];
+  kinds.forEach((k,j)=>{const f=kinds.length===1?.5:(j?.68:.32);const p=c.getPoint(f);const pv=new THREE.Group();pv.position.copy(p);
+   const len=p.y-2;[-.6,.6].forEach(dx=>{pv.add(mesh(new THREE.BoxGeometry(.18,.3,.18),M(0x7a7f82,{metalness:.8,roughness:.35}),dx*(k==='free'?1.5:1),-.15,0));pv.add(mesh(new THREE.CylinderGeometry(.035,.035,len,6),chainM,dx*(k==='free'?1.5:1),-len/2,0,false));});
+   if(k==='belt'){const bc=new THREE.QuadraticBezierCurve3(new THREE.Vector3(-.65,0,0),new THREE.Vector3(0,-.35,0),new THREE.Vector3(.65,0,0));const s=mesh(new THREE.TubeGeometry(bc,12,.04,6),M(0x1a1a1a,{roughness:.7}),0,-len+.05,0);s.scale.z=8;pv.add(s);}
+   else if(k==='tot'){const tb=mesh(new THREE.CylinderGeometry(.7,.55,.95,18,1,true),M(0x1b1b1b,{roughness:.6,side:THREE.DoubleSide}),0,-len+.25,0);pv.add(tb);pv.add(mesh(new THREE.CylinderGeometry(.55,.55,.06,18),M(0x1b1b1b,{roughness:.6}),0,-len-.2,0));}
+   else{pv.add(mesh(new THREE.BoxGeometry(2.1,.25,1.5),M(0xe06a1a,{roughness:.35}),0,-len,0));pv.add(mesh(new THREE.BoxGeometry(2.1,1.6,.22),M(0xe06a1a,{roughness:.35}),0,-len+.8,-.65));}
+   pv.userData.len=len;pv.userData.ph=Math.random()*6;tag(pv,k);seats.push(pv);pts.push(pv);});}
+ return place(swingG,pts,instant,.18);
+}
+function buildStruct(instant){
+ const pts=[],post=h=>{const o=H[h];const tall={'91C1':6.4,'107C1':7.6,'107C2':7.6,'111C1':7.9,'111C2':7.9,'141S1':10.3,'141S2':10.3,'145S1':10.6,'145S2':10.6}[h];const m=mesh(new THREE.CylinderGeometry(.21,.21,tall,16),POSTM,o.x,tall/2,o.z);m.add(mesh(new THREE.SphereGeometry(.24,14,10,0,Math.PI*2,0,Math.PI/2),CAPM,0,tall/2,0));addCol(o.x,o.z,.5);return m;};
+ ['107C1','107C2','111C1','111C2','91C1','141S1','145S2','141S2','145S1'].forEach(h=>pts.push(tag(post(h),'struct')));
+ [[['107C1','107C2','111C2','111C1'],32/12,'trap'],[['107C2','91C1','145S2','141S1'],2,'trap'],[['141S1','145S2','141S2','145S1'],4,'square']].forEach(([ps,h,key])=>{
+  const sh=new THREE.Shape();ps.forEach((p,i)=>{const o=H[p];i?sh.lineTo(o.x,o.z):sh.moveTo(o.x,o.z);});
+  const g=new THREE.ExtrudeGeometry(sh,{depth:.22,bevelEnabled:false});g.rotateX(Math.PI/2);pts.push(tag(mesh(g,deckM,0,h,0),key));});
+ // guard rails on the 48" deck
+ const q=['141S1','145S2','141S2','145S1'].map(h=>H[h]);
+ [[0,1],[3,0]].forEach(([i,j])=>{const a=q[i],b=q[j];for(let k=0;k<2;k++)pts.push(tag(tubeBetween(new THREE.Vector3(a.x,4+1.2+k*1.3,a.z),new THREE.Vector3(b.x,4+1.2+k*1.3,b.z),.07,POSTM),'square'));for(let k=1;k<6;k++){const t=k/6;pts.push(tag(tubeBetween(new THREE.Vector3(lerp(a.x,b.x,t),4.2,lerp(a.z,b.z,t)),new THREE.Vector3(lerp(a.x,b.x,t),6.5,lerp(a.z,b.z,t)),.035,POSTM),'square'));}});
+ const cx=q.reduce((s,o)=>s+o.x,0)/4,cz=q.reduce((s,o)=>s+o.z,0)/4;
+ const roof=mesh(new THREE.ConeGeometry(3.9,2.4,4,1),M(0x3f7d2a,{roughness:.35}),cx,10.8,cz);roof.rotation.y=Math.PI/4+Math.atan2(q[1].z-q[0].z,q[1].x-q[0].x);pts.push(tag(roof,'roof'));
+ const d1=[(H['111C1'].x+H['111C2'].x)/2,H['111C1'].z];pts.push(tag(slide(d1,[H['25'].x,H['25'].z],32/12,1,1.6,YEL),'monaco'));
+ const d3=[(H['141S2'].x+H['145S1'].x)/2,(H['141S2'].z+H['145S1'].z)/2];pts.push(tag(slide(d3,[H['21'].x,H['21'].z],4,1,1.8,BLUE),'rocknroll'));
+ const rc=new THREE.Group();const a=new THREE.Vector3((H['107C1'].x+H['111C1'].x)/2,32/12,(H['107C1'].z+H['111C1'].z)/2),b=new THREE.Vector3((H['26'].x+H['27'].x)/2,0,(H['26'].z+H['27'].z)/2);
+ const v=new THREE.Vector3().subVectors(b,a);rc.add(mesh(new THREE.BoxGeometry(3,.25,v.length()),M(0x8f8676,{roughness:.85,map:TX.concrete.map})));
+ for(let i=0;i<9;i++){const r=mesh(new THREE.DodecahedronGeometry(.22,0),[RED,YEL,BLUE][i%3],(i%3-1)*.85,.18,(i/8-.5)*v.length()*.85);r.scale.set(1,.6,1);rc.add(r);}
+ rc.position.copy(a).addScaledVector(v,.5);rc.lookAt(b);pts.push(tag(rc,'rockcrawl'));
+ const cl=new THREE.Group();[H['23'],H['24']].forEach(o=>cl.add(tubeBetween(new THREE.Vector3(o.x,0,o.z),new THREE.Vector3(o.x,2,o.z+.5),.1,RED)));for(let i=1;i<4;i++)cl.add(tubeBetween(new THREE.Vector3(H['23'].x,i*.55,H['23'].z+i*.12),new THREE.Vector3(H['24'].x,i*.55,H['24'].z+i*.12),.06,POSTM));pts.push(tag(cl,'crux'));
+ [[H['17'],3],[H['19'],2],[H['18'],1]].forEach(([o,h])=>{const st=mesh(new THREE.BoxGeometry(2.4,.22,2.4),deckM,o.x+1.2,h,o.z);st.add(mesh(new THREE.CylinderGeometry(.14,.14,h,12),POSTM,0,-h/2,0));pts.push(tag(st,'transfer'));});
+ ['20','22'].forEach((h,i)=>{const o=H[h];const bs=mesh(new THREE.CylinderGeometry(.6,.65,.3,18),i?BLUE:YEL,o.x,.75,o.z);bs.add(mesh(new THREE.CylinderGeometry(.12,.12,.75,10),POSTM,0,-.4,0));pts.push(tag(bs,'bean'));});
+ return place(structG,pts,instant,.14);
+}
+const [ocx,ocz]=P(...OC);let pad,orbitDisc;
+function orbitStep(n,instant){
+ if(n===1){pad=new THREE.Mesh(new THREE.CircleGeometry(4.3,40),holeM);pad.rotation.x=-Math.PI/2;pad.position.set(ocx,.08,ocz);S.add(pad);if(!instant){puff(ocx,ocz,30);thud();}}
+ if(n===2){const sl=tag(mesh(new THREE.CylinderGeometry(4.04,4.04,.3,40),concM,ocx,.15,ocz),'orbit');orbitG.add(sl);if(!instant){pop(sl,0,2,.8);puff(ocx,ocz,18,0xb5b2aa);}if(pad)pad.visible=false;
+  byG('o').forEach(o=>orbitG.add(mesh(new THREE.CylinderGeometry(.06,.06,.2,8),M(0x8a8f92,{metalness:.9,roughness:.3}),o.x,.35,o.z,false)));}
+ if(n===3){orbitDisc=tag(new THREE.Group(),'orbit');orbitDisc.position.set(ocx,.32,ocz);
+  for(let i=0;i<8;i++)orbitDisc.add(mesh(new THREE.CylinderGeometry(3.95,3.95,.22,32,1,false,i*Math.PI/4,Math.PI/4),i%2?YEL:BLUE));
+  orbitDisc.add(mesh(new THREE.TorusGeometry(3.95,.08,8,60),M(0x6f7477,{metalness:.9,roughness:.3}),0,.12,0).rotateX(Math.PI/2));
+  orbitDisc.add(mesh(new THREE.CylinderGeometry(.55,.65,2.8,20),POSTM,0,1.4,0));orbitDisc.add(mesh(new THREE.SphereGeometry(.6,16,10,0,Math.PI*2,0,Math.PI/2),CAPM,0,2.8,0));
+  for(let i=0;i<4;i++){const ang=i*Math.PI/2;orbitDisc.add(tubeBetween(new THREE.Vector3(Math.cos(ang)*.6,2.4,Math.sin(ang)*.6),new THREE.Vector3(Math.cos(ang)*3.1,1.8,Math.sin(ang)*3.1),.08,POSTM));orbitDisc.add(mesh(new THREE.CylinderGeometry(.08,.08,1.8,10),POSTM,Math.cos(ang)*3.1,.9,Math.sin(ang)*3.1));}
+  orbitDisc.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;}});
+  orbitG.add(orbitDisc);addCol(ocx,ocz,.9);if(!instant){pop(orbitDisc,0,6,.8);chime();}}
+}
+const fib=new THREE.Group();S.add(fib);let fibar;
+const chipsM=tm(TX.chips,[.22,.22],{roughness:1,normalScale:new THREE.Vector2(1.5,1.5)});
+const fibPile=(()=>{const g=new THREE.ConeGeometry(5.5,3.2,28,6);const p=g.attributes.position;for(let i=0;i<p.count;i++){const k=1+(Math.random()-.5)*.12;p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k);}g.computeVertexNormals();return mesh(g,tm(TX.chips,[2,1],{roughness:1}),18,1.6,15);})();S.add(fibPile);fibPile.visible=false;
+const fibLbl=label('Fibar',{scale:.5});fibLbl.position.set(18,4.8,15);S.add(fibLbl);fibLbl.visible=false;
+function spreadFibar(instant){
+ const g=new THREE.ExtrudeGeometry(shape,{depth:.6,bevelEnabled:false});g.rotateX(Math.PI/2);
+ fibar=mesh(g,chipsM,0,.45,0,false);fibar.receiveShadow=true;fib.add(fibar);
+ const [px0]=P(-224,0),[,pz0]=P(0,531);fib.add(mesh(new THREE.BoxGeometry(20,.2,20),tm(TX.rubber,[3,3],{roughness:.9}),px0+10,.5,pz0+10,false));
+ const bm=M(0x232624,{roughness:.55});
+ POLY.forEach((a,i)=>{const b=POLY[(i+1)%POLY.length];const [x1,z1]=P(...a),[x2,z2]=P(...b);const L=Math.hypot(x2-x1,z2-z1);const bd=mesh(new THREE.BoxGeometry(L+.33,1,.33),bm,(x1+x2)/2,.5,(z1+z2)/2);bd.rotation.y=-Math.atan2(z2-z1,x2-x1);fib.add(bd);});
+ orbitG.position.y=.3;strings.visible=false;holes.forEach(o=>{if(o.mound)o.mound.visible=false;});
+ if(!instant){fibar.userData.y=.45;fibar.position.y=-.4;anims.push({obj:fibar,t:0,dur:2,drop:-.85,started:true,noScale:true});for(let i=0;i<6;i++)setTimeout(()=>puff(18+(Math.random()-.5)*8,15,14,0x8a5a32,6),i*180);}
+ fibPile.visible=false;fibLbl.visible=false;
+}
+
+// kids at play
+const kids=[];
+function addKids(){
+ if(kids.length)return;
+ const cl=[[0xc9452f,0x34486a],[0xf0be2a,0x5a3d7a],[0x2f9e8b,0x34486a],[0xe87aa8,0x333a44],[0x5a3d7a,0x2f4f6f]];
+ [3,5,1].forEach((si,i)=>{const s=seats[si];if(!s)return;const k=guy({shirt:M(cl[i][0],{roughness:.9}),pants:M(cl[i][1],{roughness:.95}),skin:SKIN[i],hair:[0x3b2a1e,0x111111,0xc9a050][i],s:1,boot:0xeeeeee});
+  k.g.position.set(0,-s.userData.len-1.95,0);k.legL.rotation.x=k.legR.rotation.x=-1.35;k.armL.rotation.x=k.armR.rotation.x=-2.7;s.add(k.g);kids.push({c:k,type:'seat'});});
+ const ko=guy({shirt:M(cl[3][0],{roughness:.9}),pants:M(cl[3][1]),skin:SKIN[4],hair:0x4a2e1a,s:1,boot:0xeeeeee});ko.g.position.set(2.2,.1,0);ko.g.rotation.y=Math.PI/2;if(orbitDisc)orbitDisc.add(ko.g);kids.push({c:ko,type:'orbit'});
+ const ks=guy({shirt:M(cl[4][0],{roughness:.9}),pants:M(cl[4][1]),skin:SKIN[3],hair:0xa0522d,s:1,boot:0xeeeeee});S.add(ks.g);kids.push({c:ks,type:'slide',t:0});
+ const kr=guy({shirt:M(0x2f9e8b,{roughness:.9}),pants:M(0x333a44),skin:SKIN[2],hair:0x111111,s:1,boot:0xeeeeee});S.add(kr.g);kids.push({c:kr,type:'run',t:0});
+}
+const sA=new THREE.Vector3(),sB=new THREE.Vector3();
+function runKids(dt,t){
+ seats.forEach(s=>{if(state.done)s.rotation.x=Math.sin(t*2.1+s.userData.ph)*.5;});
+ if(orbitDisc&&state.done)orbitDisc.rotation.y+=dt*.9;
+ kids.forEach(k=>{
+  if(k.type==='orbit'){k.c.legL.rotation.x=k.c.legR.rotation.x=0;k.c.armL.rotation.x=k.c.armR.rotation.x=-2.4;}
+  if(k.type==='slide'){k.t=(k.t+dt*.38)%1;const d3=[(H['141S2'].x+H['145S1'].x)/2,(H['141S2'].z+H['145S1'].z)/2];sA.set(d3[0],4.1,d3[1]);sB.set(H['21'].x,1,H['21'].z);
+   k.c.g.position.lerpVectors(sA,sB,Math.min(1,k.t*1.4));k.c.g.position.y-=1.7;k.c.g.lookAt(sB.x,k.c.g.position.y,sB.z);k.c.legL.rotation.x=k.c.legR.rotation.x=-1.45;k.c.armL.rotation.x=k.c.armR.rotation.x=-2.6;k.c.g.visible=kidsOn&&k.t<.78;}
+  if(k.type==='run'){k.t+=dt*.25;const x=12+Math.cos(k.t)*12,z=-17+Math.sin(k.t*2)*4;const px=k.c.g.position.x,pz=k.c.g.position.z;k.c.g.position.set(x,.4,z);k.c.g.rotation.y=Math.atan2(x-px,z-pz);animGuy(k.c,8,dt);}});
+}
+
+// ---------- stations ----------
+const ringG=new THREE.RingGeometry(2.8,3.15,64);
+function station(x,z,key,cx,cz,r,txt){const g=new THREE.Group();const ring=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({color:0xb8ff6a,transparent:true,opacity:.8,depthWrite:false,toneMapped:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.16;g.add(ring);
+ const lb=label(txt,{scale:.5,bg:'rgba(134,197,63,.95)',fg:'#14211B'});lb.position.y=5;g.add(lb);g.userData={ring,lb};g.position.set(x,0,z);g.visible=false;S.add(g);return {g,x,z,key,cx,cz,r};}
+const ST={swing:station(30.5,-21.5,'swing',30.5,-27.8,30,'Set the swing'),struct:station(6,2.5,'struct',-4,0,24,'Build the structure'),orbit:station(ocx+6,ocz+4,'orbit',ocx,ocz,20,'Orbit'),fibar:station(18,8.5,'fibar',24,-12,52,'Spread the Fibar')};
+crate('swing',38,-16.5,3);crate('struct',12,8,4);
+
+const arrowShape=new THREE.Shape();arrowShape.moveTo(0,1.1);arrowShape.lineTo(.8,0);arrowShape.lineTo(.3,0);arrowShape.lineTo(.3,-.8);arrowShape.lineTo(-.3,-.8);arrowShape.lineTo(-.3,0);arrowShape.lineTo(-.8,0);arrowShape.closePath();
+const arrow=new THREE.Mesh(new THREE.ShapeGeometry(arrowShape),new THREE.MeshBasicMaterial({color:0xb8ff6a,transparent:true,opacity:.8,depthWrite:false,toneMapped:false}));arrow.geometry.rotateX(-Math.PI/2);arrow.geometry.rotateY(Math.PI);arrow.geometry.scale(1.1,1,1.1);S.add(arrow);arrow.renderOrder=3;
+const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,40,16,1,true),new THREE.MeshBasicMaterial({color:0xb8ff6a,transparent:true,opacity:.15,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false}));beacon.position.y=20;S.add(beacon);
+const tapMark=new THREE.Mesh(new THREE.RingGeometry(.6,.8,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,toneMapped:false}));tapMark.rotation.x=-Math.PI/2;tapMark.position.y=.17;S.add(tapMark);
+const pshadow=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.22,depthWrite:false}));pshadow.rotation.x=-Math.PI/2;S.add(pshadow);
+
+// ---------- state ----------
+const state={dug:new Set(),swing:false,struct:false,orbit:0,fibar:false,done:false,time:0,me:0,crew:0};
+const KEY='bm-walk-v1',BEST='bm-build-best';
+const ls={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
+function save(){return;ls.set(KEY,JSON.stringify({dug:[...state.dug],swing:state.swing,struct:state.struct,orbit:state.orbit,fibar:state.fibar,time:state.time,me:state.me,crew:state.crew}));}
+let lastGroup='s';
+function digHole(o,who,instant){if(o.dug)return;o.dug=true;o.claim=null;state.dug.add(o.h);o.flag.visible=false;o.num.visible=false;o.hole.visible=true;o.mound.visible=true;
+ if(who==='me')state.me++;else if(who==='crew')state.crew++;
+ if(!instant){lastGroup=o.g;pop(o.mound,0,1.5,.35);puff(o.x,o.z);thud();shake=Math.max(shake,.18);
+  const left=byG(o.g).filter(h=>!h.dug).length;floatText(left?`+1 · ${left} to go`:'All dug!',o.x,3.2,o.z,who==='me'?'rgba(134,197,63,.95)':'rgba(255,255,255,.92)');
+  if(!left){toast(o.g==='s'?'Swing footings dug. Set the swing.':'Structure footings dug. Build it.');}
+  save();refresh();}}
+function concrete(g,instant){byG(g).forEach((o,i)=>{o.hole.material=concM;o.hole.scale.setScalar(.75);o.hole.position.y=.09;o.mound.visible=false;if(!instant)setTimeout(()=>puff(o.x,o.z,4,0xb5b2aa),i*50);});}
+const allDug=g=>byG(g).every(o=>o.dug);
+
+let cine=null;
+function startCine(s,dur){if(!s)return;const a0=Math.atan2(cam.position.x-s.cx,cam.position.z-s.cz);cine={t:0,dur,cx:s.cx,cz:s.cz,r:s.r,a0};}
+function doAction(t,instant){
+ const s=ST[t.key];
+ if(t.key==='swing'){state.swing=true;concrete('s',instant);crates.swing.visible=false;dropCol(39.6);const d=buildSwing(instant);if(!instant){crewTo(s);startCine(s,d+.8);toast('Evolution Arch swing is set',d);}}
+ if(t.key==='struct'){state.struct=true;concrete('p',instant);crates.struct.visible=false;dropCol(13.6);const d=buildStruct(instant);if(!instant){crewTo(s);startCine(s,d+.8);toast('2-5 structure is up',d);}}
+ if(t.key==='orbit'){state.orbit++;orbitStep(state.orbit,instant);if(!instant){crewTo(s);if(state.orbit===3)startCine(s,2.4);toast(['','Slab pad dug, 97" across','Slab poured, anchors 28–39 drilled','Inclusive Orbit is set flush'][state.orbit]);}}
+ if(t.key==='fibar'){state.fibar=true;spreadFibar(instant);if(!instant){crewTo(s);startCine(s,3.4);}}
+ if(!instant){save();refresh();checkDone();}
+}
+function checkDone(instant){
+ if(state.fibar&&!state.done){state.done=true;addKids();
+  if(!instant){const best=+ls.get(BEST)||0,nb=!best||state.time<best;if(nb)ls.set(BEST,String(state.time));
+   setTimeout(()=>{fanfare();confetti(0,0);crew.forEach(c=>c.cheer=4);},1800);
+   setTimeout(()=>{$('wT').textContent=fmt(state.time);$('wY').textContent=state.me;$('wC').textContent=state.crew;$('wB').textContent=nb?'New best time':'Best time '+fmt(best);$('win').hidden=false;},4200);}}
+}
+const fmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+
+// ---------- tasks ----------
+function tasks(){
+ const s=byG('s').filter(o=>o.dug).length,p=byG('p').filter(o=>o.dug).length,ready=state.swing&&state.struct&&state.orbit===3;
+ return [
+  ['Dig the swing footings',`${s} of 10 holes`,s===10,s/10],
+  ['Set the Evolution Arch swing','4 bays, 7 seats',state.swing,0],
+  ['Dig the structure footings',`${p} of 20 holes`,p===20,p/20],
+  ['Build the 2-5 structure','9 posts, 3 decks, 2 slides',state.struct,0],
+  ['Set the Inclusive Orbit',['dig the 97" slab pad','pour the slab','set it flush','set'][state.orbit],state.orbit===3,state.orbit/3],
+  ['Spread the Fibar',state.fibar?'spread, borders in':ready?'pile is by the walkway':'after everything is set',state.fibar,0]];
+}
+let firstOpen=0;
+function refresh(){
+ const T=tasks();firstOpen=T.findIndex(t=>!t[2]);
+ $('tl').innerHTML=T.map((t,i)=>`<li class="${t[2]?'done':i===firstOpen?'now':''}"><i></i><span>${t[0]}<small>${t[1]}</small></span></li>`).join('');
+ if(firstOpen<0){$('tk').textContent='All done';$('tn').textContent='Playground is open';$('tc').textContent='';$('tb').style.width='100%';}
+ else{const t=T[firstOpen];$('tk').textContent=`Task ${firstOpen+1} of 6`;$('tn').textContent=t[0];$('tc').textContent=t[1];$('tb').style.width=Math.round((firstOpen+t[3])/6*100)+'%';}
+ ST.swing.g.visible=allDug('s')&&!state.swing;ST.struct.g.visible=allDug('p')&&!state.struct;ST.orbit.g.visible=state.orbit<3;
+ const ready=state.swing&&state.struct&&state.orbit===3&&!state.fibar;ST.fibar.g.visible=ready;fibPile.visible=fibLbl.visible=ready;
+}
+$('task').onclick=()=>{const t=$('task');t.classList.toggle('open');t.setAttribute('aria-expanded',t.classList.contains('open'));};
+if(!TOUCH&&innerWidth>700){$('task').classList.add('open');$('task').setAttribute('aria-expanded','true');}
+
+// ---------- sound ----------
+let AC=null,soundOn=true;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f,d,type='sine',v=.15,when=0){if(!soundOn||!AC)return;const t=AC.currentTime+when,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);}
+const blip=(f,d)=>tone(f,d,'triangle',.06);
+function thud(){if(!soundOn||!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.18);g.gain.setValueAtTime(.32,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.25);tone(880+Math.random()*200,.08,'triangle',.04,.05);}
+const chime=()=>[523,659,784].forEach((f,i)=>tone(f,.5,'sine',.11,i*.09));
+const fanfare=()=>[392,523,659,784,1046,784,1046].forEach((f,i)=>tone(f,.55,'triangle',.09,i*.12));
+$('sndB').onclick=()=>{soundOn=!soundOn;$('sndB').textContent=soundOn?'Sound on':'Sound off';};
+
+// ---------- toast / prompt ----------
+let toastT=0;function toast(msg,delay=0){setTimeout(()=>{const t=$('toast');t.textContent=msg;t.classList.add('show');toastT=2.8;if(delay)chime();},delay*1000);}
+let capT=0;function caption(a,b,dur=1.6){$('pT').textContent=a;$('pS').textContent=b;$('prompt').classList.add('show');capT=dur;}
+
+// ---------- input ----------
+const keys={};
+addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.code==='Space'||e.code==='Enter'))return;keys[e.code]=true;if(['Space','KeyE','Enter'].includes(e.code)){e.preventDefault();press();}});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+let yaw=-1.15,pitch=0.5,dist=TOUCH?24:21,view='god',lastLook=-9;
+const godT=new THREE.Vector3(0,0,0);let godYaw=-.35,godPitch=.95,godDist=TOUCH?330:250,pinchA=null;
+const walkMode=()=>false;
+const clampGod=()=>{godT.x=Math.max(-130,Math.min(130,godT.x));godT.z=Math.max(-140,Math.min(140,godT.z));godDist=Math.max(4,Math.min(700,godDist));godPitch=Math.max(.06,Math.min(1.5,godPitch));};
+const ptrs=new Map(),joy={x:0,y:0},joyEl=$('joy');let pinch=0;
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),gPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
+let moveTarget=null,hoverItem=null;
+cv.addEventListener('pointerdown',e=>{ac();hideCoach();
+ if(cine){cine.t=Math.max(cine.t,cine.dur-.25);}
+ const hasJoy=[...ptrs.values()].some(p=>p.role==='joy');
+ const role=(walkMode()&&e.pointerType!=='mouse'&&e.clientX<innerWidth*.45&&!hasJoy)?'joy':'look';
+ ptrs.set(e.pointerId,{role,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),moved:0});
+ if(role==='joy'){joyEl.style.display='block';joyEl.style.left=(e.clientX-62)+'px';joyEl.style.top=(e.clientY-62)+'px';joyEl.firstChild.style.transform='';joy.x=joy.y=0;}
+ const looks=[...ptrs.values()].filter(p=>p.role==='look');if(looks.length===2){pinch=Math.hypot(looks[0].x-looks[1].x,looks[0].y-looks[1].y);pinchA=Math.atan2(looks[1].y-looks[0].y,looks[1].x-looks[0].x);}
+ try{cv.setPointerCapture(e.pointerId);}catch(_){}
+});
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!ptrs.size&&started){const it=pickItem(e.clientX,e.clientY);cv.style.cursor=it?'pointer':'';hoverItem=it;}
+ const p=ptrs.get(e.pointerId);if(!p)return;
+ const dx=e.clientX-p.x,dy=e.clientY-p.y;p.moved+=Math.abs(dx)+Math.abs(dy);p.x=e.clientX;p.y=e.clientY;
+ if(p.role==='joy'){let jx=e.clientX-p.sx,jy=e.clientY-p.sy;const l=Math.hypot(jx,jy),m=52;if(l>m){jx*=m/l;jy*=m/l;}joy.x=jx/m;joy.y=jy/m;joyEl.firstChild.style.transform=`translate(${jx}px,${jy}px)`;return;}
+ const looks=[...ptrs.values()].filter(q=>q.role==='look');
+ if(looks.length===2){const d=Math.hypot(looks[0].x-looks[1].x,looks[0].y-looks[1].y),a=Math.atan2(looks[1].y-looks[0].y,looks[1].x-looks[0].x);
+  if(walkMode()){if(pinch)dist=Math.max(6,Math.min(160,dist*pinch/d));}
+  else{if(pinch)godDist*=pinch/d;if(pinchA!==null&&view==='god'){godYaw+=Math.atan2(Math.sin(a-pinchA),Math.cos(a-pinchA));godPitch+=dy*.0035;}clampGod();}
+  pinch=d;pinchA=a;return;}
+ if(p.moved>6){if(walkMode()){yaw-=dx*(TOUCH?.008:.006);pitch=Math.max(.15,Math.min(1.45,pitch+dy*.004));lastLook=performance.now()/1000;}
+  else if(view==='god'&&(e.buttons===2||e.shiftKey)){godYaw-=dx*.006;godPitch+=dy*.004;clampGod();}
+  else{const yw=view==='plan'?0:godYaw,k=2*godDist*Math.tan(cam.fov*Math.PI/360)/innerHeight;godT.x+=(-Math.cos(yw)*dx-Math.sin(yw)*dy)*k;godT.z+=(Math.sin(yw)*dx-Math.cos(yw)*dy)*k;clampGod();}}
+});
+const up=e=>{const p=ptrs.get(e.pointerId);if(!p)return;ptrs.delete(e.pointerId);
+ if(p.role==='joy'){joy.x=joy.y=0;joyEl.style.display='none';}
+ if(performance.now()-p.t<300&&p.moved<14&&ptrs.size===0)tapWalk(e.clientX,e.clientY);
+ pinch=0;pinchA=null;};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function zoomBy(f){if(walkMode())dist=Math.max(6,Math.min(160,dist*f));else{godDist*=f;clampGod();}}
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomBy(1+Math.max(-.5,Math.min(.5,e.deltaY*.0012)));},{passive:false});
+$('ziB').onclick=()=>zoomBy(.72);$('zoB').onclick=()=>zoomBy(1.38);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('gesturestart',e=>e.preventDefault());
+function tapWalk(x,y){if(!started||cine)return;const it=pickItem(x,y);if(it){openItem(it);return;}if(panelOpen)closePanel();
+ ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,cam);if(!ray.ray.intersectPlane(gPlane,hit))return;
+ if(!walkMode())return;
+ let best=null,bd=3.2;holes.forEach(o=>{if(!o.flag||o.dug)return;const d=Math.hypot(o.x-hit.x,o.z-hit.z);if(d<bd){bd=d;best=o;}});
+ Object.values(ST).forEach(s=>{if(!s.g.visible)return;const d=Math.hypot(s.x-hit.x,s.z-hit.z);if(d<4&&!best){best={x:s.x,z:s.z};}});
+ moveTarget=best?{x:best.x,z:best.z}:{x:hit.x,z:hit.z};
+ tapMark.position.x=moveTarget.x;tapMark.position.z=moveTarget.z;tapMark.material.opacity=1;tapMark.scale.setScalar(1.6);
+}
+function setView(v){view=v;$('viewB').textContent=v==='god'?'Plan':'3D';}
+$('viewB').onclick=()=>setView(view==='god'?'plan':'god');
+$('menuB').onclick=()=>{const m=$('menu');m.classList.toggle('open');$('menuB').setAttribute('aria-expanded',m.classList.contains('open'));};
+
+// coach marks for touch
+function showCoach(){if(!TOUCH)return;const c=$('coach');c.style.display='block';c.style.opacity=1;setTimeout(hideCoach,5000);}
+function hideCoach(){const c=$('coach');if(c.style.display!=='block')return;c.style.opacity=0;setTimeout(()=>c.style.display='none',600);}
+
+// ---------- actions ----------
+let digT=0,digTarget=null,cur=null,shake=0;
+function nearStation(){const p=player.g.position;let best=null,bd=4.6;Object.values(ST).forEach(s=>{if(!s.g.visible)return;const d=Math.hypot(s.x-p.x,s.z-p.z);if(d<bd){bd=d;best=s;}});return best;}
+const ACT={swing:'Set the swing',struct:'Build it',orbit:['Dig the pad','Pour slab','Set the Orbit'],fibar:'Spread Fibar'};
+function stationText(s){
+ if(s.key==='swing')return ['Evolution Arch swing','5 arch frames, 4 bays, 7 seats',ACT.swing];
+ if(s.key==='struct')return ['2-5 play structure','9 posts, decks, roof, slides, climbers',ACT.struct];
+ if(s.key==='orbit')return ['SM Inclusive Orbit',['97" slab, 10" thick, top 8½" below grade','Pour the slab, drill anchors 28–39','Set it flush with the finished surface'][state.orbit],ACT.orbit[state.orbit]];
+ return ['Fibar engineered wood fiber','Everything is set. Fill the L.',ACT.fibar];
+}
+function press(){ac();if(!started||!$('viewer').hidden)return;if(cur&&cur!==selItem)openItem(cur);else if(cur&&selItem===cur){const it=ITEMS[cur];openSheet(it.sh[0]);}}
+$('actB').addEventListener('click',e=>{e.stopPropagation();press();});
+
+function crewTo(s){crew.forEach((c,i)=>{if(c.job){c.job.claim=null;c.job=null;}c.tgt=[s.x+(i?-3.5:3.5),s.z+3.5];c.busy=5;});}
+function crewThink(c,dt){
+ const p=c.g.position;
+ if(c.cheer>0){c.cheer-=dt;animGuy(c,0,dt,'cheer');return;}
+ if(c.digging>0){c.digging-=dt;animGuy(c,0,dt,'dig');if(c.digging<=0&&c.job){if(!c.job.dug)digHole(c.job,'crew');c.job=null;}return;}
+ if(c.job&&c.job.dug){c.job=null;}
+ if(!c.job&&!(c.busy>0)&&started&&!state.done){
+  const g=[lastGroup,'s','p'].find(g=>byG(g).some(o=>!o.dug&&!o.claim)&&byG(g).some(o=>o.dug));
+  if(g){let best=null,bd=1e9;byG(g).forEach(o=>{if(o.dug||o.claim)return;const pd=Math.hypot(o.x-player.g.position.x,o.z-player.g.position.z);if(pd<4)return;const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<bd){bd=d;best=o;}});
+   if(best){best.claim=c;c.job=best;c.tgt=[best.x+.9,best.z-.6];}}}
+ if(c.busy>0){c.busy-=dt;}
+ if(!c.job&&!(c.busy>0)){const pp=player.g.position;const i=crew.indexOf(c);const sd=i?-5:5,fw=3;const fx=pp.x+Math.cos(yaw)*sd-Math.sin(yaw)*fw,fz=pp.z-Math.sin(yaw)*sd-Math.cos(yaw)*fw;if(Math.hypot(fx-p.x,fz-p.z)>7||!started)c.tgt=started?[fx,fz]:c.home.slice();}
+ const dx=c.tgt[0]-p.x,dz=c.tgt[1]-p.z,l=Math.hypot(dx,dz);let sp=0;
+ if(l>.4){sp=Math.min(c.job?6.5:10,l*2.2);p.x+=dx/l*sp*dt;p.z+=dz/l*sp*dt;c.g.rotation.y=lerpA(c.g.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*10));}
+ else if(c.job){c.digging=2.4;c.g.rotation.y=Math.atan2(c.job.x-p.x,c.job.z-p.z);}
+ else{const f=Math.atan2(player.g.position.x-p.x,player.g.position.z-p.z);c.g.rotation.y=lerpA(c.g.rotation.y,f,dt*3);}
+ animGuy(c,sp,dt,c.busy>0&&l<=.4?'dig':null);
+}
+
+function guideTarget(){
+ if(!started||state.done||firstOpen<0)return null;
+ const p=player.g.position;
+ if(firstOpen===0||firstOpen===2){const g=firstOpen?'p':'s';let best=null,bd=1e9;byG(g).forEach(o=>{if(o.dug)return;const d=Math.hypot(o.x-p.x,o.z-p.z)+(o.claim?6:0);if(d<bd){bd=d;best=o;}});return best;}
+ return ST[['','swing','','struct','orbit','fibar'][firstOpen]];
+}
+
+
+
+// ================= install-book drawing style + ground =================
+const GRADE={poly:POLYS,flat:true};
+let EX=1;
+const zIn=()=>0;const ZMIN=-6,ZMAX=6;
+const inPolyIn=(x,y)=>POLYS.some(P_=>{let c=false;for(let i=0,j=P_.length-1;i<P_.length;j=i++){const [xi,yi]=P_[i],[xj,yj]=P_[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;});
+function polyDistFt(X,Z){const x=X*12,y=-Z*12;if(inPolyIn(x,y))return 0;let best=1e9;POLYS.forEach(P_=>{for(let i=0;i<P_.length;i++){const a=P_[i],b=P_[(i+1)%P_.length];const dx=b[0]-a[0],dy=b[1]-a[1];const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));best=Math.min(best,Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy));}});return best/12;}
+function gradeIn(){return 0;}
+const groundAt=(X,Z)=>0;
+const FIB=9;
+const AREAS=[];
+const fq=i=>{const s=i<0?'−':'+';const q=Math.round(Math.abs(i)*4);const w=Math.floor(q/4),r=q%4;return s+(w||!r?w:'')+['','¼','½','¾'][r]+'"';};
+const fi=i=>{const s=i<0?'−':'+';i=Math.abs(Math.round(i));return i<12?`${s}${i}"`:`${s}${Math.floor(i/12)}'-${i%12}"`;};
+const gradeG=new THREE.Group();S.add(gradeG);const bankG=new THREE.Group();S.add(bankG);
+const grassPatchM=tm(TX.grass,[1,1],{roughness:.95,normalScale:new THREE.Vector2(.6,.6)});
+const turfM=(()=>{const m=tm(TX.grass,[.18,.18],{roughness:.9});m.color=new THREE.Color(0x9fdc5a).convertSRGBToLinear();return m;})();
+let gradeLbl=new THREE.Group(),lblOn=true;S.add(gradeLbl);
+function fixLbl(sp,h){sp.material.sizeAttenuation=false;const r=sp.scale.x/sp.scale.y;sp.scale.set(r*h,h,1);}
+function buildGrade(){
+ gradeG.children.slice().forEach(c=>{gradeG.remove(c);c.geometry&&c.geometry.dispose();});
+ gradeLbl.children.slice().forEach(c=>gradeLbl.remove(c));
+ {const g=new THREE.PlaneGeometry(PATCH.x1-PATCH.x0,PATCH.z1-PATCH.z0,1,1);g.rotateX(-Math.PI/2);g.translate((PATCH.x0+PATCH.x1)/2,0,(PATCH.z0+PATCH.z1)/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(PATCH.x1-PATCH.x0)/5.38,uv.getY(i)*(PATCH.z1-PATCH.z0)/5.38);
+  const m=new THREE.Mesh(g,grassPatchM);m.receiveShadow=true;gradeG.add(m);}
+ POLYS.forEach(P_=>{const sh=new THREE.Shape();P_.forEach(([x,y],i)=>i?sh.lineTo(x/12,y/12):sh.moveTo(x/12,y/12));const g=new THREE.ShapeGeometry(sh,4);g.rotateX(-Math.PI/2);
+  const m=new THREE.Mesh(g,turfM);m.position.y=.03;m.receiveShadow=true;gradeG.add(m);
+  const ep=P_.map(([x,y])=>new THREE.Vector3(x/12,.1,-y/12));ep.push(ep[0].clone());
+  gradeG.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ep,false,'catmullrom',0),ep.length*2,.12,6,false),new THREE.MeshLambertMaterial({color:0x1d4424})));});
+ [['2–5 area',600,330],['Middle terrace',1150,980],['Upper terrace',1640,1820],['Elevated walkway',600,1980]].forEach(([t,x,y])=>{const sp=label(t,{scale:.75,bg:'rgba(20,33,27,.86)'});sp.position.set((x-1100)/12,30,-(y-1180)/12);fixLbl(sp,.04);gradeLbl.add(sp);});
+ const sp=label('No grade shots yet · ground flat · hills drawn rough',{scale:.6,bg:'rgba(20,33,27,.86)'});sp.position.set(-30,46,8);fixLbl(sp,.032);gradeLbl.add(sp);
+ gradeLbl.visible=lblOn;
+ swingG.position.y=structG.position.y=orbitG.position.y=0;
+}
+
+// ---- the drawing: white paper faces, black outline, black crease lines ----
+const PAPER=new THREE.MeshLambertMaterial({color:0xffffff,emissive:new THREE.Color(0xb2b2b2),toneMapped:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+const perfTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,128,128);g.fillStyle='#6a6a6a';for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.beginPath();g.arc(x*16+8+(y%2)*8,y*16+8,3.2,0,7);g.fill();}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=ANISO;return t;})();
+const PERF=PAPER.clone();PERF.map=perfTex;
+const LINEM=new THREE.LineBasicMaterial({color:0x141414,toneMapped:false});
+const INKM=new THREE.ShaderMaterial({side:THREE.BackSide,
+ vertexShader:'attribute vec3 hn;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*hn);mv.xyz+=n*(.011+.0019*(-mv.z));gl_Position=projectionMatrix*mv;}',
+ fragmentShader:'void main(){gl_FragColor=vec4(.06,.06,.06,1.);}'});
+const noRay=function(){};
+function addHN(g){if(g.attributes.hn)return;if(!g.attributes.normal)g.computeVertexNormals();const p=g.attributes.position,nn=g.attributes.normal,map=new Map();
+ const key=i=>Math.round(p.getX(i)*400)+','+Math.round(p.getY(i)*400)+','+Math.round(p.getZ(i)*400);
+ for(let i=0;i<p.count;i++){const k=key(i);let a=map.get(k);if(!a){a=[0,0,0];map.set(k,a);}a[0]+=nn.getX(i);a[1]+=nn.getY(i);a[2]+=nn.getZ(i);}
+ const hn=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const a=map.get(key(i)),l=Math.hypot(a[0],a[1],a[2])||1;hn[i*3]=a[0]/l;hn[i*3+1]=a[1]/l;hn[i*3+2]=a[2]/l;}
+ g.setAttribute('hn',new THREE.BufferAttribute(hn,3));}
+function ink(root,angle=32){const ms=[];root.traverse(o=>{if(o.isMesh&&!o.userData.inked)ms.push(o);});
+ ms.forEach(m=>{m.userData.inked=true;if(!m.userData.keep)m.material=m.userData.perf?PERF:PAPER;m.castShadow=true;m.receiveShadow=false;
+  addHN(m.geometry);const h=new THREE.Mesh(m.geometry,INKM);h.raycast=noRay;h.userData.inked=true;m.add(h);
+  const l=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,angle),LINEM);l.raycast=noRay;m.add(l);});
+ return root;}
+const IN=12,V3=(x,y,h)=>new THREE.Vector3(x/IN,h/IN,-y/IN);
+const pm=(g,x=0,y=0,z=0)=>{const m=new THREE.Mesh(g,PAPER);m.position.set(x,y,z);return m;};
+function bar(a,b,r){const v=new THREE.Vector3().subVectors(b,a);const m=pm(new THREE.CylinderGeometry(r/IN,r/IN,v.length(),12));m.position.copy(a).addScaledVector(v,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.clone().normalize());return m;}
+function bent(pts,r,seg=40){return pm(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),seg,r/IN,12,false));}
+function postAt(x,y,top,bot=-18){const r=1.75;const m=pm(new THREE.CylinderGeometry(r/IN,r/IN,(top-bot)/IN,18),x/IN,(top+bot)/2/IN,-y/IN);m.add(pm(new THREE.SphereGeometry(r*1.18/IN,18,8,0,Math.PI*2,0,Math.PI/2),0,(top-bot)/2/IN,0));addCol(x/IN,-y/IN,.3);return m;}
+// edge frame: local x along a->b (ft), y up, z outward (away from c); returns {g,L,lp}
+function frame(a,b,c){let A=a,B=b;let dx=B[0]-A[0],dy=B[1]-A[1];let L=Math.hypot(dx,dy);let nx=dy/L,ny=-dx/L;const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2;
+ if(c&&((mx-c[0])*nx+(my-c[1])*ny)<0){A=b;B=a;dx=-dx;dy=-dy;nx=-nx;ny=-ny;}
+ const g=new THREE.Group();g.position.copy(V3(A[0],A[1],0));const wx=dx/IN,wz=-dy/IN;g.rotation.y=Math.atan2(-wz,wx);
+ const lp=(u,zo,h)=>V3(A[0]+dx/L*u+nx*zo,A[1]+dy/L*u+ny*zo,h);
+ const uOf=(x,y)=>((x-A[0])*dx+(y-A[1])*dy)/L;return {g,L,lp,uOf};}
+// plate in a frame: outline points [u,h] inches, holes = arrays of [u,h] or ellipse specs
+function plate(f,pts,holes=[],t=.75,zo=0){const sh=new THREE.Shape(pts.map(([u,h])=>new THREE.Vector2(u/IN,h/IN)));
+ holes.forEach(hh=>{const p=new THREE.Path();if(hh.e){p.absellipse(hh.e[0]/IN,hh.e[1]/IN,hh.e[2]/IN,hh.e[3]/IN,0,Math.PI*2,true,hh.e[4]||0);}else{hh.forEach(([u,h],i)=>i?p.lineTo(u/IN,h/IN):p.moveTo(u/IN,h/IN));}sh.holes.push(p);});
+ const g=new THREE.ExtrudeGeometry(sh,{depth:t/IN,bevelEnabled:false,curveSegments:16});g.translate(0,0,(zo-t/2)/IN);const m=new THREE.Mesh(g,PAPER);f.g.add(m);return m;}
+function rrect(u0,h0,u1,h1,r){const pts=[];const c=[[u1-r,h1-r,0],[u0+r,h1-r,90],[u0+r,h0+r,180],[u1-r,h0+r,270]];c.forEach(([cx,cy,a0])=>{for(let k=0;k<=6;k++){const a=(a0+k*15)*Math.PI/180;pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}});return pts;}
+// sweep a closed cross-section (lateral u, up v, inches) along a path of V3 points
+function sweep(path,prof){const n=path.length,m=prof.length,pos=new Float32Array(n*m*3),up=new THREE.Vector3(0,1,0);const T=new THREE.Vector3(),L=new THREE.Vector3(),U=new THREE.Vector3();
+ for(let i=0;i<n;i++){T.subVectors(path[Math.min(n-1,i+1)],path[Math.max(0,i-1)]).normalize();L.crossVectors(T,up).normalize();U.crossVectors(L,T).normalize();
+  for(let j=0;j<m;j++){const [u,v]=prof[j];const p=path[i].clone().addScaledVector(L,u/IN).addScaledVector(U,v/IN);pos.set([p.x,p.y,p.z],(i*m+j)*3);}}
+ let ar=0;for(let j=0;j<m;j++){const [u1,v1]=prof[j],[u2,v2]=prof[(j+1)%m];ar+=u1*v2-u2*v1;}const ccw=ar>0;
+ const idx=[];for(let i=0;i<n-1;i++)for(let j=0;j<m;j++){const a=i*m+j,b=i*m+(j+1)%m,c=a+m,d=b+m;if(ccw)idx.push(a,c,b,b,c,d);else idx.push(a,b,c,b,d,c);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return new THREE.Mesh(g,PAPER);}
+function uProf(w,h,t){return [[-w,h],[-w,3],[-w+1.5,.6],[-w+4,0],[w-4,0],[w-1.5,.6],[w,3],[w,h],[w+t,h],[w+t,2.6],[w+t-2,-t+.3],[w-4,-t],[-w+4,-t],[-w-t+2,-t+.3],[-w-t,2.6],[-w-t,h]];}
+const ease=k=>k<0?0:k>1?1:k*k*(3-2*k);
+function slideOn(start,end,ext,hf,w,wall){const dx=end[0]-start[0],dy=end[1]-start[1],L=Math.hypot(dx,dy),tot=L+ext,N=46,path=[];
+ for(let i=0;i<=N;i++){const f=i/N,d=f*tot;path.push(V3(start[0]+dx/L*d,start[1]+dy/L*d,hf(f)));}
+ return {m:sweep(path,uProf(w,wall,1.2)),hAt:d=>hf(d/tot)};}
+const HP=h=>{const o=HOLES.find(r=>r[0]===String(h));return [o[1],o[2]];};
+
+function buildDocs(){
+ // ---- colours: picked for a woods park (the LSI packet has no colour rendering) ----
+ const C_POST=0x5b4330,C_DECK=0x6a4c32,C_ROOF=0x3d6a3c,C_ROCK=0xa39a8c,C_BARK=0x6e5239,C_SST=0xb4bcc1,C_RPL=0x8c6b4b,C_ROPE=0x2e2a26,C_SAIL=0xd8c690,C_GRN=0x5f9a3e,C_BEAR=0x3d2b1f,C_GOLD=0xd9a43a,C_LIME=0x9bd13f;
+ const MC={};const COL=c=>MC[c]||(MC[c]=new THREE.MeshLambertMaterial({color:new THREE.Color(c).convertSRGBToLinear(),emissive:new THREE.Color(c).convertSRGBToLinear().multiplyScalar(.42),toneMapped:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
+ const MP={};const PCOL=c=>{if(MP[c])return MP[c];const m=COL(c).clone();m.map=perfTex;MP[c]=m;return m;};
+ const G={};const grp=(k,col)=>{if(!G[k]){G[k]=tag(new THREE.Group(),k);structG.add(G[k]);}if(col!==undefined&&G[k].userData.col===undefined)G[k].userData.col=col;return G[k];};
+ const cm=(m,c)=>{m.userData.col=c;return m;};
+ const AV=ids=>{const p=ids.map(HP);return [p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length];};
+ const lerp2=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+ const dir2=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);return [dx/L,dy/L,L];};
+ const add=(a,d,k)=>[a[0]+d[0]*k,a[1]+d[1]*k];
+ const hsh=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))%1000;return h/1000;};
+ const _up=new THREE.Vector3(0,1,0);
+ // ---- helpers ----
+ const post=(x,y,top,r=2.5,bot=-18)=>{const m=pm(new THREE.CylinderGeometry(r/IN,r/IN,(top-bot)/IN,16),x/IN,(top+bot)/2/IN,-y/IN);m.add(pm(new THREE.SphereGeometry(r*1.12/IN,16,8,0,Math.PI*2,0,Math.PI/2),0,(top-bot)/2/IN,0));return m;};
+ function merged(list,mat){let n=0;const gs=list.map(g=>{const q=g.index?g.toNonIndexed():g;if(!q.attributes.normal)q.computeVertexNormals();n+=q.attributes.position.count;return q;});
+  const pos=new Float32Array(n*3),nrm=new Float32Array(n*3);let o=0;gs.forEach(q=>{pos.set(q.attributes.position.array,o*3);nrm.set(q.attributes.normal.array,o*3);o+=q.attributes.position.count;});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nrm,3));return new THREE.Mesh(g,mat||PAPER);}
+ function cylG(a,b,r,seg=6){const v=new THREE.Vector3().subVectors(b,a),L=v.length();const g=new THREE.CylinderGeometry(r/IN,r/IN,L,seg,1,true);
+  g.applyMatrix4(new THREE.Matrix4().compose(a.clone().addScaledVector(v,.5),new THREE.Quaternion().setFromUnitVectors(_up,v.clone().normalize()),new THREE.Vector3(1,1,1)));return g;}
+ const ropes=(segs,r=.6,seg=6)=>merged(segs.map(([a,b])=>cylG(a,b,r,seg)));
+ const curveG=(pts,r,seg=40,rad=6)=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),seg,r/IN,rad,false);
+ // flat polygon deck (plan inches) at height h, perforated, with a 3" skirt
+ function deckP(pts,h,key,col=C_DECK,skirt=true){const g=grp(key,col);const sh=new THREE.Shape();pts.forEach(([x,y],i)=>i?sh.lineTo(x/IN,-y/IN):sh.moveTo(x/IN,-y/IN));
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:.6/IN,bevelEnabled:false});geo.rotateX(Math.PI/2);const m=new THREE.Mesh(geo,PCOL(col));m.userData.keep=true;m.position.y=h/IN;g.add(m);
+  if(skirt){const c=[pts.reduce((s,p)=>s+p[0],0)/pts.length,pts.reduce((s,p)=>s+p[1],0)/pts.length];pts.forEach((a,i)=>{const b=pts[(i+1)%pts.length];const f=frame(a,b,c);cm(plate(f,[[0,h-3],[f.L,h-3],[f.L,h],[0,h]],[],.4,-.2),col);g.add(f.g);});}
+  return m;}
+ // a quad (plan inches + heights) as a deck surface
+ function quad(a,b,c,d,col,perf=true){const q=[V3(...a),V3(...b),V3(...c),V3(...d)],geo=new THREE.BufferGeometry(),pos=[],uv=[];[0,1,2,0,2,3].forEach(i=>pos.push(q[i].x,q[i].y,q[i].z));[0,0,1,0,1,1,0,0,1,1,0,1].forEach(v=>uv.push(v*2));
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.computeVertexNormals();const m=new THREE.Mesh(geo,perf?PCOL(col):COL(col));m.userData.keep=true;return m;}
+ // hip roof: plan outline at eave h0 up to a peak
+ function roof(pts,h0,peak,key,col=C_ROOF,over=6){const g=grp(key);const c=[pts.reduce((s,p)=>s+p[0],0)/pts.length,pts.reduce((s,p)=>s+p[1],0)/pts.length];
+  const e=pts.map(p=>{const [dx,dy,L]=dir2(c,p);return add(p,[dx,dy],over);}),top=V3(c[0],c[1],peak),pos=[];
+  e.forEach((a,i)=>{const b=e[(i+1)%e.length];[V3(a[0],a[1],h0),V3(b[0],b[1],h0),top].forEach(v=>pos.push(v.x,v.y,v.z));});
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.computeVertexNormals();const m=cm(new THREE.Mesh(geo,PAPER),col);m.userData.shade=true;g.add(m);return m;}
+ // barrier panel between two plan points on a deck at h (perforated)
+ function barrier(a,b,h,key,col=C_GRN,hi=38){const f=frame(a,b);const p=plate(f,[[1.5,h+3],[f.L-1.5,h+3],[f.L-1.5,h+hi],[1.5,h+hi]],[],.4);p.userData.perf=true;cm(p,col);grp(key).add(f.g);}
+ // lumpy GFRC rock
+ function rock(x,y,w,d,h,key,col=C_ROCK,rot=0){const g=new THREE.IcosahedronGeometry(1,2),p=g.attributes.position,n=vnoise(6);
+  for(let i=0;i<p.count;i++){let X=p.getX(i),Y=p.getY(i),Z=p.getZ(i);const k=1+(n(X*2+3,Y*2+Z*2+3)-.5)*.6;X*=k;Z*=k;Y*=k;if(Y<-.1)Y=-.1;p.setXYZ(i,X,Y,Z);}g.computeVertexNormals();
+  const m=cm(new THREE.Mesh(g,PAPER),col);m.scale.set(w/2/IN,h/1.15/IN,d/2/IN);m.position.copy(V3(x,y,.1*h/1.15));m.rotation.y=rot;grp(key).add(m);return m;}
+ // stylised bear (GFRC)
+ function bear(x,y,h,s,ang,key){const b=new THREE.Group();const sp=(r,sx,sy,sz,px,py,pz)=>{const m=cm(pm(new THREE.SphereGeometry(r/IN,14,10)),C_BEAR);m.scale.set(sx,sy,sz);m.position.set(px/IN,py/IN,pz/IN);b.add(m);};
+  sp(1,14,11,21,0,15,0);sp(8,1,1,1,0,24,17);sp(1,4,3.5,5.5,0,21.5,24.5);sp(2.6,1,1,1,5.5,31,15);sp(2.6,1,1,1,-5.5,31,15);
+  [[7,11],[-7,11],[7,-11],[-7,-11]].forEach(([px,pz])=>{const l=cm(pm(new THREE.CylinderGeometry(4/IN,4.4/IN,12/IN,10)),C_BEAR);l.position.set(px/IN,6/IN,pz/IN);b.add(l);});
+  b.scale.setScalar(s);b.position.copy(V3(x,y,h));b.rotation.y=ang;grp(key).add(b);return b;}
+ const vlog=(x,y,h,r,key,col=C_BARK)=>{const m=cm(pm(new THREE.CylinderGeometry(r/IN,r*1.05/IN,(h+6)/IN,14),x/IN,(h-6)/2/IN,-y/IN),col);grp(key).add(m);return m;};
+ const sign=(id,key)=>{const [x,y]=HP(id);const g=grp(key,C_POST);g.add(post(x,y,72,1.75));const f=frame([x-12,y],[x+12,y]);cm(plate(f,[[0,44],[24,44],[24,70],[0,70]],[],.6,-2.2),C_GRN);g.add(f.g);};
+ // earth bank under hill pieces (shape is rough: no grade shots yet)
+ const bankM=(()=>{const m=grassPatchM.clone();m.color=new THREE.Color(0xd6e6c0);return m;})();
+ function bank(lo0,lo1,hi0,hi1,h,back=96){const [dx,dy]=dir2(lo0,hi0);const b0=add(hi0,[dx,dy],back),b1=add(hi1,[dx,dy],back);
+  const P=[[lo0,0],[lo1,0],[hi1,h],[hi0,h],[b0,h],[b1,h]].map(([p,z])=>V3(p[0],p[1],z));const pos=[],t=(a,b,c)=>[a,b,c].forEach(i=>pos.push(P[i].x,P[i].y,P[i].z));
+  t(0,1,2);t(0,2,3);t(3,2,5);t(3,5,4);
+  const sideDrop=(a,b)=>{const A=P[a],B=P[b];[[A,B,new THREE.Vector3(B.x,0,B.z)],[A,new THREE.Vector3(B.x,0,B.z),new THREE.Vector3(A.x,0,A.z)]].forEach(tri=>tri.forEach(v=>pos.push(v.x,v.y,v.z)));};
+  sideDrop(0,3);sideDrop(3,4);sideDrop(2,1);sideDrop(5,2);sideDrop(4,5);
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  const uv=[];for(let i=0;i<pos.length;i+=3)uv.push(pos[i]/5.38,pos[i+2]/5.38);geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,bankM);m.material.side=THREE.DoubleSide;m.receiveShadow=true;m.castShadow=true;bankG.add(m);
+  return (x,y)=>{const [ux,uy]=[hi0[0]-lo0[0],hi0[1]-lo0[1]];const L2=ux*ux+uy*uy;const t=((x-lo0[0])*ux+(y-lo0[1])*uy)/L2;return Math.max(0,Math.min(1,t))*h;};}
+ // slide trough down a path of [x,y,h] points (inches)
+ function trough(pts,w,wall,key,col=C_SST){const path=new THREE.CatmullRomCurve3(pts.map(p=>V3(...p))).getPoints(48);const m=sweep(path,uProf(w,wall,1.2));cm(m,col);grp(key,col).add(m);return m;}
+ function tube(pts,r,key,col=C_SST){const m=cm(new THREE.Mesh(curveG(pts.map(p=>V3(...p)),r,90,16),PAPER),col);grp(key,col).add(m);return m;}
+
+ // =============== 2–5 AREA ===============
+ {const o=HP('A12'),L0=Math.hypot(39,16),uu=[39/L0,-16/L0],vv=[16/L0,39/L0],S=41.6,Gd=(i,j)=>[o[0]+(uu[0]*i+vv[0]*j)*S,o[1]+(uu[1]*i+vv[1]*j)*S];
+  const sq=(i0,j0,i1,j1)=>[Gd(i0,j0),Gd(i1,j0),Gd(i1,j1),Gd(i0,j1)],K='a-struct',g=grp(K,C_POST);
+  [['A6',108],['A7',108],['A10',108],['A11',108],['A12',124],['A14',124],['A18',124],['A58',124],['A56',124],['A57',124],['A59',82],['A15',90],['A17',90],['A16',48]].forEach(([h,t])=>{const [x,y]=HP(h);g.add(cm(post(x,y,t),C_POST));});
+  deckP(sq(-2.73,0,-1.73,1),32,K);deckP(sq(0,0,1,1),40,K);deckP(sq(0,1,1,2),40,K);deckP(sq(1,0,2,1),48,K);deckP(sq(1,1,2,2),48,K);
+  // 72" OC grid walk, 8" rise, 32" deck up to the 40" deck
+  {const a=Gd(-1.73,0),b=Gd(0,0),c=Gd(0,1),d=Gd(-1.73,1);grp('a-gridwalk',C_DECK).add(quad([...a,32],[...b,40],[...c,40],[...d,32],C_DECK));
+   [[a,b,0],[d,c,1]].forEach(([p,q])=>{const r=[];for(let k=0;k<=8;k++){const t=k/8,pp=lerp2(p,q,t);r.push(V3(pp[0],pp[1],32+8*t+36));}grp('a-gridwalk',C_GRN).add(cm(bent(r,.95,16),C_GRN));});}
+  // corrugated roofs: 42x42 on the 32" deck, 84x84 over the main decks
+  roof(sq(-2.73,0,-1.73,1),104,122,K);roof(sq(0,0,2,2),120,146,K);
+  // barriers
+  barrier(Gd(-2.73,0),Gd(-2.73,1),32,'a-barriers');barrier(Gd(0,1),Gd(0,2),40,'a-barriers');barrier(Gd(1,0),Gd(2,0),48,'a-barriers');barrier(Gd(2,0),Gd(2,1),48,'a-barriers');
+  barrier(Gd(1,2),Gd(2,2),48,'a-panels',C_GOLD);barrier(Gd(0,0),Gd(1,0),40,'a-panels',C_GOLD);
+  // 30" S/S slide off the 40" deck
+  {const s=Gd(.55,2),e=Gd(.55,3.58);const sl=slideOn(s,e,34,f=>f<.8?40-28*ease(f/.8):12,15,9);grp('a-ss30',C_SST).add(cm(sl.m,C_SST));
+   const hp=[];for(let k=0;k<=10;k++){const a=Math.PI*k/10;hp.push(V3(...add(s,[uu[0],uu[1]],Math.cos(a)*16),40+18*Math.sin(a)).add(new THREE.Vector3(vv[0]*6/IN,0,-vv[1]*6/IN)));}grp('a-ss30').add(cm(bent(hp,1.2,20),C_GRN));}
+  // 48" Rollerslide off the 48" deck
+  {const s=Gd(2,1.46),e=Gd(4.71,1.46),[dx,dy,L]=dir2(s,e),tot=L+30,hf=d=>{const f=d/tot;return f<.82?48-36*ease(f/.82):12;};const sl=slideOn(s,e,30,f=>hf(f*tot),26,8);grp('a-roller',C_SST).add(cm(sl.m,C_SST));
+   const rs=[];for(let d=4;d<tot-4;d+=6){const c=add(s,[dx,dy],d),h=hf(d)+1.5;rs.push([V3(...add(c,[-dy,dx],-24),h),V3(...add(c,[-dy,dx],24),h)]);}grp('a-roller').add(cm(ropes(rs,1.1,8),0x8f979c));
+   const hp=[];for(let k=0;k<=10;k++){const a=Math.PI*k/10;hp.push(V3(...add(add(s,[dx,dy],6),[-dy,dx],Math.cos(a)*27),48+22*Math.sin(a)));}grp('a-roller').add(cm(bent(hp,1.4,20),C_GRN));}
+  // log steppers up to the 32" deck, with handrail
+  {const ids=['A2','A3','A4','A5'],hs=[8,16,24,30];ids.forEach((id,i)=>{const [x,y]=HP(id);vlog(x,y,hs[i],7,'a-logstep32');});
+   grp('a-logstep32').add(cm(bent(ids.map((id,i)=>{const [x,y]=HP(id);return V3(x-8,y+6,hs[i]+30);}),.9,20),C_GOLD));}
+  {const [x,y]=AV(['A8','A9']);vlog(x+2,y+8,32,16,'a-stump');}
+  vlog(...HP('A66'),6,4,'a-mushclimb',C_BARK);{const [x,y]=HP('A66');const c=cm(pm(new THREE.SphereGeometry(14/IN,16,8,0,Math.PI*2,0,Math.PI/2)),0xb8563f);c.scale.y=.45;c.position.copy(V3(x,y,6));grp('a-mushclimb').add(c);}
+  vlog(...HP('A67'),8,7,'a-logstep8');
+  // log stack 48" with bear cub
+  {const c=AV(['A13','A19','A20','A60']),[dx,dy]=dir2(HP('A60'),HP('A13')),nx=-dy,ny=dx;
+   [[-13,12],[13,12],[0,34]].forEach(([o2,h])=>{const p=add(c,[nx,ny],o2);grp('a-logstack',C_BARK).add(cm(bar(V3(...add(p,[dx,dy],-28),h),V3(...add(p,[dx,dy],28),h),12),C_BARK));});bear(c[0],c[1],45,.55,Math.atan2(dx,-dy),'a-logstack');}
+  // bear cubs with log tunnel
+  {const a=HP('A61'),b=HP('A65'),c=AV(['A61','A62','A64','A65']),[dx,dy]=dir2(a,b);const t=cm(pm(new THREE.CylinderGeometry(20/IN,20/IN,70/IN,20,1,true)),C_BARK);t.position.copy(V3(c[0],c[1],20));t.quaternion.setFromUnitVectors(_up,V3(dx,dy,0).normalize());grp('a-bearcubs',C_BARK).add(t);
+   bear(...add(c,[-dy,dx],30),0,.55,Math.atan2(-dy,-dx),'a-bearcubs');bear(...add(c,[dx,dy],-48),0,.5,1.2,'a-bearcubs');}
+  // talk tube that looks like a branch
+  {const [x,y]=HP('A22');grp('a-talktube',C_BARK).add(cm(bent([V3(x,y,0),V3(x+3,y+3,22),V3(x-2,y+6,36),V3(x-6,y+4,40)],2.6,20),C_BARK));const m=cm(pm(new THREE.ConeGeometry(4/IN,6/IN,14,1,true)),C_GOLD);m.position.copy(V3(x-7,y+4,41));m.rotation.z=Math.PI/2;grp('a-talktube').add(m);}
+  // acorn seats
+  ['A28','A30','A31'].forEach(id=>{const [x,y]=HP(id);const b=cm(pm(new THREE.SphereGeometry(9/IN,14,10)),C_GOLD);b.scale.y=1.2;b.position.copy(V3(x,y,10));grp('a-acorn',C_GOLD).add(b);const c=cm(pm(new THREE.SphereGeometry(10/IN,14,8,0,Math.PI*2,0,Math.PI/2)),C_BARK);c.position.copy(V3(x,y,15));grp('a-acorn').add(c);});
+  // mushroom table
+  {const [x,y]=HP('A29');grp('a-mushtable',C_ROCK).add(cm(pm(new THREE.CylinderGeometry(6/IN,8/IN,26/IN,14),x/IN,13/IN,-y/IN),0xe8dcc0));const c=cm(pm(new THREE.SphereGeometry(24/IN,20,8,0,Math.PI*2,0,Math.PI/2)),0xb8563f);c.scale.y=.3;c.position.copy(V3(x,y,26));grp('a-mushtable').add(c);}
+  // twig tunnel
+  {const a=AV(['A33','A34']),b=AV(['A75','A35']),[dx,dy,L]=dir2(a,b),nx=-dy,ny=dx,R=23,segs=[];const hoops=[];
+   for(let k=0;k<=5;k++){const c=lerp2(a,b,k/5),pts=[];for(let j=0;j<=10;j++){const t=Math.PI*j/10;pts.push(V3(...add(c,[nx,ny],Math.cos(t)*R),Math.sin(t)*R*1.15));}hoops.push(curveG(pts,1.6,20,6));}
+   for(let j=1;j<10;j+=2){const t=Math.PI*j/10;segs.push([V3(...add(a,[nx,ny],Math.cos(t)*R),Math.sin(t)*R*1.15),V3(...add(b,[nx,ny],Math.cos(t)*R),Math.sin(t)*R*1.15)]);}
+   segs.forEach(([p,q])=>hoops.push(cylG(p,q,1.4,6)));grp('a-twig',C_BARK).add(cm(merged(hoops),C_BARK));}
+  // acorn sit-in spinners
+  ['A38','A72'].forEach(id=>{const [x,y]=HP(id);grp('a-spinner',C_GOLD).add(cm(pm(new THREE.CylinderGeometry(3/IN,3/IN,14/IN,12),x/IN,7/IN,-y/IN),C_POST));const s=cm(pm(new THREE.SphereGeometry(17/IN,18,10,0,Math.PI*2,Math.PI/2,Math.PI/2)),C_GOLD);s.position.copy(V3(x,y,30));grp('a-spinner').add(s);
+   const c=cm(pm(new THREE.TorusGeometry(17/IN,2/IN,8,24)),C_BARK);c.rotation.x=Math.PI/2;c.position.copy(V3(x,y,30));grp('a-spinner').add(c);});
+  sign('A76','a-sign');
+  // two ramp deck extensions at the top of the bank, each with a GFRC log tunnel slide down into the 2–5 area
+  const bk=bank([700,560-1180].map((v,i)=>i?v:v-1100),[930-1100,560-1180],[700-1100,598-1180],[930-1100,598-1180],32,90);
+  [[['A52','A49'],'A43'],[['A45','A48'],'A44']].forEach(([[p1,p2],ex])=>{const a=HP(p1),b=HP(p2);const [x0,y0]=a,[x1]=b;
+   deckP([[x0,y0],[x1,y0],[x1,y0+40],[x0,y0+40]],48,'a-rampext');[p1,p2].forEach(id=>{const [x,y]=HP(id);grp('a-rampext',C_POST).add(cm(post(x,y,48+36),C_POST));});
+   const cx=(x0+x1)/2,e=HP(ex);const t=tube([[cx,y0,48],[cx,(y0+e[1])/2,30],[e[0],e[1],14],[e[0],e[1]-26,12]],19,'a-logtunnel',C_BARK);});
+ }
+ // =============== MIDDLE TERRACE ===============
+ {// Bear Mt snag tower: round trunk with stepped hex decks 16"–96" inside
+  const c=HP('C71'),R=52,K='c-snag',g=grp(K,C_BARK);const tr=cm(pm(new THREE.CylinderGeometry(R/IN,R/IN,150/IN,28,1,true)),C_BARK);tr.position.copy(V3(c[0],c[1],75));g.add(tr);
+  const bs=[];for(let i=0;i<14;i++){const a=i/14*Math.PI*2,hh=150+40*hsh('s'+i);const p0=V3(c[0]+Math.cos(a)*R,c[1]+Math.sin(a)*R,150),p1=V3(c[0]+Math.cos(a)*(R-1),c[1]+Math.sin(a)*(R-1),hh);bs.push(cylG(p0,p1,4,5));}g.add(cm(merged(bs),C_BARK));
+  const hs=[16,24,32,40,48,56,64,72,80,88,96];hs.forEach((h,i)=>{const a0=i/hs.length*Math.PI*2,a1=(i+1)/hs.length*Math.PI*2,pts=[[c[0]+Math.cos(a0)*8,c[1]+Math.sin(a0)*8]];for(let k=0;k<=4;k++){const a=a0+(a1-a0)*k/4;pts.push([c[0]+Math.cos(a)*(R-3),c[1]+Math.sin(a)*(R-3)]);}pts.push([c[0]+Math.cos(a1)*8,c[1]+Math.sin(a1)*8]);deckP(pts,h,K,C_DECK,false);});
+  g.add(cm(post(c[0],c[1],120,4),C_POST));
+  // portholes on the trunk
+  [[.3,60],[2.2,96],[4.1,40],[5.2,120]].forEach(([a,h])=>{const r=cm(pm(new THREE.TorusGeometry(10/IN,2/IN,8,20)),C_GOLD);r.position.copy(V3(c[0]+Math.cos(a)*(R+1),c[1]+Math.sin(a)*(R+1),h));r.lookAt(V3(c[0]+Math.cos(a)*(R+20),c[1]+Math.sin(a)*(R+20),h));g.add(r);});
+  // crooked net climber: leaning poles on the trench footings, nets between neighbours
+  const ids=['C1','C3','C4','C7','C8','C9','C11','C12','C13','C16','C20','C23','C26','C27'],tops={};const segs=[];
+  ids.forEach(id=>{const [x,y]=HP(id),[dx,dy]=dir2([x,y],c),h=78+42*hsh(id),lean=8+10*hsh(id+'x');const t=[x+dx*lean,y+dy*lean,h];tops[id]=t;g.add(cm(bar(V3(x,y,-6),V3(...t),3),C_BARK));});
+  const near=[];ids.forEach((a,i)=>ids.slice(i+1).forEach(b=>{const p=HP(a),q=HP(b),d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d>14&&d<72)near.push([a,b]);}));
+  near.forEach(([a,b])=>{const A=HP(a),B=HP(b),ta=tops[a],tb=tops[b];for(let k=1;k<=3;k++){const f=k/4;segs.push([V3(A[0]+(ta[0]-A[0])*f,A[1]+(ta[1]-A[1])*f,ta[2]*f),V3(B[0]+(tb[0]-B[0])*f,B[1]+(tb[1]-B[1])*f,tb[2]*f)]);}
+   for(let k=1;k<=2;k++){const f=k/3;segs.push([V3(A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f,0),V3(ta[0]+(tb[0]-ta[0])*f,ta[1]+(tb[1]-ta[1])*f,ta[2]+(tb[2]-ta[2])*f)]);}});
+  // ropes from the poles nearest the trunk up to the trunk rim
+  ids.map(id=>[id,Math.hypot(tops[id][0]-c[0],tops[id][1]-c[1])]).sort((a,b)=>a[1]-b[1]).slice(0,4).forEach(([id])=>{const t=tops[id],[dx,dy]=dir2(c,[t[0],t[1]]);for(let k=-2;k<=2;k++){const a=Math.atan2(dy,dx)+k*.12;segs.push([V3(...t),V3(c[0]+Math.cos(a)*R,c[1]+Math.sin(a)*R,100+k*6)]);}});
+  // zenith climber off the east side: two pole pads, web back to the trunk
+  const z1=AV(['C79','C81','C82','C83']),z2=AV(['C86','C88','C89','C90']);[z1,z2].forEach(z=>{g.add(cm(post(z[0],z[1],84,3),C_POST));for(let k=-3;k<=3;k++){const a=k*.13;segs.push([V3(z[0],z[1],84),V3(c[0]+Math.cos(a)*R,c[1]+Math.sin(a)*R,96+Math.abs(k)*4)]);segs.push([V3(z[0],z[1],0),V3(c[0]+Math.cos(a)*R,c[1]+Math.sin(a)*R,40+Math.abs(k)*8)]);}});
+  for(let k=0;k<=6;k++){const f=k/6;segs.push([V3(z1[0],z1[1],84*f),V3(z2[0],z2[1],84*(1-f))]);}
+  g.add(cm(ropes(segs,.6),C_ROPE));
+ }
+ // log steppers 18" / 28"
+ [['C17',18],['C66',18],['C18',28],['C19',28],['C21',28]].forEach(([id,h])=>vlog(...HP(id),h,id==='C17'||id==='C66'||id==='C18'?10:7,'c-logstep'));
+ // log on rock
+ {const a=HP('C32'),b=HP('C25'),c=AV(['C25','C31','C32','C33']),[dx,dy,L]=dir2(a,b);rock(c[0],c[1],L,46,28,'c-logrock',C_ROCK,-Math.atan2(dy,dx));grp('c-logrock').add(cm(bar(V3(...add(c,[dx,dy],-L*.42),34),V3(...add(c,[dx,dy],L*.42),34),9),C_BARK));}
+ // lean-to: log roof from the low side up to the post side
+ {const a=HP('C35'),b=HP('C36'),d=HP('C28'),e=[a[0]+d[0]-b[0],a[1]+d[1]-b[1]];const lg=[];
+  for(let k=0;k<=9;k++){const f=k/9,lo=lerp2(a,b,f),hi=lerp2(e,d,f);lg.push(cylG(V3(...lo,6),V3(...hi,62),3.6,8));}grp('c-leanto',C_BARK).add(cm(merged(lg),C_BARK));
+  const [x,y]=HP('C30');grp('c-leanto').add(cm(post(x,y,62,4),C_BARK));}
+ // post-mount zoetropes
+ [['C63','c-zoe1'],['C46','c-zoe2']].forEach(([id,k])=>{const [x,y]=HP(id);const g=grp(k,C_POST);g.add(cm(post(x,y,58,2.5),C_POST));const d=cm(pm(new THREE.CylinderGeometry(15/IN,15/IN,22/IN,20,1,true)),C_GOLD);d.position.copy(V3(x,y,44));g.add(d);
+  const t=cm(pm(new THREE.CylinderGeometry(15.5/IN,15.5/IN,1/IN,20)),C_GRN);t.position.copy(V3(x,y,55.5));g.add(t);});
+ // embankment slides (middle terrace and upper terrace), hood at the top end
+ [[['C44','C37'],['C41','C40'],'c-embank'],[['E85','E87'],['E82','E72'],'e-embank']].forEach(([[l0,l1],[h0,h1],k])=>{const L0=HP(l0),L1=HP(l1),H0=HP(h0),H1=HP(h1);const bf=bank(L0,L1,H0,H1,40,70);
+  const lo=lerp2(L0,L1,.5),hi=lerp2(H0,H1,.5),[dx,dy,L]=dir2(hi,lo);const pts=[];for(let k2=0;k2<=8;k2++){const f=k2/8,p=add(hi,[dx,dy],L*.08+L*.92*f);pts.push([p[0],p[1],Math.max(6,bf(p[0],p[1])+3)]);}
+  trough(pts,24,10,k,C_ROCK);const hp=[];for(let j=0;j<=10;j++){const a=Math.PI*j/10;hp.push(V3(...add(add(hi,[dx,dy],L*.1),[-dy,dx],Math.cos(a)*25),41+20*Math.sin(a)));}grp(k).add(cm(bent(hp,1.5,20),C_GRN));});
+ // 142" straight scoop slide and the 12' rope pull climber, both on the hill up to the upper terrace
+ {const top=AV(['C59','C62']),bot=AV(['C48','C49','C50','C51']);
+  const hb=bank([200-1100,1070-1180],[450-1100,1150-1180],[150-1100,1365-1180],[340-1100,1425-1180],142,55);
+  const [dx,dy,L]=dir2(top,bot),pts=[];for(let k=0;k<=10;k++){const f=k/10,p=add(top,[dx,dy],L*1.12*f);pts.push([p[0],p[1],Math.max(12,hb(p[0],p[1])+3)]);}trough(pts,12,9,'c-slide142');
+  [['C59',142],['C62',142]].forEach(([id,h])=>{const [x,y]=HP(id);grp('c-slide142',C_POST).add(cm(post(x,y,h+40,2.5,h-34),C_POST));});
+  {const a=HP('C60'),b=HP('C61');deckP([[a[0]+4,a[1]+4],[b[0]-4,b[1]+4],[b[0]-4,b[1]+34],[a[0]+4,a[1]+34]].map(p=>p),142,'c-rampext');}
+  const rp=['C52','C57','C58'].map(id=>{const [x,y]=HP(id);const gh=hb(x,y);grp('c-ropepull',C_POST).add(cm(post(x,y,gh+40,3,gh-30),C_POST));return [x,y,gh+34];});
+  const knots=[];for(let k=0;k<rp.length-1;k++)for(let j=0;j<6;j++){const f=(j+.5)/6;const p=rp[k].map((v,i)=>v+(rp[k+1][i]-v)*f);knots.push(p);}
+  grp('c-ropepull').add(cm(bent(rp.map(p=>V3(...p)),1,30),C_ROPE));const kg=knots.map(p=>{const s=new THREE.SphereGeometry(2.6/IN,8,6);s.translate(...V3(...p).toArray());return s;});grp('c-ropepull').add(cm(merged(kg),C_GOLD));}
+ sign('C65','c-sign');
+ // =============== UPPER TERRACE ===============
+ // Bear Mt 23' RPL tower: board base, tall shaft, hip roof; stepped decks 24"–112" round two sides
+ {const K='e-tower',Q=['E53','E44','E25','E32'].map(HP),cq=AV(['E53','E44','E25','E32']);
+  const sk=Q.map(p=>{const [dx,dy]=dir2(cq,p);return add(p,[dx,dy],8);});
+  {const sh=new THREE.Shape();sk.forEach(([x,y],i)=>i?sh.lineTo(x/IN,-y/IN):sh.moveTo(x/IN,-y/IN));const geo=new THREE.ExtrudeGeometry(sh,{depth:40/IN,bevelEnabled:false});geo.rotateX(Math.PI/2);const m=cm(new THREE.Mesh(geo,PAPER),C_RPL);m.position.y=40/IN;grp(K,C_RPL).add(m);
+   const bl=[];for(let h=8;h<40;h+=8)sk.forEach((a,i)=>{const b=sk[(i+1)%4];bl.push(cylG(V3(...add(a,dir2(cq,a),1),h),V3(...add(b,dir2(cq,b),1),h),.35,4));});grp(K).add(cm(merged(bl),C_POST));}
+  const bat=[];Q.forEach((a,i)=>{const b=Q[(i+1)%4],f=frame(a,b,cq),L=f.L;let hl=[];if(i===0)hl=[{e:[L*.62,120,19,19]}];if(i===1)hl=[[[L*.55,118],[L*.88,118],[L*.88,176],[L*.55,176]]];if(i===2)hl=[{e:[L/2,150,18,18]}];if(i===3)hl=[{e:[L/2,96,16,16]}];
+   cm(plate(f,[[0,40],[L,40],[L,216],[0,216]],hl,.8,0),C_RPL);grp(K).add(f.g);for(let u=10;u<L;u+=14)bat.push(cylG(f.lp(u,1,40),f.lp(u,1,216),.5,4));});
+  grp(K).add(cm(merged(bat),C_POST));Q.forEach(([x,y])=>grp(K).add(cm(post(x,y,224,4,-12),C_POST)));
+  roof(Q,216,276,K,C_ROOF,16);
+  // stepped decks: NW side 24"–88", corner landing 96", NE side 104" and 112"
+  const a=HP('E32'),b=HP('E25'),c2=HP('E44'),[ux,uy,L1]=dir2(a,b),[vx,vy,L2]=dir2(b,c2);const nNW=[-uy,ux],nNE=[-vy,vx];
+  const nw=(()=>{const m=add(a,[ux,uy],L1/2);return ((m[0]-cq[0])*nNW[0]+(m[1]-cq[1])*nNW[1])>0?nNW:[-nNW[0],-nNW[1]];})(),ne=(()=>{const m=add(b,[vx,vy],L2/2);return ((m[0]-cq[0])*nNE[0]+(m[1]-cq[1])*nNE[1])>0?nNE:[-nNE[0],-nNE[1]];})();
+  const W=42,u0=-46,st=(L1-u0)/9,hAt=[];
+  for(let i=0;i<9;i++){const s0=u0+i*st,s1=s0+st,h=24+8*i,p0=add(a,[ux,uy],s0),p1=add(a,[ux,uy],s1);const pts=[add(p0,nw,6),add(p1,nw,6),add(p1,nw,W),add(p0,nw,W)];deckP(pts,h,K);barrier(add(p0,nw,W),add(p1,nw,W),h,K,C_GRN,36);hAt.push([p0,p1,h]);}
+  deckP([add(b,nw,6),add(add(b,nw,W),ne,0),add(add(b,nw,W),ne,W),add(b,ne,W)],96,K);
+  [[0,.5,104],[.5,1,112]].forEach(([f0,f1,h])=>{const p0=add(b,[vx,vy],L2*f0+(f0?0:4)),p1=add(b,[vx,vy],L2*f1);deckP([add(p0,ne,6),add(p1,ne,6),add(p1,ne,W),add(p0,ne,W)],h,K);barrier(add(p0,ne,W),add(p1,ne,W),h,K,C_GRN,36);});
+  [['E30',56],['E28',72],['E27',88],['E24',96],['E47',104],['E42',112],['E43',112],['E33',24],['E29',64]].forEach(([id,h])=>{const [x,y]=HP(id);grp(K,C_POST).add(cm(post(x,y,h+40),C_POST));});
+  // 96" stainless spiral slide off the landing at E20–E23
+  {const pl=AV(['E20','E21','E22','E23']),c=AV(['E16','E17','E18','E19']),R=34;deckP([[pl[0]-20,pl[1]-20],[pl[0]+20,pl[1]-20],[pl[0]+20,pl[1]+20],[pl[0]-20,pl[1]+20]],96,'e-spiral96');
+   ['E20','E21','E22','E23'].forEach(id=>{const [x,y]=HP(id);grp('e-spiral96',C_POST).add(cm(post(x,y,96,2),C_POST));});
+   const a0=Math.atan2(pl[1]-c[1],pl[0]-c[0]),pts=[];for(let k=0;k<=36;k++){const f=k/36,an=a0-f*Math.PI*2.25;pts.push(V3(c[0]+Math.cos(an)*R,c[1]+Math.sin(an)*R,94-80*f));}
+   const ae=a0-Math.PI*2.25,ex=[c[0]+Math.cos(ae)*R,c[1]+Math.sin(ae)*R],tg=[Math.sin(ae),-Math.cos(ae)];for(let k=1;k<=3;k++)pts.push(V3(...add(ex,tg,k*12),13));
+   const m=cm(sweep(pts,uProf(12,9,1.2)),C_SST);grp('e-spiral96',C_SST).add(m);grp('e-spiral96').add(cm(post(c[0],c[1],104,4),C_POST));}
+  // vertical ladder + arcade climber at E48/E49
+  {const a2=HP('E48'),b2=HP('E49'),rg=[cylG(V3(...a2,0),V3(...a2,84),1,8),cylG(V3(...b2,0),V3(...b2,84),1,8)];for(let h=10;h<84;h+=11)rg.push(cylG(V3(...a2,h),V3(...b2,h),.7,6));grp('e-ladder',C_GRN).add(cm(merged(rg),C_GRN));}
+  // 26.6' SST tunnel–scoop slide out of the tower's south face, down to the scoop at E64–E67
+  {const p=[[1715-1100,1478-1180,120],[1760-1100,1390-1180,102],[1783-1100,1286-1180,84],[1820-1100,1160-1180,62],[1843-1100,1049-1180,44],[1852-1100,930-1180,26]];tube(p,15,'e-slide266');
+   trough([[1852-1100,930-1180,26],[1854-1100,880-1180,18],[1856-1100,800-1180,12],[1858-1100,710-1180,11]],15,9,'e-slide266');
+   [['E54',84],['E57',44]].forEach(([id,h])=>{const [x,y]=HP(id);grp('e-slide266',C_POST).add(cm(post(x,y,h-14,2.5),C_POST));});
+   [['E60','E63',20],['E61','E62',17],['E64','E65',12],['E67','E66',12]].forEach(([a3,b3,h])=>{const A=HP(a3),B=HP(b3);grp('e-slide266').add(cm(merged([cylG(V3(...A,-6),V3(...A,h-2),1.5,8),cylG(V3(...B,-6),V3(...B,h-2),1.5,8),cylG(V3(...A,h-2),V3(...B,h-2),1.5,8)]),C_POST));});}
+ }
+ // Adventurescapes #5: Pinnacle and Pointe rock towers, corkscrew net, high wire
+ {const K='e-adv',pn=AV(['E2','E3','E50','E51']),po=AV(['E7','E8','E9','E10']);rock(pn[0],pn[1],86,80,136,K,C_ROCK,.4);rock(po[0],po[1],72,80,118,K,C_ROCK,1.1);
+  const e6=HP('E6');grp(K,C_POST).add(cm(post(e6[0],e6[1],74,3),C_POST));
+  const A=new THREE.Vector3(...V3(pn[0]+34,pn[1]+22,92).toArray()),B=V3(po[0]-28,po[1]-24,86),M=V3(e6[0],e6[1],74);
+  const dd=new THREE.Vector3().subVectors(B,A).normalize(),n1=new THREE.Vector3().crossVectors(dd,_up).normalize(),n2=new THREE.Vector3().crossVectors(n1,dd);const cs=[];for(let r=0;r<6;r++){const pts=[];for(let k=0;k<=30;k++){const f=k/30,ce=f<.5?A.clone().lerp(M,f*2):M.clone().lerp(B,(f-.5)*2),rad=(18*Math.sin(Math.PI*((f*2)%1||(f>0?1:0)))+3)/IN,an=f*Math.PI*6+r*Math.PI/3;pts.push(ce.clone().addScaledVector(n1,Math.cos(an)*rad).addScaledVector(n2,Math.sin(an)*rad));}cs.push(curveG(pts,.7,60,5));}
+  grp(K).add(cm(merged(cs),C_ROPE));
+  const e30=HP('E30');grp(K).add(cm(ropes([[V3(pn[0]+30,pn[1]-30,40),V3(e30[0]-8,e30[1]-6,58)],[V3(pn[0]+30,pn[1]-30,100),V3(e30[0]-8,e30[1]-6,104)]],.8),C_ROPE));}
+ // telescopes on themed posts, eagle sculpture on a post
+ ['E12','E13','E14'].forEach(id=>{const [x,y]=HP(id);const g=grp('e-telescope',C_BARK);g.add(cm(pm(new THREE.CylinderGeometry(5/IN,6/IN,44/IN,12),x/IN,22/IN,-y/IN),C_BARK));const t=cm(pm(new THREE.CylinderGeometry(3/IN,4.2/IN,20/IN,14)),C_GOLD);t.position.copy(V3(x,y,50));t.rotation.z=1.1;g.add(t);});
+ {const c=lerp2(HP('E13'),HP('E14'),.5),g=grp('e-eagle',C_BARK);g.add(cm(pm(new THREE.CylinderGeometry(5/IN,6/IN,84/IN,12),c[0]/IN,42/IN,-c[1]/IN),C_BARK));
+  const b=cm(pm(new THREE.SphereGeometry(1/IN,14,10)),C_BEAR);b.scale.set(6,7,12);b.position.copy(V3(c[0],c[1],92));g.add(b);const hd=cm(pm(new THREE.SphereGeometry(4.5/IN,12,10)),0xf2efe6);hd.position.copy(V3(c[0],c[1]+10,100));g.add(hd);
+  [-1,1].forEach(s=>{const sh=new THREE.Shape([[0,0],[s*30,10],[s*34,2],[s*22,-6],[0,-4]].map(([u,v])=>new THREE.Vector2(u/IN,v/IN)));const w=cm(new THREE.Mesh(new THREE.ShapeGeometry(sh),PAPER),C_BEAR);w.position.copy(V3(c[0],c[1],96));w.rotation.x=-1.25;g.add(w);});}
+ // Skyways joined triangle sails on four masts (engineered piers)
+ {const K='e-sails',mh={E55:204,E59:180,E68:204,E70:168},top=id=>{const [x,y]=HP(id);return [x,y,mh[id]-8];};
+  Object.keys(mh).forEach(id=>{const [x,y]=HP(id);const g=grp(K,C_POST);g.add(cm(post(x,y,mh[id],5,-24),C_POST));});
+  [['E55','E59','E70'],['E70','E59','E68']].forEach(tri=>{const P_=tri.map(top),cx=P_.reduce((s,p)=>s+p[0],0)/3,cy=P_.reduce((s,p)=>s+p[1],0)/3,ch=P_.reduce((s,p)=>s+p[2],0)/3;const C3=P_.map(p=>[p[0]+(cx-p[0])*.06,p[1]+(cy-p[1])*.06,p[2]]);
+   const pos=[],N=8;for(let i=0;i<3;i++){const a=C3[i],b=C3[(i+1)%3];for(let k=0;k<N;k++){const e=t=>{const s=.1*Math.sin(Math.PI*t);return [a[0]+(b[0]-a[0])*t+(cx-(a[0]+(b[0]-a[0])*t))*s,a[1]+(b[1]-a[1])*t+(cy-(a[1]+(b[1]-a[1])*t))*s,a[2]+(b[2]-a[2])*t];};
+     [e(k/N),e((k+1)/N),[cx,cy,ch-10]].forEach(p=>{const v=V3(...p);pos.push(v.x,v.y,v.z);});}}
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.computeVertexNormals();const f=cm(new THREE.Mesh(geo,PAPER),C_SAIL);f.userData.shade=true;grp(K).add(f);
+   tri.forEach(id=>{const [x,y]=HP(id),c=C3[tri.indexOf(id)];const r=cm(bar(V3(x,y,mh[id]-6),V3(...c),.6),C_ROPE);r.userData.shade=true;grp(K).add(r);});});}
+ // bear on rock, rock, rock seat
+ {const c=AV(['E73','E74','E75','E81']);rock(c[0],c[1],106,64,40,'e-bearrock',C_ROCK,0);bear(c[0]+8,c[1],38,1.25,Math.PI*.15,'e-bearrock');
+  const r=AV(['E76','E78','E79','E80']);rock(r[0],r[1],40,54,40,'e-rock',C_ROCK,.3);const s=HP('E77');rock(s[0],s[1],22,22,16,'e-rockseat',C_ROCK,.8);}
+ sign('E113','e-sign');
+ // Bear Mt elevated walkway (non-play): boardwalk on 18" piers, barriers both sides
+ {const K='e-walkway',A_=AV(['E114','E115','E116','E117','E118','E119']),B_=AV(['E89','E90','E91','E92','E93','E94','E95']),C_=AV(['E98','E99','E100','E101','E102','E103','E104']),D_=AV(['E107','E108','E109','E110','E111','E112']);
+  const line=[A_,B_,C_,D_],hh=[8,30,30,8],W=30,boards=[],rails=[];
+  const segH=(i,t)=>hh[i]+(hh[i+1]-hh[i])*t;
+  for(let i=0;i<3;i++){const a=line[i],b=line[i+1],[dx,dy,L]=dir2(a,b),nx=-dy,ny=dx;
+   for(let s=0;s<L;s+=7){const t0=s/L,t1=Math.min(L,s+6)/L,p0=lerp2(a,b,t0),p1=lerp2(a,b,t1),h0=segH(i,t0),h1=segH(i,t1);const q=[V3(...add(p0,[nx,ny],-W),h0),V3(...add(p0,[nx,ny],W),h0),V3(...add(p1,[nx,ny],W),h1),V3(...add(p1,[nx,ny],-W),h1)];
+    const geo=new THREE.BufferGeometry(),pos=[];[0,1,2,0,2,3].forEach(j=>pos.push(q[j].x,q[j].y,q[j].z));geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.computeVertexNormals();boards.push(geo);}
+   [-1,1].forEach(sd=>{const pa=add(a,[nx,ny],sd*W),pb=add(b,[nx,ny],sd*W);const f=frame(pa,pb);const L2=f.L;const p=plate(f,[[0,hh[i]+4],[L2,hh[i+1]+4],[L2,hh[i+1]+42],[0,hh[i]+42]],[],.4);p.userData.perf=true;cm(p,C_GRN);grp(K).add(f.g);
+    rails.push(cylG(V3(...pa,hh[i]+43),V3(...pb,hh[i+1]+43),1.4,8));for(let s=0;s<=L;s+=60){const t=s/L,pp=lerp2(pa,pb,t);rails.push(cylG(V3(...pp,segH(i,t)),V3(...pp,segH(i,t)+43),1.8,8));}});}
+  grp(K,C_DECK).add(cm(merged(boards),C_DECK));grp(K).add(cm(merged(rails),C_POST));
+  const piers=[];for(let n=89;n<=106;n++){const id='E'+n,p=HP(id);let best=1e9,bh=20;for(let i=0;i<3;i++){const a=line[i],b=line[i+1],[dx,dy,L]=dir2(a,b);const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L/L*L/L));const q=lerp2(a,b,t),d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<best){best=d;bh=segH(i,t);}}
+   const g2=new THREE.CylinderGeometry(9/IN,9/IN,(bh-1+6)/IN,14);g2.translate(p[0]/IN,(bh-1-6)/2/IN,-p[1]/IN);piers.push(g2);}
+  grp(K).add(cm(merged(piers),0x9a9890));}
+ // ---------- colour every piece, then ink outlines ----------
+ structG.traverse(o=>{if(!o.isMesh||o.userData.keep)return;let c=o.userData.col,p=o.parent;while(c===undefined&&p){c=p.userData.col;p=p.parent;}if(c!==undefined){o.material=(o.userData.perf||o.material===PERF?PCOL(c):COL(c));o.userData.keep=true;}});
+ ink(structG);
+}
+
+// ---------- pieces + install sheets ----------
+const SH={"plan-site": ["Whole site \u2013 all plan sheets stitched together", 738, 738], "plan-A": ["Plan P&M A \u2013 2\u20135 PlayBooster (A holes, A/B stakes)", 1, 1], "plan-B": ["Plan P&M B \u2013 middle terrace + 142\" slide, rope pull, skyways (C holes)", 2, 2], "plan-BC": ["Plan P&M BC \u2013 middle terrace structure + upper slide", 3, 3], "plan-CD": ["Plan P&M CD \u2013 upper terrace (E holes, E/F stakes)", 4, 4], "plan-D": ["Plan P&M D \u2013 elevated walkway (E89\u2013E119)", 5, 5], "plan-tab": ["Hole tables \u2013 C and E areas (BCD footings)", 6, 6], "sails": ["Skyways joined triangle sails \u2013 engineer report: piers & anchors", 707, 737], "A-cover": ["A: Book A \u2013 cover & contents", 7, 10], "A-38213800": ["A: Match 3 Reach Pnl (345301)", 11, 14], "A-37363900": ["A: General Concrete Spec (111685)", 15, 16], "A-34202800": ["A: Ab General (111685)", 17, 18], "A-grp34232300": ["A: Troubleshooting Tips (111685) / Recv/Insp Tips (111685)", 19, 24], "A-13701800": ["A: Hardware Pkgs (111685)", 25, 25], "A-15745100": ["A: Safety Notes Document (111685)", 26, 26], "A-16604400": ["A: Recycling Pkg Matl (111685)", 27, 27], "A-25780600": ["A: Warning Labels/Plates (111685)", 28, 35], "A-30482500": ["A: Verification Ofallation Forms (111685)", 36, 41], "A-31068600": ["A: PB Genl Post/Deck (111685)", 42, 43], "A-31426700": ["A: Rail Hgr Clmp Offset (111685)", 44, 45], "A-31068900": ["A: Genl Guidelines (111685)", 46, 49], "A-31069100": ["A: Guidelines And Stds (111685)", 50, 50], "A-grp21785000": ["A: Msds Sheet T/U Paint Primer (111685)", 51, 62], "A-14475900": ["A: Help Line Assistance (111685)", 63, 63], "A-32514000": ["A: Torque Chart (111685)", 64, 72], "A-24598500": ["A: Deck Ramp Ext (171539)", 73, 75], "A-29979300": ["A: PB Log Stepper 32Idk (175574)", 76, 78], "A-11002600": ["A: Clamp Lowering Kit (111607)", 79, 79], "A-18161000": ["A: Kick Plate Sq Deck Pb (121948)", 80, 81], "A-14582200": ["A: PB Sq T-Deck Ext (111229)", 82, 83], "A-14582100": ["A: Square Deck Pb (111228)", 84, 85], "A-13939000": ["A: Steelx Hole Panel (139381)", 86, 87], "A-21516500": ["A: Recy Lumber Panel Pb (169319)", 88, 89], "A-13938700": ["A: Stl Storefront Pnl (139378)", 90, 91], "A-17398100": ["A: Playstruct Seat Pb (120818)", 92, 93], "A-17699200": ["A: Talk Tube Tubing (111362)", 94, 95], "A-26966600": ["A: Talk Tubes Pb (111363)", 96, 105], "A-31069000": ["A: Help Line Assistance (111783)", 106, 106], "A-23921500": ["A: Indep Log Steppers (173907)", 107, 108], "A-35710800": ["A: Ip Mushroom Climbers (171568)", 109, 110], "A-37111400": ["A: Age App/Warning Sign (182503)", 111, 112], "A-36022500": ["A: Acorn Seat (186579)", 113, 114], "A-grp34106500": ["A: 36\" OC Rope Guard Rail (CP034313) / 42\" OC Pipe RPL Ring-A-Bell Barr Abov (CP017146) / 42\" OC Pipe RPL Telescope Barr Above (CP034199) / 42\" OC Pipe RPL Wheel Barr Above Deck I (CP017024) / 42\"\u00d742\" Corr Rf (CP001691) / 42\" OC Pipe RPL Bongo Barr Pnt (CP035984)", 115, 127], "A-25503900": ["A: PB 48\" Rollerslide W/Hood (CP001258)", 128, 130], "A-grp38559400": ["A: 72\" OC 8\" Rise Grid Walk (CP038219) / 84\" X 84\" Corrugated Rf (CP005696)", 131, 135], "A-22473400": ["A: 30\" SST Slide 32/40\" Deck (CP000380)", 136, 138], "A-27528900": ["A: GFRC 48\" Log Tunl Sld (CP000112)", 139, 142], "A-grp16018600": ["A: Steel Table Pnl (CP000373) / 48\" Log Stack With Bear (CP034968)", 143, 150], "A-26168300": ["A: GFRC Stump Trans PB 32\" Deck Db (CP001687)", 151, 152], "A-grp38580800": ["A: PB SteelX Tic-Tac-Toe (CP047301)", 153, 156], "A-25886000": ["A: Acorn Seat Spinner (CP008999)", 157, 158], "A-21012601": ["A: Custom GFRCallation (CP030590)", 159, 164], "A-27500100": ["A: Mushroom Table 48I (CP002028)", 165, 167], "A-maint": ["A: Book A \u2013 maintenance & inspection", 168, 200], "B-cover": ["B: Book B \u2013 cover & contents", 201, 203], "B-37363900": ["B: General Concrete Spec (111685)", 204, 205], "B-34202800": ["B: Ab General (111685)", 206, 207], "B-grp34232300": ["B: Troubleshooting Tips (111685) / Recv/Insp Tips (111685)", 208, 213], "B-13701800": ["B: Hardware Pkgs (111685)", 214, 214], "B-15745100": ["B: Safety Notes Document (111685)", 215, 215], "B-16604400": ["B: Recycling Pkg Matl (111685)", 216, 216], "B-25780600": ["B: Warning Labels/Plates (111685)", 217, 224], "B-30482500": ["B: Verification Ofallation Forms (111685)", 225, 230], "B-31068600": ["B: PB Genl Post/Deck (111685)", 231, 232], "B-31426700": ["B: Rail Hgr Clmp Offset (111685)", 233, 234], "B-31068900": ["B: Genl Guidelines (111685)", 235, 238], "B-31069100": ["B: Guidelines And Stds (111685)", 239, 239], "B-grp21785000": ["B: Msds Sheet T/U Paint Primer (111685)", 240, 251], "B-14475900": ["B: Help Line Assistance (111685)", 252, 252], "B-32514000": ["B: Torque Chart (111685)", 253, 261], "B-24598500": ["B: Deck Ramp Ext (171539)", 262, 288], "B-31069000": ["B: Help Line Assistance (111783)", 289, 289], "B-35541500": ["B: Indep Log Steppers (173908)", 290, 291], "B-37111400": ["B: Age App/Warning Sign (182503)", 292, 293], "B-grp33152300": ["B: 142\" Str Scoop Sld (CP034962) / PB Post Mount Zoetrope #1 (CP034960) / PB Post Mount Zoetrope #2 (CP034961) / 22.5Ft OC 12Ft Elev 2 Sect Rope Pull (CP034963) / Embankment Slide (CP018181) / GFRC Lean-To (CP032716)", 294, 368], "B-21012601": ["B: Custom GFRCallation (CP006809)", 369, 374], "B-grp35515300": ["B: GFRC Log On Rock (CP006809)", 375, 377], "B-maint": ["B: Book B \u2013 maintenance & inspection", 378, 402], "C-cover": ["C: Book C \u2013 cover & contents", 403, 405], "C-37363900": ["C: General Concrete Spec (111685)", 406, 407], "C-34202800": ["C: Ab General (111685)", 408, 409], "C-grp34232300": ["C: Troubleshooting Tips (111685) / Recv/Insp Tips (111685)", 410, 415], "C-13701800": ["C: Hardware Pkgs (111685)", 416, 416], "C-15745100": ["C: Safety Notes Document (111685)", 417, 417], "C-16604400": ["C: Recycling Pkg Matl (111685)", 418, 418], "C-25780600": ["C: Warning Labels/Plates (111685)", 419, 426], "C-30482500": ["C: Verification Ofallation Forms (111685)", 427, 432], "C-31068600": ["C: PB Genl Post/Deck (111685)", 433, 434], "C-31426700": ["C: Rail Hgr Clmp Offset (111685)", 435, 436], "C-31068900": ["C: Genl Guidelines (111685)", 437, 440], "C-31069100": ["C: Guidelines And Stds (111685)", 441, 441], "C-grp21785000": ["C: Msds Sheet T/U Paint Primer (111685)", 442, 453], "C-14475900": ["C: Help Line Assistance (111685)", 454, 454], "C-32514000": ["C: Torque Chart (111685)", 455, 463], "C-18892200": ["C: Vert Ladr 64/72 SteelX (139494)", 464, 465], "C-12781603": ["C: Pipe Barrier (140244)", 466, 475], "C-31069000": ["C: Help Line Assistance (111783)", 476, 476], "C-37111400": ["C: Age App/Warning Sign (182503)", 477, 478], "C-grp33151400": ["C: Bear Mtn Tnl-Scoop Sld (CP034989)", 479, 484], "C-27118900": ["C: 72\" Deck Archade Clmbr W SteelX Hholds In (CP002584)", 485, 488], "C-26990200": ["C: 96\" SST Scoop Slide (CP005245)", 489, 490], "C-grp35242500": ["C: 23Ft RPL Tower (CP033606) / Adventurescapes #5 W/High Wire (CP034958)", 491, 544], "C-22837300": ["C: SteelX Pipe Barr W/Telescope (CP001512)", 545, 546], "C-grp38608000": ["C: GFRC Telescope Post (CP002045)", 547, 547], "C-21012601": ["C: Custom GFRCallation (CP033613)", 548, 553], "C-grp33518900": ["C: Eagle On Post (CP030987) / Embankment Slide (CP018181)", 554, 557], "C-maint": ["C: Book C \u2013 maintenance & inspection", 558, 584], "D-cover": ["D: Book D \u2013 cover & contents", 585, 587], "D-37363900": ["D: General Concrete Spec (111783)", 588, 589], "D-34202800": ["D: Ab General (111783)", 590, 591], "D-grp34232300": ["D: Troubleshooting Tips (111783) / Recv/Insp Tips (111783)", 592, 595], "D-13701800": ["D: Hardware Pkgs (111783)", 596, 596], "D-15745100": ["D: Safety Notes Document (111783)", 597, 599], "D-25780600": ["D: Warning Labels/Plates (111783)", 600, 607], "D-30482500": ["D: Verification Ofallation Forms (111783)", 608, 613], "D-31069100": ["D: Guidelines And Stds (111783)", 614, 614], "D-grp21785000": ["D: Msds Sheet T/U Paint Primer (111783)", 615, 638], "D-31069000": ["D: Help Line Assistance (111783)", 639, 639], "D-16604400": ["D: Recycling Pkg Matl (111783)", 640, 640], "D-32514000": ["D: Torque Chart (111783)", 641, 649], "D-22350000": ["D: Chemical Anchor (CP034965)", 650, 650], "D-grp34515200": ["D: Bear Mt Elevated Walkway (CP034965)", 651, 683], "D-maint": ["D: Book D \u2013 maintenance & inspection", 684, 706], "cmp-a-struct": ["2\u20135 PlayBooster structure (posts, decks, roofs) (111228 / 111229 / CP005696 / CP001691) \u2014 posts & tenderdeck info", 42, 43], "cmp-a-struct-2": ["2\u20135 PlayBooster structure (posts, decks, roofs) (111228 / 111229 / CP005696 / CP001691) \u2014 square decks (111228)", 84, 85], "cmp-a-struct-3": ["2\u20135 PlayBooster structure (posts, decks, roofs) (111228 / 111229 / CP005696 / CP001691) \u2014 square extensions (111229)", 82, 83], "cmp-a-struct-4": ["2\u20135 PlayBooster structure (posts, decks, roofs) (111228 / 111229 / CP005696 / CP001691) \u2014 84\u00d784 corrugated roof", 133, 135], "cmp-a-struct-5": ["2\u20135 PlayBooster structure (posts, decks, roofs) (111228 / 111229 / CP005696 / CP001691) \u2014 42\u00d742 corrugated roof", 123, 125], "cmp-a-logstep32": ["Log stepper to 32\" deck w/ handloop & handrail (175574)", 76, 78], "cmp-a-stump": ["GFRC tree stump transfer module, 32\" deck (CP001687)", 151, 152], "cmp-a-logstack": ["GFRC log stack 48\" w/ bear cub (on aggregate base) (CP034968) \u2014 assembly sheets", 146, 150], "cmp-a-logstack-2": ["GFRC log stack 48\" w/ bear cub (on aggregate base) (CP034968) \u2014 GFRC aggregate-base install", 159, 164], "cmp-a-talktube": ["GFRC talk tube (looks like branch) + 40' tubing (CP007197 / 111363 / 111362) \u2014 deck-mount talk tubes (111363)", 96, 105], "cmp-a-talktube-2": ["GFRC talk tube (looks like branch) + 40' tubing (CP007197 / 111363 / 111362) \u2014 talk tube support post & footing", 94, 95], "cmp-a-roller": ["48\" Rollerslide w/ hood (CP001258)", 128, 130], "cmp-a-acorn": ["Acorn seat (186579)", 113, 114], "cmp-a-mushtable": ["GFRC mushroom table 4' (CP002028)", 165, 167], "cmp-a-twig": ["GFRC twig tunnel (epoxy, DB) \u2013 corner points (CP034967)", 159, 164], "cmp-a-spinner": ["GFRC acorn seat sit-in spinner (CP008999)", 157, 158], "cmp-a-logtunnel": ["GFRC log tunnel slide for 48\" deck (CP000112)", 139, 142], "cmp-a-rampext": ["Ramp deck extension (with log tunnel slide) (171539)", 73, 75], "cmp-a-ss30": ["30\" wide S/S slide w/ SteelX hood, 32\"\u201340\" deck (CP000380)", 136, 138], "cmp-a-bearcubs": ["GFRC bear cubs with log tunnel (on aggregate base) (CP030590)", 159, 164], "cmp-a-mushclimb": ["Mushroom climber 8\" (171568)", 109, 110], "cmp-a-logstep8": ["Independent log stepper 8\" (173907)", 107, 108], "cmp-a-sign": ["Welcome / age sign 2\u20135 (LSI provided) (182503)", 111, 112], "cmp-a-barriers": ["42\" OC pipe & RPL barriers (bells, telescope, wheel, bongos) + rope guardrail (CP017146 / CP034199 / CP017024 / CP035984 / CP034313) \u2014 rope guardrail, ring-a-bell, telescope & wheel barriers", 115, 122], "cmp-a-barriers-2": ["42\" OC pipe & RPL barriers (bells, telescope, wheel, bongos) + rope guardrail (CP017146 / CP034199 / CP017024 / CP035984 / CP034313) \u2014 bongo barrier", 126, 127], "cmp-a-panels": ["Panels: Match 3, SteelX hole, recycled lumber, storefront, tic-tac-toe, table (345301 / 139381 / 169319 / 139378 / CP047301 / CP000373) \u2014 Match 3 panel (345301)", 11, 14], "cmp-a-panels-2": ["Panels: Match 3, SteelX hole, recycled lumber, storefront, tic-tac-toe, table (345301 / 139381 / 169319 / 139378 / CP047301 / CP000373) \u2014 SteelX hole, lumber & storefront panels", 86, 91], "cmp-a-panels-3": ["Panels: Match 3, SteelX hole, recycled lumber, storefront, tic-tac-toe, table (345301 / 139381 / 169319 / 139378 / CP047301 / CP000373) \u2014 SteelX tic-tac-toe", 153, 156], "cmp-a-panels-4": ["Panels: Match 3, SteelX hole, recycled lumber, storefront, tic-tac-toe, table (345301 / 139381 / 169319 / 139378 / CP047301 / CP000373) \u2014 steel table panel", 143, 145], "cmp-a-gridwalk": ["72\" OC 8\" rise grid walk w/ barriers (CP038219)", 131, 132], "cmp-a-seats": ["Playstructure seats, kick plates, clamp lowering kit (120818 / 121948 / 111607) \u2014 playstructure seat (120818)", 92, 93], "cmp-a-seats-2": ["Playstructure seats, kick plates, clamp lowering kit (120818 / 121948 / 111607) \u2014 kick plates (121948)", 80, 81], "cmp-a-seats-3": ["Playstructure seats, kick plates, clamp lowering kit (120818 / 121948 / 111607) \u2014 clamp lowering kit (111607)", 79, 79], "cmp-c-snag": ["Bear Mt snag tower \u2013 zenith climber \u2013 crooked net climber (CP034964)", 302, 360], "cmp-c-logstep": ["Independent log steppers 18\" / 28\" (173908 / 173909)", 290, 291], "cmp-c-logrock": ["GFRC log on rock (corner points) (CP006809) \u2014 log on rock sheet", 375, 377], "cmp-c-logrock-2": ["GFRC log on rock (corner points) (CP006809) \u2014 GFRC aggregate-base install", 369, 374], "cmp-c-leanto": ["GFRC lean-to (CP032716)", 366, 368], "cmp-c-embank": ["GFRC embankment slides (2) \u2013 corner points (CP018181) \u2014 middle terrace", 364, 365], "cmp-c-zoe2": ["Bear Mt post-mount zoetrope #2 (CP034961)", 299, 301], "cmp-c-zoe1": ["Bear Mt post-mount zoetrope #1 (CP034960)", 296, 298], "cmp-c-slide142": ["Bear Mt 142\" SST straight scoop slide (CP034962)", 294, 295], "cmp-c-ropepull": ["Rope pull climber, 13' elevation change hill (CP034963)", 361, 363], "cmp-c-rampext": ["Ramp deck extension, flush w/ grade (slide top) (171539)", 262, 267], "cmp-c-sign": ["Welcome / age sign 5\u201312 (LSI provided) (182503) \u2014 middle terrace", 292, 293], "cmp-e-adv": ["GFRC Adventurescapes #5: Pinnacle + Pointe rock towers, corkscrew net, high wire (CP034958 (166348 / 166354))", 536, 544], "cmp-e-telescope": ["GFRC telescope on epoxy themed post (CP002045)", 547, 547], "cmp-e-spiral96": ["96\" stainless spiral scoop slide (CP005245)", 489, 490], "cmp-e-tower": ["Bear Mt 23' RPL tower (posts, decks, stairs) w/ GFRC (CP033606)", 491, 535], "cmp-e-ladder": ["Vertical ladder w/ SteelX handholds / 72\" arcade climber (139494 / CP002584) \u2014 vertical ladder (139494)", 464, 465], "cmp-e-ladder-2": ["Vertical ladder w/ SteelX handholds / 72\" arcade climber (139494 / CP002584) \u2014 72\" arcade climber", 485, 488], "cmp-e-slide266": ["Bear Mt 26.6' SST tunnel\u2013scoop slide (from tower) (CP034989)", 479, 484], "cmp-e-sails": ["Skyways joined triangle sails (engineered piers) (CP036761 / CP001822)", 707, 737], "cmp-e-embank": ["GFRC embankment slides (2) \u2013 corner points (CP018181) \u2014 upper terrace", 555, 557], "cmp-e-bearrock": ["GFRC bear on rock formation (aggregate base corners) (CP033613)", 548, 553], "cmp-e-rock": ["GFRC rock (aggregate base corners) (CP034969)", 548, 553], "cmp-e-rockseat": ["GFRC rock seat (CP015651)", 548, 553], "cmp-e-walkway": ["Bear Mt elevated walkway (non-play) (CP034965) \u2014 walkway sheets", 651, 683], "cmp-e-walkway-2": ["Bear Mt elevated walkway (non-play) (CP034965) \u2014 epoxy anchor instructions", 650, 650], "cmp-e-sign": ["Welcome / age sign 5\u201312 (LSI provided) (182503) \u2014 upper terrace", 477, 478], "cmp-e-barriers": ["Pipe barriers + SteelX pipe barrier w/ telescope (140244 / CP001512) \u2014 pipe barrier (140244)", 466, 475], "cmp-e-barriers-2": ["Pipe barriers + SteelX pipe barrier w/ telescope (140244 / CP001512) \u2014 SteelX pipe barrier w/ telescope", 545, 546], "cmp-e-eagle": ["GFRC eagle sculpture on post (no hole number on plan) (CP030987)", 554, 554]};
+const ITEMS={
+ 'a-struct':{n:"2\u20135 PlayBooster structure",s:"14 posts, decks 32\"\u201348\", 42\u00d742 and 84\u00d784 corrugated roofs",sh:["cmp-a-struct", "cmp-a-struct-2", "cmp-a-struct-3", "cmp-a-struct-4", "cmp-a-struct-5", "cmp-a-seats", "cmp-a-seats-2", "cmp-a-seats-3", "A-37363900"],f:/^(A6|A7|A10|A11|A12|A14|A15|A16|A17|A18|A56|A57|A58|A59) /},
+ 'a-gridwalk':{n:"72\" OC 8\" rise grid walk",s:"32\" deck up to the 40\" deck, with barriers",sh:["cmp-a-gridwalk"],f:null},
+ 'a-barriers':{n:"42\" OC pipe & RPL barriers",s:"Bells, telescope, wheel, bongos + rope guardrail",sh:["cmp-a-barriers", "cmp-a-barriers-2"],f:null},
+ 'a-panels':{n:"Panels",s:"Match 3, SteelX hole, lumber, storefront, tic-tac-toe, table",sh:["cmp-a-panels", "cmp-a-panels-2", "cmp-a-panels-3", "cmp-a-panels-4"],f:null},
+ 'a-ss30':{n:"30\" S/S slide w/ SteelX hood",s:"Off the 40\" deck, holes A54 and A55",sh:["cmp-a-ss30"],f:/^(A54|A55) /},
+ 'a-roller':{n:"48\" Rollerslide w/ hood",s:"Off the 48\" deck, holes A23 and A24",sh:["cmp-a-roller"],f:/^(A23|A24) /},
+ 'a-logstep32':{n:"Log steppers to 32\" deck",s:"Handloop & handrail, holes A2\u2013A5",sh:["cmp-a-logstep32"],f:/^(A2|A3|A4|A5) /},
+ 'a-stump':{n:"GFRC tree stump transfer module",s:"32\" deck, holes A8 and A9",sh:["cmp-a-stump"],f:/^(A8|A9) /},
+ 'a-logstack':{n:"GFRC log stack 48\" w/ bear cub",s:"On aggregate base",sh:["cmp-a-logstack", "cmp-a-logstack-2"],f:/^(A13|A19|A20|A60) /},
+ 'a-bearcubs':{n:"GFRC bear cubs with log tunnel",s:"On aggregate base",sh:["cmp-a-bearcubs", "cmp-a-logstack-2"],f:/^(A61|A62|A64|A65) /},
+ 'a-talktube':{n:"GFRC talk tube (branch)",s:"With 40' tubing kit",sh:["cmp-a-talktube", "cmp-a-talktube-2"],f:/^(A22) /},
+ 'a-acorn':{n:"Acorn seats (3)",s:"Holes A28, A30, A31",sh:["cmp-a-acorn"],f:/^(A28|A30|A31) /},
+ 'a-mushtable':{n:"GFRC mushroom table 4'",s:"Hole A29",sh:["cmp-a-mushtable"],f:/^(A29) /},
+ 'a-twig':{n:"GFRC twig tunnel",s:"Epoxy, direct bury",sh:["cmp-a-twig"],f:/^(A33|A34|A35|A75) /},
+ 'a-spinner':{n:"GFRC acorn sit-in spinners (2)",s:"Holes A38 and A72",sh:["cmp-a-spinner"],f:/^(A38|A72) /},
+ 'a-mushclimb':{n:"Mushroom climber 8\"",s:"Hole A66",sh:["cmp-a-mushclimb"],f:/^(A66) /},
+ 'a-logstep8':{n:"Independent log stepper 8\"",s:"Hole A67",sh:["cmp-a-logstep8"],f:/^(A67) /},
+ 'a-sign':{n:"Welcome / age sign 2\u20135",s:"LSI provided, hole A76",sh:["cmp-a-sign"],f:/^(A76) /},
+ 'a-rampext':{n:"Ramp deck extensions (2)",s:"Top of the log tunnel slides (bank drawn rough)",sh:["cmp-a-rampext"],f:/^(A45|A46|A47|A48|A49|A50|A51|A52) /},
+ 'a-logtunnel':{n:"GFRC log tunnel slides (2)",s:"For 48\" deck, exits at A43 and A44",sh:["cmp-a-logtunnel"],f:/^(A43|A44) /},
+ 'c-snag':{n:"Bear Mt snag tower",s:"Zenith climber + crooked net climber; trench footings",sh:["cmp-c-snag"],f:/^(C1|C3|C4|C7|C8|C9|C11|C12|C13|C14|C16|C20|C23|C26|C27|C68|C69|C77|C78|C79|C81|C82|C83|C86|C88|C89|C90|C92) /},
+ 'c-logstep':{n:"Independent log steppers 18\" / 28\"",s:"Holes C17\u2013C21, C66",sh:["cmp-c-logstep"],f:/^(C17|C18|C19|C21|C22|C66) /},
+ 'c-logrock':{n:"GFRC log on rock",s:"On aggregate base",sh:["cmp-c-logrock", "cmp-c-logrock-2"],f:/^(C25|C31|C32|C33) /},
+ 'c-leanto':{n:"GFRC lean-to",s:"Post at C30",sh:["cmp-c-leanto"],f:/^(C28|C30|C35|C36) /},
+ 'c-embank':{n:"GFRC embankment slide (middle terrace)",s:"Bank drawn rough",sh:["cmp-c-embank"],f:/^(C37|C38|C39|C40|C41|C42|C43|C44|E71|E72|E82|E83|E84|E85|E87|E88) /},
+ 'c-zoe1':{n:"Post-mount zoetrope #1",s:"Hole C63",sh:["cmp-c-zoe1"],f:/^(C63) /},
+ 'c-zoe2':{n:"Post-mount zoetrope #2",s:"Hole C46",sh:["cmp-c-zoe2"],f:/^(C46) /},
+ 'c-slide142':{n:"142\" SST straight scoop slide",s:"Down the hill to the middle terrace (hill drawn rough)",sh:["cmp-c-slide142"],f:/^(C48|C49|C50|C51|C53|C54|C55|C56|C59|C62) /},
+ 'c-ropepull':{n:"Rope pull climber, 12' elevation",s:"2 sections, posts C52, C57, C58 (hill drawn rough)",sh:["cmp-c-ropepull"],f:/^(C52|C57|C58) /},
+ 'c-rampext':{n:"Ramp deck extension, flush w/ grade",s:"Top of the 142\" slide",sh:["cmp-c-rampext"],f:/^(C60|C61) /},
+ 'c-sign':{n:"Welcome / age sign 5\u201312",s:"Middle terrace, hole C65",sh:["cmp-c-sign"],f:/^(C65|E113) /},
+ 'e-tower':{n:"Bear Mt 23' RPL tower",s:"Posts, decks 24\"\u2013112\", stairs, GFRC",sh:["cmp-e-tower", "cmp-e-barriers", "cmp-e-barriers-2"],f:/^(E20|E21|E22|E23|E24|E25|E27|E28|E29|E30|E32|E33|E34|E35|E42|E43|E44|E47|E53) /},
+ 'e-spiral96':{n:"96\" stainless spiral scoop slide",s:"Trench footing E16\u2013E19",sh:["cmp-e-spiral96"],f:/^(E16|E17|E18|E19) /},
+ 'e-ladder':{n:"Vertical ladder / 72\" arcade climber",s:"Holes E48 and E49",sh:["cmp-e-ladder", "cmp-e-ladder-2"],f:/^(E48|E49) /},
+ 'e-slide266':{n:"26.6' SST tunnel\u2013scoop slide",s:"From the tower down to the scoop at E64\u2013E67",sh:["cmp-e-slide266"],f:/^(E54|E57|E60|E61|E62|E63|E64|E65|E66|E67) /},
+ 'e-adv':{n:"Adventurescapes #5",s:"Pinnacle + Pointe rock towers, corkscrew net, high wire",sh:["cmp-e-adv"],f:/^(E2|E3|E4|E5|E6|E7|E8|E9|E10|E50|E51) /},
+ 'e-telescope':{n:"GFRC telescopes on themed posts (3)",s:"Holes E12\u2013E14",sh:["cmp-e-telescope"],f:/^(E12|E13|E14) /},
+ 'e-eagle':{n:"GFRC eagle on post",s:"No hole number on the plan",sh:["cmp-e-eagle"],f:null},
+ 'e-sails':{n:"Skyways joined triangle sails",s:"4 masts on engineered piers; mast heights drawn rough",sh:["cmp-e-sails", "sails"],f:/^(E55|E59|E68|E70) /},
+ 'e-embank':{n:"GFRC embankment slide (upper terrace)",s:"Bank drawn rough",sh:["cmp-e-embank"],f:/^(C37|C38|C39|C40|C41|C42|C43|C44|E71|E72|E82|E83|E84|E85|E87|E88) /},
+ 'e-bearrock':{n:"GFRC bear on rock formation",s:"On aggregate base",sh:["cmp-e-bearrock"],f:/^(E73|E74|E75|E81) /},
+ 'e-rock':{n:"GFRC rock",s:"On aggregate base",sh:["cmp-e-rock"],f:/^(E76|E78|E79|E80) /},
+ 'e-rockseat':{n:"GFRC rock seat",s:"Hole E77",sh:["cmp-e-rockseat"],f:/^(E77) /},
+ 'e-walkway':{n:"Bear Mt elevated walkway (non-play)",s:"18\" piers E89\u2013E106, epoxy anchors at both ends",sh:["cmp-e-walkway", "cmp-e-walkway-2"],f:/^(E89|E90|E91|E92|E93|E94|E95|E96|E97|E98|E99|E100|E101|E102|E103|E104|E105|E106|E107|E108|E109|E110|E111|E112|E114|E115|E116|E117|E118|E119) /},
+ 'e-sign':{n:"Welcome / age sign 5\u201312",s:"Upper terrace, hole E113",sh:["cmp-e-sign"],f:/^(C65|E113) /},
+};
+const CLICK=[swingG,structG,orbitG];
+function computeBoxes(){CLICK.forEach(g=>g.updateMatrixWorld(true));Object.values(ITEMS).forEach(it=>it.box=null);
+ CLICK.forEach(g=>g.traverse(o=>{const k=o.userData.item;if(!k||!ITEMS[k])return;let pk=o.parent;while(pk){if(pk.userData.item)return;pk=pk.parent;}
+  const b=new THREE.Box3().setFromObject(o);if(!isFinite(b.min.x))return;ITEMS[k].box=ITEMS[k].box?ITEMS[k].box.union(b):b;}));
+ Object.values(ITEMS).forEach(it=>{if(it.box)it.area=(it.box.max.x-it.box.min.x)*(it.box.max.z-it.box.min.z);});}
+function rectDist(x,z,b){const dx=Math.max(b.min.x-x,0,x-b.max.x),dz=Math.max(b.min.z-z,0,z-b.max.z);return Math.hypot(dx,dz);}
+function nearItem(){const p=player.g.position;let best=null,bs=3.2;Object.entries(ITEMS).forEach(([k,it])=>{if(!it.box)return;const d=rectDist(p.x,p.z,it.box);if(d>2.6)return;const sc=d+it.area*.002;if(sc<bs){bs=sc;best=k;}});return best;}
+function pickItem(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,cam);const vis=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};const hs=ray.intersectObjects(CLICK,true).filter(h=>h.object.isMesh&&vis(h.object));
+ for(const h of hs){let o=h.object;while(o&&!o.userData.item)o=o.parent;if(o&&ITEMS[o.userData.item])return o.userData.item;}return null;}
+const selRing=new THREE.Mesh(new THREE.RingGeometry(.9,1,72),new THREE.MeshBasicMaterial({color:0xb8ff6a,transparent:true,opacity:.9,depthWrite:false,toneMapped:false}));
+selRing.rotation.x=-Math.PI/2;selRing.position.y=.75;selRing.visible=false;selRing.renderOrder=4;S.add(selRing);
+let selItem=null,panelOpen=false;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function showPanel(title,sub,feet,list){$('spT').textContent=title;$('spS').textContent=sub||'';$('spF').innerHTML=feet||'';$('spF').style.display=feet?'block':'none';
+ $('spL').innerHTML=list.map((r,i)=>`<button class="sb${r.main?' main':''}" data-a="${esc(r.a)}"><span>${esc(r.t)}${r.s?`<small>${esc(r.s)}</small>`:''}</span></button>`).join('');
+ $('spL').scrollTop=0;$('sheetP').classList.add('show');panelOpen=true;}
+function closePanel(){$('sheetP').classList.remove('show');panelOpen=false;selItem=null;selRing.visible=false;}
+function openItem(k){const it=ITEMS[k];if(!it)return;selItem=k;
+ const feet=it.f?HOLES.filter(h=>it.f.test(h[0]+' '+h[5])).map(h=>`<b>${esc(h[0])}</b>`).join(''):'';
+ showPanel(it.n,it.s,feet?'Holes '+feet:'',it.sh.map((id,i)=>({a:'s:'+id,t:SH[id]?SH[id][0]:id,main:i===0,s:i===0?'Install sheets':''})));
+ const b=it.box;if(b){selRing.position.x=(b.min.x+b.max.x)/2;selRing.position.z=(b.min.z+b.max.z)/2;selRing.position.y=groundAt(selRing.position.x,selRing.position.z)+.15;selRing.scale.setScalar(Math.max(b.max.x-b.min.x,b.max.z-b.min.z)/2+1.2);selRing.visible=true;}
+ blip(660,.08);}
+function openAll(){selItem=null;selRing.visible=false;
+ const order=["plan-site", "plan-A", "plan-B", "plan-BC", "plan-CD", "plan-D", "plan-tab", "cmp-a-struct", "cmp-a-struct-2", "cmp-a-struct-3", "cmp-a-struct-4", "cmp-a-struct-5", "cmp-a-logstep32", "cmp-a-stump", "cmp-a-logstack", "cmp-a-logstack-2", "cmp-a-talktube", "cmp-a-talktube-2", "cmp-a-roller", "cmp-a-acorn", "cmp-a-mushtable", "cmp-a-twig", "cmp-a-spinner", "cmp-a-logtunnel", "cmp-a-rampext", "cmp-a-ss30", "cmp-a-bearcubs", "cmp-a-mushclimb", "cmp-a-logstep8", "cmp-a-sign", "cmp-a-barriers", "cmp-a-barriers-2", "cmp-a-panels", "cmp-a-panels-2", "cmp-a-panels-3", "cmp-a-panels-4", "cmp-a-gridwalk", "cmp-a-seats", "cmp-a-seats-2", "cmp-a-seats-3", "cmp-c-snag", "cmp-c-logstep", "cmp-c-logrock", "cmp-c-logrock-2", "cmp-c-leanto", "cmp-c-embank", "cmp-c-zoe2", "cmp-c-zoe1", "cmp-c-slide142", "cmp-c-ropepull", "cmp-c-rampext", "cmp-c-sign", "cmp-e-adv", "cmp-e-telescope", "cmp-e-spiral96", "cmp-e-tower", "cmp-e-ladder", "cmp-e-ladder-2", "cmp-e-slide266", "cmp-e-sails", "cmp-e-embank", "cmp-e-bearrock", "cmp-e-rock", "cmp-e-rockseat", "cmp-e-walkway", "cmp-e-walkway-2", "cmp-e-sign", "cmp-e-barriers", "cmp-e-barriers-2", "cmp-e-eagle", "sails"];
+ showPanel('All install sheets','Bear Mountain · '+order.length+' sheets','',order.map((id,i)=>({a:'s:'+id,t:SH[id]?SH[id][0]:id,main:i===0})));}
+$('spL').addEventListener('click',e=>{const b=e.target.closest('.sb');if(!b)return;const a=b.dataset.a;if(a.startsWith('s:'))openSheet(a.slice(2));});
+$('spX').onclick=closePanel;
+$('vF').addEventListener('load',()=>{try{const d=$('vF').contentDocument;if(!d||!d.head)return;const st=d.createElement('style');st.textContent='header>a{display:none!important}';d.head.appendChild(st);}catch(e){}});
+const STEPS=new Set([]);
+function openSheet(id){const d=SH[id];if(!d)return;$('vT').textContent=d[0];$('vF').src=STEPS.has(id)?'../steps/'+id+'.html':'sheet.html?a='+d[1]+'&b='+d[2]+'&t='+encodeURIComponent(d[0]);$('viewer').hidden=false;for(const k in keys)keys[k]=false;}
+function closeSheet(){$('viewer').hidden=true;$('vF').src='about:blank';}
+$('vBack').onclick=closeSheet;
+addEventListener('message',e=>{if(e.data==='closeSheet')closeSheet();});
+addEventListener('keydown',e=>{if(e.code==='Escape'){if(!$('viewer').hidden)closeSheet();else if(panelOpen)closePanel();}});
+
+// ---------- main loop ----------
+let started=false,last=performance.now(),mapT=0;
+const vel=new THREE.Vector2(),v3=new THREE.Vector3(),look=new THREE.Vector3(1,0,-5);
+function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.8?60:48;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+ if(started&&!state.done&&!cine)state.time+=dt;
+ const p=player.g.position;
+ // input -> desired velocity
+ let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,iz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joy.y;
+ const il=Math.hypot(ix,iz);const cy=view==='plan'?0:yaw;let dvx=0,dvz=0;
+ const canMove=started&&!digTarget&&!cine&&walkMode();
+ if(started&&!walkMode()&&il>.12){const yw=view==='plan'?0:godYaw,sp=godDist*.9*dt;godT.x+=(Math.cos(yw)*ix+Math.sin(yw)*iz)*sp;godT.z+=(-Math.sin(yw)*ix+Math.cos(yw)*iz)*sp;clampGod();}
+ if(canMove&&il>.12){moveTarget=null;ix/=Math.max(1,il);iz/=Math.max(1,il);const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(joy.x,joy.y)>.9;const sp=(run?17:11)*Math.min(1,il);
+  dvx=(ix*Math.cos(cy)+iz*Math.sin(cy))*sp;dvz=(-ix*Math.sin(cy)+iz*Math.cos(cy))*sp;}
+ else if(canMove&&moveTarget){const dx=moveTarget.x-p.x,dz=moveTarget.z-p.z,l=Math.hypot(dx,dz);if(l<.35)moveTarget=null;else{const sp=Math.min(14,2+l*3);dvx=dx/l*sp;dvz=dz/l*sp;}}
+ const k=1-Math.exp(-dt*(il>.12||moveTarget?10:14));vel.x+=(dvx-vel.x)*k;vel.y+=(dvz-vel.y)*k;if(!canMove)vel.set(0,0);
+ const speed=vel.length();
+ if(speed>.05){p.x+=vel.x*dt;p.z+=vel.y*dt;
+  for(const c of cols){const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz),r=c.r+.7;if(d<r&&d>.001){p.x=c.x+dx/d*r;p.z=c.z+dz/d*r;}}
+  p.x=Math.max(-150,Math.min(150,p.x));p.z=Math.max(-150,Math.min(150,p.z));
+  if(Math.abs(p.x-fenceX)<.7&&!(p.z>9.4&&p.z<18.8)&&p.z<34)p.x=p.x>fenceX?fenceX+.7:fenceX-.7;
+  if(speed>.6)player.g.rotation.y=lerpA(player.g.rotation.y,Math.atan2(vel.x,vel.y),Math.min(1,dt*12));}
+ p.y=groundAt(p.x,p.z);
+ // auto-dig when you step onto a flag
+ if(started&&!digTarget&&!cine){let best=null,bd=1.8;holes.forEach(o=>{if(!o.flag||o.dug)return;const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<bd){bd=d;best=o;}});
+  if(best){if(best.claim){const c=best.claim;c.job=null;c.digging=0;best.claim=null;}digTarget=best;digT=.42;moveTarget=null;caption(`Hole ${best.h}`,`${best.d} · X ${best.X}, Y ${best.Y}`);}}
+ if(digTarget){digT-=dt;const o=digTarget;player.g.rotation.y=Math.atan2(o.x-p.x,o.z-p.z);animGuy(player,0,dt,'dig');if(digT<=0){digHole(o,'me');digTarget=null;}}
+ else if(state.done&&crew[0].cheer>0)animGuy(player,0,dt,'cheer');
+ else animGuy(player,speed,dt);
+ pshadow.position.set(p.x,p.y+.17,p.z);
+ // station prompt + button
+ cur=started&&!cine&&walkMode()?nearItem():null;
+ const shown=hoverItem||cur;
+ if(shown&&!panelOpen){$('pT').textContent=ITEMS[shown].n;$('pS').textContent=hoverItem?'Click for install sheets':(TOUCH?'Tap Sheets or tap the piece':'Press Space or click it for install sheets');$('prompt').classList.add('show');}
+ else $('prompt').classList.remove('show');
+ if(cur&&!panelOpen){$('actB').textContent='Sheets';$('act').classList.add('show');}else $('act').classList.remove('show');
+ if(selRing.visible)selRing.material.opacity=.6+Math.sin(t*4)*.3;
+ if(capT>0){capT-=dt;if(capT<=0&&!cur)$('prompt').classList.remove('show');}
+ // guide
+ const gt=guideTarget();
+ if(gt){const dx=gt.x-p.x,dz=gt.z-p.z,l=Math.hypot(dx,dz);arrow.visible=l>3.2&&!digTarget;beacon.visible=true;beacon.position.set(gt.x,20,gt.z);beacon.material.opacity=.16+Math.sin(t*4)*.07;
+  if(arrow.visible){const a=Math.atan2(dx,dz),r=3.4+Math.sin(t*5)*.3;arrow.position.set(p.x+Math.sin(a)*r,.2,p.z+Math.cos(a)*r);arrow.rotation.y=a;}}
+ else{arrow.visible=false;beacon.visible=false;}
+ if(tapMark.material.opacity>0){tapMark.material.opacity=Math.max(0,tapMark.material.opacity-dt*1.5);tapMark.scale.setScalar(Math.max(.6,tapMark.scale.x-dt*2));}
+ holes.forEach(o=>{if(!o.num)return;const show=!o.dug&&started&&Math.hypot(o.x-p.x,o.z-p.z)<15;o.num.visible=show;if(o.flag.visible)o.flag.userData.f.rotation.y=Math.sin(t*4+o.x*3)*.35;});
+ Object.values(ST).forEach(s=>{if(!s.g.visible)return;const u=s.g.userData;u.lb.position.y=5+Math.sin(t*3)*.25;u.ring.scale.setScalar(1+Math.sin(t*4)*.05);u.ring.material.opacity=.55+Math.sin(t*4)*.25;});
+ if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('show');}
+ windU.value=t;
+ runAnims(dt);runParts(dt);runFloat(dt);runKids(dt,t);
+ // camera
+ shake=Math.max(0,shake-dt*1.6);
+ if(!started){const a=t*.05;cam.position.set(Math.sin(a)*190,120,Math.cos(a)*190);cam.up.set(0,1,0);cam.lookAt(0,0,0);}
+ else if(cine){cine.t+=dt;const a=cine.a0+cine.t/cine.dur*1.1;v3.set(cine.cx+Math.sin(a)*cine.r,cine.r*.5,cine.cz+Math.cos(a)*cine.r);cam.position.lerp(v3,.06);cam.up.set(0,1,0);look.lerp(v3.set(cine.cx,3,cine.cz),.08);cam.lookAt(look);
+  if(cine.t>=cine.dur){yaw=Math.atan2(cam.position.x-p.x,cam.position.z-p.z);cine=null;}}
+ else if(view==='god'||view==='plan'){const pt=view==='plan'?1.5:godPitch,yw=view==='plan'?0:godYaw;
+  godT.y+=(groundAt(godT.x,godT.z)+(godDist<30?2.5*(1-godDist/30):0)-godT.y)*.2;v3.set(godT.x+Math.sin(yw)*Math.cos(pt)*godDist,godT.y+Math.sin(pt)*godDist,godT.z+Math.cos(yw)*Math.cos(pt)*godDist);v3.y=Math.max(v3.y,groundAt(v3.x,v3.z)+1.2);cam.position.lerp(v3,.22);cam.up.set(0,1,0);look.lerp(godT,.25);cam.lookAt(look);}
+ else{
+  if(TOUCH&&speed>3&&t-lastLook>1.2){const behind=player.g.rotation.y+Math.PI;const diff=Math.atan2(Math.sin(behind-yaw),Math.cos(behind-yaw));if(Math.abs(diff)<2.2)yaw+=diff*Math.min(1,dt*1.4);}
+  cam.up.set(0,1,0);v3.set(p.x+Math.sin(yaw)*Math.cos(pitch)*dist,p.y+1.5+Math.sin(pitch)*dist,p.z+Math.cos(yaw)*Math.cos(pitch)*dist);cam.position.lerp(v3,.14);
+  look.lerp(v3.set(p.x,p.y+4,p.z),.25);cam.lookAt(look);}
+ if(shake>0){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake;}
+ const gv=started&&!walkMode(),fx=gv?godT.x:started?p.x:0,fz=gv?godT.z:started?p.z:0;
+ {const cd=cam.position.distanceTo(look);S.fog.near=Math.max(140,cd*1.3);S.fog.far=S.fog.near+320;}sun.position.set(fx+sunDir.x*260,sunDir.y*260,fz+sunDir.z*260);sun.target.position.set(fx,0,fz);
+ R.render(S,cam);
+ mapT-=dt;if(mapT<=0){drawMap(t);mapT=.08;}
+ requestAnimationFrame(loop);
+}
+
+// ---------- minimap ----------
+const mc=$('map'),mg=mc.getContext('2d');
+function drawMap(t){
+ const W=mc.width,Hh=mc.height;mg.fillStyle='#5e8f3a';mg.fillRect(0,0,W,Hh);
+ const sc=Math.min((W-24)/186,(Hh-24)/198),ox=W/2,oz=Hh/2,X=x=>ox+x*sc,Z=z=>oz+z*sc;
+ POLYS.forEach(Q=>{mg.fillStyle='#8fc85a';mg.beginPath();Q.forEach(([x,y],i)=>{const [a,b]=P(x,y);i?mg.lineTo(X(a),Z(b)):mg.moveTo(X(a),Z(b));});mg.closePath();mg.fill();mg.strokeStyle='#1d4424';mg.lineWidth=1.5;mg.stroke();});
+holes.forEach(o=>{if(o.g==='o'||state.fibar)return;mg.fillStyle=o.dug?'#3a2a1c':'#ff6a00';mg.beginPath();mg.arc(X(o.x),Z(o.z),o.dug?2.5:4,0,7);mg.fill();});
+ const gt=guideTarget();if(gt){mg.strokeStyle='#d6ff9a';mg.lineWidth=3;mg.beginPath();mg.arc(X(gt.x),Z(gt.z),7+Math.sin(t*5)*2,0,7);mg.stroke();}
+ Object.entries(ITEMS).forEach(([k,it])=>{if(!it.box||['a-struct','c-snag','e-tower','e-sails','e-walkway','a-barriers','a-panels','a-gridwalk'].includes(k))return;const b=it.box;mg.fillStyle=k===selItem?'rgba(184,255,106,.85)':'rgba(255,255,255,.5)';mg.fillRect(X(b.min.x),Z(b.min.z),Math.max(2,(b.max.x-b.min.x)*sc),Math.max(2,(b.max.z-b.min.z)*sc));});
+ const p=godT,r=view==='plan'?Math.PI:godYaw+Math.PI;mg.save();mg.translate(X(p.x),Z(p.z));mg.rotate(-r+Math.PI);mg.fillStyle='#fff';mg.strokeStyle='#14211B';mg.lineWidth=2.5;mg.beginPath();mg.moveTo(0,-9);mg.lineTo(7,7);mg.lineTo(-7,7);mg.closePath();mg.fill();mg.stroke();mg.restore();
+}
+
+// ---------- start / restore ----------
+function restore(sv){
+ (sv.dug||[]).forEach(h=>{const o=H[h];if(o&&o.flag)digHole(o,null,true);});
+ if(sv.swing)doAction({key:'swing'},true);if(sv.struct)doAction({key:'struct'},true);
+ for(let i=0;i<(sv.orbit||0);i++)doAction({key:'orbit'},true);
+ if(sv.fibar)doAction({key:'fibar'},true);Object.assign(state,{time:sv.time||0,me:sv.me||0,crew:sv.crew||0});refresh();checkDone(true);
+}
+function begin(){ac();started=true;gl.visible=false;$('title').hidden=true;refresh();setTimeout(()=>{$('hint').style.opacity=0;},16000);
+ setTimeout(()=>toast(TOUCH?'Drag to move · pinch to zoom · twist to turn · two fingers up or down to tilt':'Drag to move · scroll to zoom · right-drag to turn and tilt · click a piece for its sheets'),600);}
+let sv=null;try{sv=JSON.parse(ls.get(KEY)||'null');}catch(e){}
+if(sv&&((sv.dug||[]).length||sv.orbit)){$('contB').hidden=false;$('startB').textContent='Start a fresh job';}
+const best=+ls.get(BEST)||0;if(best)$('bestL').textContent='Best time '+fmt(best);
+$('contB').onclick=()=>{restore(sv);begin();};
+$('startB').onclick=()=>{ls.del(KEY);begin();};
+function finishAll(){holes.forEach(o=>{if(o.flag&&!o.dug)digHole(o,null,true);});if(!state.swing)doAction({key:'swing'},true);if(!state.struct)doAction({key:'struct'},true);while(state.orbit<3)doAction({key:'orbit'},true);if(!state.fibar)doAction({key:'fibar'},true);refresh();checkDone(true);save();}
+$('doneB').onclick=()=>{finishAll();begin();};
+$('skipB').onclick=()=>{finishAll();$('menu').classList.remove('open');};
+$('resetB').onclick=()=>{ls.del(KEY);location.reload();};
+$('lapB').onclick=()=>{$('win').hidden=true;};
+$('againB').onclick=()=>{ls.del(KEY);location.reload();};
+refresh();
+(function(){state.swing=state.struct=state.fibar=state.done=true;state.orbit=3;
+ holes.forEach(o=>{o.dug=true;['flag','num','hole','mound'].forEach(k=>{if(o[k])o[k].visible=false;});});Object.values(crates).forEach(c=>c.visible=false);dropCol(39.6);dropCol(13.6);
+ strings.visible=false;dirt.visible=false;buildGrade();buildDocs();refresh();})();computeBoxes();
+$('allB0').onclick=()=>{begin();openAll();};
+$('appB').onclick=()=>{if(history.length>1)history.back();else location.href='../#plan';};
+$('allB').onclick=()=>{$('menu').classList.remove('open');openAll();};
+let kidsOn=false;$('exB').onclick=()=>{EX=EX===1?3:1;buildGrade();computeBoxes();$('exB').textContent=EX===1?'Grade height ×3':'Grade height true';toast(EX===1?'Grade at true height':'Grade height exaggerated ×3');};
+$('lblB').onclick=()=>{lblOn=!lblOn;gradeLbl.visible=lblOn;$('lblB').textContent=lblOn?'Hide labels':'Show labels';};
+$('gateB').onclick=()=>{$('menu').classList.remove('open');godT.set(0,0,0);godYaw=-.35;godPitch=.95;godDist=TOUCH?330:250;setView('god');};
+player.g.visible=false;pshadow.visible=false;
+let shOff=false;$('shB').onclick=()=>{shOff=!shOff;structG.traverse(o=>{if(o.userData&&o.userData.shade)o.visible=!shOff;});$('shB').textContent=shOff?'Show roofs & sails':'Hide roofs & sails';computeBoxes();};
+window.__setcam=(y,p,d,x,z)=>{godYaw=y;godPitch=p;godDist=d;godT.set(x,0,z);};
+window.__walk={ITEMS,openItem,pickItem,player,nearItem,get cur(){return cur;},cam};
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

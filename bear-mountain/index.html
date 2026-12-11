@@ -870,7 +870,7 @@ nav.tabs{grid-template-columns:repeat(4,1fr)!important}
     <p id="noteMsg" class="small" style="margin:8px 0 0"></p>
     <div class="nlist" id="noteList"></div>
   </div>
-  <p class="small muted" style="text-align:center;margin:4px 0 16px"><span id="nSaved" data-notr></span><span data-notr>App v13</span></p>
+  <p class="small muted" style="text-align:center;margin:4px 0 16px"><span id="nSaved" data-notr></span><span data-notr>App v14</span></p>
 </section>
 </main>
 <div class="fmode sun" id="fmode" hidden role="dialog" aria-modal="true" aria-label="Field mode">
@@ -3842,6 +3842,8 @@ details.sigrp[open]>summary{padding-bottom:4px}
   render(); renderInfo();
 })();</script>
 <style id="scanbtncss">.scanbtn{background:var(--forest2)!important;color:var(--sun)!important;border:0!important;border-radius:99px!important;min-height:36px;padding:0 12px!important;font-weight:700}</style>
+<script id="scanbtn">(function(){ document.head.appendChild(document.getElementById('scanbtncss')); const h=document.querySelector('.hpbar h2'); if(!h) return;
+  const w=document.createElement('a'); w.className='scanbtn btn'; w.href='walk/'; w.textContent='🛝 3D walkthrough'; w.style.cssText='display:inline-flex;align-items:center;text-decoration:none;font-size:14px'; h.after(w); })();</script>
 <script>
 {
 const SITE={lat:41.3115,lon:-73.988,name:'Bear Mountain'};
