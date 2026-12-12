@@ -182,7 +182,9 @@ function load(k,d){try{const v=localStorage.getItem(LS+k);return v?JSON.parse(v)
 function save(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}}
 let st=load('st',{});      // id -> {s:'todo'|'prog'|'done', h, ex, cc, inc}
 let spot=load('spot',{});  // spot key -> item id
-let set=load('set',{crew:3,hpd:8,speed:100,dig:2,conc:1.5,setup:8,skipX:false});set.grade??=0;set.mach??=70;set.unload??=0.5;set.punch??=4;
+let set=load('set',{crew:3,hpd:8,speed:100,dig:2,conc:1.5,setup:8,skipX:false});set.grade??=0;set.mach??=70;set.unload??=0.5;set.punch??=4;set.wage??=45.35;set.supp??=32.36;set.burden??=0;
+const rate=()=>set.wage*(1+set.burden/100)+set.supp;
+const usd=n=>'$'+Math.round(n).toLocaleString('en-US');
 let tab='pg',view={pg:'draw',fit:'draw'};
 const S=id=>st[id]||(st[id]={s:'todo'});
 const val=(it,k)=>{const o=S(it.id);return o[k]!=null?o[k]:it[k]};
@@ -328,16 +330,21 @@ function daysHTML(){
   const all=calc(),pg=calc('pg'),fit=calc('fit'),left=calc(null,true),A=calc(null,false,'A'),B=calc(null,false,'B');
   const f=(k,l,step,min)=>`<label class="f">${l}<input type="number" data-set="${k}" step="${step}" min="${min||0}" value="${set[k]}"></label>`;
   const diff=all.days-all.sdays;
-  const cmp=k=>{const c=k==='A'?A:B;return `<button class="stat cpick${crews.on===k?' on':''}" data-on="${k}"><span>Crew ${k}</span><b>${c.ms.length?dfmt(c.days):'–'}</b><span style="text-transform:none;letter-spacing:0">${c.ms.length?esc(c.ms.map(p=>p.name).join(', ')):'not picked yet'}</span></button>`};
+  const cmp=k=>{const c=k==='A'?A:B;return `<button class="stat cpick${crews.on===k?' on':''}" data-on="${k}"><span>Crew ${k}</span><b>${c.ms.length?dfmt(c.days):'–'}</b><span style="text-transform:none;letter-spacing:0;font-weight:700;color:var(--ink);font-size:14px">${c.ms.length?usd(c.h*rate()):''}</span><span style="text-transform:none;letter-spacing:0">${c.ms.length?esc(c.ms.map(p=>p.name).join(', ')):'not picked yet'}</span></button>`};
   return `<div class="card" style="text-align:center"><div class="big">${dfmt(all.days)}</div><div style="color:var(--mute);margin-top:4px">crew days for the whole job · ${all.n} guys, ${set.hpd} hr days</div>
+  <div style="font-size:28px;font-weight:800;margin-top:10px">${usd(all.h*rate())}</div><div style="color:var(--mute);font-size:13px">labor cost · ${Math.round(all.h)} man-hours × $${rate().toFixed(2)}/hr</div>
   <div style="margin-top:6px;font-size:14px">${crewLine(all)}</div>
   ${all.ms.length?`<div style="margin-top:6px;font-size:14px">${Math.abs(diff)<0.25?'About the same as':`<b>${dfmt(Math.abs(diff))}</b> day${Math.abs(diff)>=1.25?'s':''} ${diff<0?'faster':'slower'} than`} a standard ${all.n}-man crew (${dfmt(all.sdays)})</div>`:''}
-  <div style="margin-top:6px;font-size:14px">About <b>${dfmt(left.days)}</b> days left, going by what’s marked done</div></div>
+  <div style="margin-top:6px;font-size:14px">About <b>${dfmt(left.days)}</b> days and <b>${usd(left.h*rate())}</b> of labor left, going by what’s marked done</div></div>
   <h3>Compare crews</h3><div class="stats">${cmp('A')}${cmp('B')}</div>
   <div class="hint">Tap a crew to use it for the estimate. Pick who’s on each crew in the Crew tab.</div>
-  <div class="stats"><div class="stat"><b>${dfmt(pg.days)}</b><span>Playground</span></div><div class="stat"><b>${dfmt(fit.days)}</b><span>Fitness</span></div></div>
+  <div class="stats"><div class="stat"><b>${dfmt(pg.days)}</b><span>Playground days</span><div style="font-weight:700;margin-top:4px">${usd(pg.h*rate())}</div></div><div class="stat"><b>${dfmt(fit.days)}</b><span>Fitness days</span><div style="font-weight:700;margin-top:4px">${usd(fit.h*rate())}</div></div></div>
   <h3>Where the time goes · Crew ${crews.on}</h3><div class="card">${taskRows(all)}</div>
   <div class="stats"><div class="stat"><b>${Math.round(all.h)}</b><span>man-hours</span></div><div class="stat"><b>${r1(all.ex)}</b><span>yd³ dig</span></div><div class="stat"><b>${r1(all.cc)}</b><span>yd³ concrete</span></div></div>
+  <h3>Labor rate</h3><div class="card">
+  ${f('wage','Wage per hour ($)',0.01)}${f('supp','Supplements (benefits) per hour ($)',0.01)}${f('burden','Payroll taxes and insurance on wages (%)',1)}
+  <label class="f">Total per man-hour<b>$${rate().toFixed(2)}</b></label></div>
+  <div class="hint">Default is NY DOL prevailing wage for Suffolk County, Laborer – Building, effective 7/1/2026: $45.35 wage + $32.36 supplements. Check the classification on the job’s own wage schedule (PRC#), since some playground work is classed as carpenter or heavy &amp; highway. Prevailing wage only applies if it’s a public work job. Overtime isn’t counted; add your payroll-tax and insurance % if you want true cost to the company.</div>
   <h3>Job settings</h3><div class="card">
   ${f('crew','Crew size (when no crew is picked)',1,1)}${f('hpd','Hours per day',0.5,1)}
   ${f('speed','KOMPAN hours adjustment (%)',5,10)}
@@ -361,7 +368,7 @@ function crewHTML(){
   const k=crews.on,c=calc(null,false,k),ids=new Set(crews[k]);
   let h=`<div class="seg"><button data-on="A" class="${k==='A'?'on':''}">Crew A</button><button data-on="B" class="${k==='B'?'on':''}">Crew B</button></div>
   <div class="card"><div style="font-weight:700;margin-bottom:8px">Who’s on Crew ${k}?</div><div class="chips">${CD.people.map(p=>`<button data-m="${p.id}" class="${ids.has(p.id)?'on':''}">${esc(p.name)}</button>`).join('')}</div>
-  <div style="margin-top:10px;font-size:14px">${c.ms.length?`<b>${dfmt(c.days)} days</b> for North Fork with ${c.n} guys (standard crew: ${dfmt(c.sdays)})`:'Tap names to build the crew.'}</div></div>
+  <div style="margin-top:10px;font-size:14px">${c.ms.length?`<b>${dfmt(c.days)} days</b> for North Fork with ${c.n} guys, about ${usd(c.h*rate())} labor (standard crew: ${dfmt(c.sdays)})`:'Tap names to build the crew.'}</div></div>
   <h3>Ratings</h3><div class="card">${CD.people.map(p=>{const n=CALL.filter(s=>isR(p,s[0])).length,a=pavg(p);return `<div class="row" data-p="${p.id}"><span class="av" style="background:${['#f0a531','#7cc4e8','#9ad07a','#f28b6c','#c9a2f0','#f5d35a','#6fd3b8','#e8a0c4','#b8c36a'][(p.c||0)%9]}">${esc((p.name||'?')[0])}</span><div class="t"><b>${esc(p.name)}</b><small>${n}/${CALL.length} skills rated</small></div><div class="h">${a?'Lvl '+Math.round(a*4):'–'}<small>${a?a.toFixed(1)+' avg':'not rated'}</small></div></div>`}).join('')}
   <div class="btns"><button id="addp">+ Add someone</button></div></div>
   <div class="hint">Tap a name to rate them 1–5 on each skill. 3 = normal pace on his own. Ratings save on this phone.</div>
