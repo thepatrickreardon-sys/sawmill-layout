@@ -182,7 +182,7 @@ function load(k,d){try{const v=localStorage.getItem(LS+k);return v?JSON.parse(v)
 function save(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}}
 let st=load('st',{});      // id -> {s:'todo'|'prog'|'done', h, ex, cc, inc}
 let spot=load('spot',{});  // spot key -> item id
-let set=load('set',{crew:3,hpd:8,speed:100,dig:2,conc:1.5,setup:8,skipX:false});set.grade??=0;set.mach??=70;set.unload??=0.5;set.punch??=4;set.wage??=45.35;set.supp??=32.36;set.burden??=0;
+let set=load('set',{crew:3,hpd:8,speed:100,dig:2,conc:1.5,setup:8,skipX:false});set.grade??=0;set.mach??=70;set.unload??=0.5;set.punch??=4;set.wage??=55.06;set.supp??=32.36;set.burden??=0;if(set.rateV!==2){if(set.wage===45.35)set.wage=55.06;set.rateV=2;save('set',set)}
 const rate=()=>set.wage*(1+set.burden/100)+set.supp;
 const usd=n=>'$'+Math.round(n).toLocaleString('en-US');
 let tab='pg',view={pg:'draw',fit:'draw'};
@@ -344,7 +344,7 @@ function daysHTML(){
   <h3>Labor rate</h3><div class="card">
   ${f('wage','Wage per hour ($)',0.01)}${f('supp','Supplements (benefits) per hour ($)',0.01)}${f('burden','Payroll taxes and insurance on wages (%)',1)}
   <label class="f">Total per man-hour<b>$${rate().toFixed(2)}</b></label></div>
-  <div class="hint">Default is NY DOL prevailing wage for Suffolk County, Laborer – Building, effective 7/1/2026: $45.35 wage + $32.36 supplements. Check the classification on the job’s own wage schedule (PRC#), since some playground work is classed as carpenter or heavy &amp; highway. Prevailing wage only applies if it’s a public work job. Overtime isn’t counted; add your payroll-tax and insurance % if you want true cost to the company.</div>
+  <div class="hint">Default wage is the NY DOL prevailing rate for Suffolk County, Carpenter (Building), effective 7/1/2026: $55.06/hr. <b>Check the supplements:</b> I couldn’t confirm the current carpenter benefit rate, so $32.36 (the laborer figure) is a placeholder. Put in the number from the job’s wage schedule (PRC#) or your stub. Prevailing wage only applies if it’s a public work job. Overtime isn’t counted; add your payroll-tax and insurance % for true cost to the company.</div>
   <h3>Job settings</h3><div class="card">
   ${f('crew','Crew size (when no crew is picked)',1,1)}${f('hpd','Hours per day',0.5,1)}
   ${f('speed','KOMPAN hours adjustment (%)',5,10)}
