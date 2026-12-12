@@ -224,6 +224,16 @@ function buckets(a,remaining){
   const f=remaining?.5:1;(a?[a]:['pg','fit']).forEach(x=>{add('layout',set.setup*.5*f);add('parts',set.setup*.25*f);add('clean',set.setup*.25*f);add('grade',set.grade*AREA[x].w*AREA[x].d/1000*f)});
   return{b,ex,cc};
 }
+const RCOL=['#f0a531','#7cc4e8','#9ad07a','#f28b6c','#c9a2f0','#f5d35a','#6fd3b8','#e8a0c4','#b8c36a'];
+const RSHORT={layout:'Layout',parts:'Parts',seq:'Sequence',dig:'Digging',mix:'Mixing',wheel:'Barrow',plumb:'Plumb',grade:'Grading',deck:'Decks',rope:'Rope',swing:'Swings',spin:'Spin',fit:'Fitness',hustle:'Hustle',clean:'Cleanup'};
+function radar(p){
+  const size=320,n=CALL.length,c=size/2,R=c-42,col=RCOL[(p.c||0)%9];let g=`<svg viewBox="0 0 ${size} ${size}" style="display:block;width:100%;max-width:320px;margin:4px auto 0" role="img" aria-label="Skill chart for ${esc(p.name)}">`;
+  const pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return [c+Math.cos(a)*R*v,c+Math.sin(a)*R*v]};
+  for(let k=1;k<=5;k++)g+=`<polygon points="${CALL.map((s,i)=>pt(i,k/5).join(',')).join(' ')}" fill="none" stroke="var(--line)" stroke-width="1"/>`;
+  CALL.forEach((s,i)=>{const[lx,ly]=pt(i,(R+18)/R);g+=`<text x="${lx}" y="${ly+4}" font-size="10" text-anchor="middle" fill="var(--mute)">${RSHORT[s[0]]}</text>`});
+  g+=`<polygon points="${CALL.map((s,i)=>pt(i,(p.r[s[0]]||0)/5).join(',')).join(' ')}" fill="${col}" fill-opacity=".35" stroke="${col}" stroke-width="2"/>`;
+  return g+'</svg>';
+}
 const crewF=(ms,k)=>ms.length?ms.reduce((t,p)=>t+FAC[p.r[k]||3],0)/ms.length:1;
 function calc(a,remaining,key){
   const{b,ex,cc}=buckets(a,remaining),ms=key===null?[]:members(key||crews.on);
@@ -365,7 +375,7 @@ function bindCrew(){
 }
 function rateSheet(id){
   const p=CD.people.find(x=>x.id===id);if(!p)return;const top=document.getElementById('sheet').scrollTop;
-  let h=`<h2>${esc(p.name)}</h2><div class="code">Tap 1–5. Tap the same number again to clear. 3 = KOMPAN’s time.</div>`;
+  const av=pavg(p);let h=`<h2>${esc(p.name)}</h2><div class="code">${av?'Level '+Math.round(av*4)+' · '+av.toFixed(1)+' avg · ':''}Tap 1–5. Tap the same number again to clear. 3 = KOMPAN’s time.</div>${radar(p)}`;
   CSK.forEach(([g,l])=>{h+=`<h3>${g}</h3>`;l.forEach(([k,n])=>{const v=p.r[k]||0;h+=`<div class="rt"><span>${n}</span><span class="rb">${[1,2,3,4,5].map(i=>`<button data-k="${k}" data-v="${i}" class="${v>=i?'on':''}">${i}</button>`).join('')}</span></div>`})});
   h+=`<div class="btns"><button id="rmv">Remove ${esc(p.name)}</button></div>`;
   sheet(h);const sh=document.getElementById('sheet');sh.scrollTop=top;
