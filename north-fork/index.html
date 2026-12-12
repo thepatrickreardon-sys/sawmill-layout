@@ -63,13 +63,18 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute)
 .legend{display:flex;gap:12px;font-size:12px;color:var(--mute);margin:8px 2px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 .hint{font-size:12px;color:var(--mute);margin:6px 2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:9px 14px;font:600 14px inherit;color:var(--ink);min-height:40px}.chips button.on{background:var(--org);border-color:var(--org);color:#fff}
+.av{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#1d2521;flex:none}
+.rt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.rb{display:flex;gap:4px;flex:none}.rb button{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--chip);font-weight:800;color:var(--mute)}.rb button.on{background:var(--org);border-color:var(--org);color:#fff}
+.tbar{height:5px;border-radius:3px;background:var(--chip);margin-top:5px;overflow:hidden}.tbar i{display:block;height:100%;background:var(--org)}
+.cpick{font:inherit;color:inherit;cursor:pointer}.cpick.on{border-color:var(--org);box-shadow:0 0 0 2px var(--org) inset}
 </style>
 </head>
 <body>
 <header>
   <h1>North Fork Cottages</h1>
   <div class="sub">KOMPAN playground + outdoor fitness · strip-down layout</div>
-  <div class="tabs"><button data-tab="pg" class="on">Playground</button><button data-tab="fit">Fitness</button><button data-tab="days">Days</button></div>
+  <div class="tabs"><button data-tab="pg" class="on">Playground</button><button data-tab="fit">Fitness</button><button data-tab="crew">Crew</button><button data-tab="days">Days</button></div>
 </header>
 <main id="main"></main>
 <div class="shade" id="shade"></div>
@@ -176,7 +181,7 @@ function load(k,d){try{const v=localStorage.getItem(LS+k);return v?JSON.parse(v)
 function save(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}}
 let st=load('st',{});      // id -> {s:'todo'|'prog'|'done', h, ex, cc, inc}
 let spot=load('spot',{});  // spot key -> item id
-let set=load('set',{crew:3,hpd:8,speed:100,dig:2,conc:1.5,setup:8,skipX:false});
+let set=load('set',{crew:3,hpd:8,speed:100,dig:2,conc:1.5,setup:8,skipX:false});set.grade??=0;
 let tab='pg',view={pg:'draw',fit:'draw'};
 const S=id=>st[id]||(st[id]={s:'todo'});
 const val=(it,k)=>{const o=S(it.id);return o[k]!=null?o[k]:it[k]};
@@ -191,20 +196,48 @@ function pinsFor(a){
 function short(it){return({deck:'DECK',swing:'SW',galago:'GT',nova:'SN',bloqx:'BQ',octo:'SS',bowl1:'SB',bowl2:'SB',loop1:'LL',loop2:'LL',combi:'SC',picnic:'PT',bike:'BK',cross:'CT',recum:'RB',squat:'SQ',s401:'401',s402:'402',s408:'408',s407:'407',ab:'AB',back:'LB',signs:'SG'})[it.id]||'?'}
 function cls(it){if(!it)return'';if(!inc(it))return'skip';const s=S(it.id).s;return s==='done'?'done':s==='prog'?'prog':''}
 function mh(it){return val(it,'h')*it.qty*set.speed/100+val(it,'ex')*it.qty*set.dig+val(it,'cc')*it.qty*set.conc}
-function calc(a,remaining){
-  const L=ITEMS.filter(i=>(!a||i.area===a)&&inc(i)&&(!remaining||S(i.id).s!=='done'));
-  let h=0,ex=0,cc=0;L.forEach(i=>{h+=mh(i);ex+=val(i,'ex')*i.qty;cc+=val(i,'cc')*i.qty});
-  const areas=a?1:2;h+=set.setup*areas*(remaining?0.5:1);
-  return{h,ex,cc,days:h/(set.crew*set.hpd)};
-}
 const r1=n=>Math.round(n*10)/10;
 const dfmt=d=>{const h=Math.ceil(d*2)/2;return h%1?h.toFixed(1):String(h)};
 function markTag(m){return m==='ok'?'<span class="mk ok">✓</span>':m==='x'?'<span class="mk x">✗</span>':''}
+// ---------- Crew ratings (same format as Crew Cards, so backups move between them)
+const CSK=[['Prep',[['layout','Layout and staking'],['parts','Part separation'],['seq','Sequencing']]],['Ground',[['dig','Digging and auger'],['mix','Mixing concrete'],['wheel','Wheelbarrowing'],['plumb','Leveling poles'],['grade','Shovel grading']]],['Build',[['deck','Post and deck assembly'],['rope','Rope and net'],['swing','Swings'],['spin','Spinners'],['fit','Fitness machines']]],['Crew',[['hustle','Hustle'],['clean','Cleanup']]]];
+const CALL=CSK.flatMap(g=>g[1]),CNAME=Object.fromEntries(CALL);
+const FAC={1:1.4,2:1.2,3:1,4:0.85,5:0.7},HUS={1:1.15,2:1.07,3:1,4:0.95,5:0.9},SEQ={1:1.08,2:1.04,3:1,4:0.96,5:0.93};
+const CK='crewcards_v1';
+let CD;try{CD=JSON.parse(localStorage.getItem(CK))}catch(e){}
+if(!CD||!Array.isArray(CD.people))CD={people:['Patrick','Jeff','Connor','Dan','Stuart','Frizzly','Greg'].map((n,i)=>({id:'p'+i,name:n,r:{},notes:'',c:i}))};
+CD.people.forEach(p=>{p.r=p.r||{};if(p.r.conc){p.r.mix??=p.r.conc;delete p.r.conc}});
+const csave=()=>{try{localStorage.setItem(CK,JSON.stringify(CD))}catch(e){}};
+let crews=load('crews',{A:[],B:[],on:'A'});
+const SKOF={deck:'deck',swing:'swing',galago:'rope',nova:'spin',bloqx:'deck',octo:'deck',bowl1:'spin',bowl2:'spin',loop1:'deck',loop2:'deck',picnic:'deck'};
+const skOf=it=>SKOF[it.id]||'fit';
+const members=k=>(crews[k]||[]).map(id=>CD.people.find(p=>p.id===id)).filter(Boolean);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const pavg=p=>{const v=CALL.map(s=>p.r[s[0]]).filter(Boolean);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
+// hours split into the skill that does the work
+function buckets(a,remaining){
+  const b={},add=(k,v)=>{if(v)b[k]=(b[k]||0)+v};
+  const L=ITEMS.filter(i=>(!a||i.area===a)&&inc(i)&&(!remaining||S(i.id).s!=='done'));
+  let ex=0,cc=0;
+  L.forEach(i=>{add(skOf(i),val(i,'h')*i.qty*set.speed/100);const e=val(i,'ex')*i.qty,c=val(i,'cc')*i.qty;ex+=e;cc+=c;
+    add('dig',e*set.dig);add('mix',c*set.conc*.4);add('wheel',c*set.conc*.3);add('plumb',c*set.conc*.3)});
+  const f=remaining?.5:1;(a?[a]:['pg','fit']).forEach(x=>{add('layout',set.setup*.5*f);add('parts',set.setup*.25*f);add('clean',set.setup*.25*f);add('grade',set.grade*AREA[x].w*AREA[x].d/1000*f)});
+  return{b,ex,cc};
+}
+const crewF=(ms,k)=>ms.length?ms.reduce((t,p)=>t+FAC[p.r[k]||3],0)/ms.length:1;
+function calc(a,remaining,key){
+  const{b,ex,cc}=buckets(a,remaining),ms=key===null?[]:members(key||crews.on);
+  let h=0,std=0;for(const k in b){std+=b[k];h+=b[k]*crewF(ms,k)}
+  let hu=1,sq=1;if(ms.length){hu=ms.reduce((t,p)=>t+HUS[p.r.hustle||3],0)/ms.length;sq=SEQ[Math.max(...ms.map(p=>p.r.seq||3))]}
+  h*=hu*sq;const n=ms.length||set.crew;
+  return{h,std,ex,cc,b,ms,n,hu,sq,days:h/(n*set.hpd),sdays:std/(n*set.hpd)};
+}
 
 function render(){
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   const M=document.getElementById('main');
   if(tab==='days'){M.innerHTML=daysHTML();bindDays();return}
+  if(tab==='crew'){M.innerHTML=crewHTML();bindCrew();return}
   const a=tab,A_=AREA[a],v=view[a],c=calc(a);
   const items=ITEMS.filter(i=>i.area===a),done=items.filter(i=>S(i.id).s==='done').length;
   let h=`<div class="stats"><div class="stat"><b>${dfmt(c.days)}</b><span>crew days</span></div><div class="stat"><b>${done}/${items.length}</b><span>pieces done</span></div><div class="stat"><b>${r1(c.cc)}</b><span>yd³ concrete</span></div></div>
@@ -275,29 +308,76 @@ function sheet(html){const s=document.getElementById('sheet');s.innerHTML=`<butt
 function close_(){document.getElementById('sheet').classList.remove('open');document.getElementById('shade').classList.remove('open')}
 document.getElementById('shade').onclick=close_;
 
+function crewLine(c){return c.ms.length?c.ms.map(p=>esc(p.name)).join(', '):`${set.crew}-man crew, standard speed (no crew picked)`}
 function daysHTML(){
-  const all=calc(),pg=calc('pg'),fit=calc('fit'),left=calc(null,true);
+  const all=calc(),pg=calc('pg'),fit=calc('fit'),left=calc(null,true),A=calc(null,false,'A'),B=calc(null,false,'B');
   const f=(k,l,step,min)=>`<label class="f">${l}<input type="number" data-set="${k}" step="${step}" min="${min||0}" value="${set[k]}"></label>`;
-  return `<div class="card" style="text-align:center"><div class="big">${dfmt(all.days)}</div><div style="color:var(--mute);margin-top:4px">crew days for the whole job · ${set.crew}-man crew, ${set.hpd} hr days</div>
-  <div style="margin-top:8px;font-size:14px">About <b>${dfmt(left.days)}</b> days left, going by what’s marked done</div></div>
+  const diff=all.days-all.sdays;
+  const cmp=k=>{const c=k==='A'?A:B;return `<button class="stat cpick${crews.on===k?' on':''}" data-on="${k}"><span>Crew ${k}</span><b>${c.ms.length?dfmt(c.days):'–'}</b><span style="text-transform:none;letter-spacing:0">${c.ms.length?esc(c.ms.map(p=>p.name).join(', ')):'not picked yet'}</span></button>`};
+  return `<div class="card" style="text-align:center"><div class="big">${dfmt(all.days)}</div><div style="color:var(--mute);margin-top:4px">crew days for the whole job · ${all.n} guys, ${set.hpd} hr days</div>
+  <div style="margin-top:6px;font-size:14px">${crewLine(all)}</div>
+  ${all.ms.length?`<div style="margin-top:6px;font-size:14px">${Math.abs(diff)<0.25?'About the same as':`<b>${dfmt(Math.abs(diff))}</b> day${Math.abs(diff)>=1.25?'s':''} ${diff<0?'faster':'slower'} than`} a standard ${all.n}-man crew (${dfmt(all.sdays)})</div>`:''}
+  <div style="margin-top:6px;font-size:14px">About <b>${dfmt(left.days)}</b> days left, going by what’s marked done</div></div>
+  <h3>Compare crews</h3><div class="stats">${cmp('A')}${cmp('B')}</div>
+  <div class="hint">Tap a crew to use it for the estimate. Pick who’s on each crew in the Crew tab.</div>
   <div class="stats"><div class="stat"><b>${dfmt(pg.days)}</b><span>Playground</span></div><div class="stat"><b>${dfmt(fit.days)}</b><span>Fitness</span></div></div>
+  <h3>Where the time goes · Crew ${crews.on}</h3><div class="card">${taskRows(all)}</div>
   <div class="stats"><div class="stat"><b>${Math.round(all.h)}</b><span>man-hours</span></div><div class="stat"><b>${r1(all.ex)}</b><span>yd³ dig</span></div><div class="stat"><b>${r1(all.cc)}</b><span>yd³ concrete</span></div></div>
-  <h3>Your crew</h3><div class="card">
-  ${f('crew','Crew size',1,1)}${f('hpd','Hours per day',0.5,1)}
-  ${f('speed','Assembly speed vs KOMPAN hours (%)',5,10)}
+  <h3>Job settings</h3><div class="card">
+  ${f('crew','Crew size (when no crew is picked)',1,1)}${f('hpd','Hours per day',0.5,1)}
+  ${f('speed','KOMPAN hours adjustment (%)',5,10)}
   ${f('dig','Dig man-hours per yd³',0.25)}${f('conc','Concrete man-hours per yd³',0.25)}
   ${f('setup','Setup/layout/cleanup man-hours per area',1)}
+  ${f('grade','Shovel grading man-hours per 1,000 ft² (0 = not in our scope)',0.5)}
   <label class="f">Skip pieces marked ✗<input type="checkbox" id="skipx" ${set.skipX?'checked':''} style="width:22px;height:22px"></label></div>
-  <div class="hint">KOMPAN’s hours are total man-hours for an inexperienced installer, not counting excavation. An experienced crew can usually set speed to 70–80%. Concrete cure time isn’t counted.</div>
-  <h3>Where the hours go</h3><div class="card">${ITEMS.slice().sort((x,y)=>mh(y)-mh(x)).map(rowHTML).join('')}</div>
+  <div class="hint">Rating 3 = KOMPAN’s time. Each task uses the crew’s average speed at that skill (1 ≈ 1.4×, 2 ≈ 1.2×, 4 ≈ 0.85×, 5 ≈ 0.7×; unrated counts as 3). Hustle averages across the crew (5 = about 10% faster). Your best sequencer sets the waiting-time bonus (5 = about 7% faster). Concrete cure time isn’t counted.</div>
+  <h3>Pieces by hours</h3><div class="card">${ITEMS.slice().sort((x,y)=>mh(y)-mh(x)).map(rowHTML).join('')}</div>
   <h3>Check before you start</h3><div class="card"><ul class="chk" style="margin:0;padding-left:18px">${CHECKS.map(c=>`<li>${c}</li>`).join('')}</ul></div>
   <div class="btns"><button id="reset">Reset all progress</button></div>`;
+}
+function taskRows(c){
+  const ks=Object.keys(c.b).sort((x,y)=>c.b[y]-c.b[x]);
+  return ks.map(k=>{const std=c.b[k],adj=std*crewF(c.ms,k)*c.hu*c.sq,w=Math.min(100,std/Math.max(...Object.values(c.b))*100);
+    const best=c.ms.filter(p=>p.r[k]).sort((x,y)=>y.r[k]-x.r[k])[0];
+    return `<div class="row"><div class="t"><b>${CNAME[k]}</b><small>${best?'Best: '+esc(best.name)+' ('+best.r[k]+')':c.ms.length?'Nobody rated':'Standard speed'}</small><div class="tbar"><i style="width:${w}%"></i></div></div><div class="h">${r1(adj)} mh<small>${c.ms.length?'std '+r1(std):''}</small></div></div>`}).join('');
+}
+function crewHTML(){
+  const k=crews.on,c=calc(null,false,k),ids=new Set(crews[k]);
+  let h=`<div class="seg"><button data-on="A" class="${k==='A'?'on':''}">Crew A</button><button data-on="B" class="${k==='B'?'on':''}">Crew B</button></div>
+  <div class="card"><div style="font-weight:700;margin-bottom:8px">Who’s on Crew ${k}?</div><div class="chips">${CD.people.map(p=>`<button data-m="${p.id}" class="${ids.has(p.id)?'on':''}">${esc(p.name)}</button>`).join('')}</div>
+  <div style="margin-top:10px;font-size:14px">${c.ms.length?`<b>${dfmt(c.days)} days</b> for North Fork with ${c.n} guys (standard crew: ${dfmt(c.sdays)})`:'Tap names to build the crew.'}</div></div>
+  <h3>Ratings</h3><div class="card">${CD.people.map(p=>{const n=CALL.filter(s=>p.r[s[0]]).length,a=pavg(p);return `<div class="row" data-p="${p.id}"><span class="av" style="background:${['#f0a531','#7cc4e8','#9ad07a','#f28b6c','#c9a2f0','#f5d35a','#6fd3b8','#e8a0c4','#b8c36a'][(p.c||0)%9]}">${esc((p.name||'?')[0])}</span><div class="t"><b>${esc(p.name)}</b><small>${n}/${CALL.length} skills rated</small></div><div class="h">${a?'Lvl '+Math.round(a*4):'–'}<small>${a?a.toFixed(1)+' avg':'not rated'}</small></div></div>`}).join('')}
+  <div class="btns"><button id="addp">+ Add someone</button></div></div>
+  <div class="hint">Tap a name to rate them 1–5 on each skill. 3 = normal pace on his own. Ratings save on this phone.</div>
+  <h3>Back up</h3><div class="btns"><button id="cp">Copy ratings backup</button><button id="ld">Load a backup</button></div><div class="hint" id="cmsg">Works with Crew Cards backups too.</div>`;
+  return h;
+}
+function bindCrew(){
+  const M=document.getElementById('main');
+  M.querySelectorAll('[data-on]').forEach(b=>b.onclick=()=>{crews.on=b.dataset.on;save('crews',crews);render()});
+  M.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const L=crews[crews.on],i=L.indexOf(b.dataset.m);i<0?L.push(b.dataset.m):L.splice(i,1);save('crews',crews);render()});
+  M.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>rateSheet(b.dataset.p));
+  M.querySelector('#addp').onclick=()=>{sheet(`<h2>Add someone</h2><input id="nn" class="wide" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px;margin:10px 0" placeholder="Name"><div class="btns"><button id="nok" class="on">Add</button></div>`);
+    document.getElementById('nok').onclick=()=>{const v=document.getElementById('nn').value.trim();if(v){CD.people.push({id:'p'+Date.now(),name:v,r:{},notes:'',c:CD.people.length});csave()}close_();render()}};
+  M.querySelector('#cp').onclick=async()=>{const m=M.querySelector('#cmsg');try{await navigator.clipboard.writeText(JSON.stringify(CD));m.textContent='Backup copied. Paste it into a note.'}catch(e){m.textContent='Couldn’t copy here.'}};
+  M.querySelector('#ld').onclick=()=>{sheet(`<h2>Load a backup</h2><textarea id="bk" style="width:100%;min-height:120px;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:16px;margin:10px 0" placeholder="Paste the backup here"></textarea><div class="btns"><button id="bok" class="on">Load</button></div>`);
+    document.getElementById('bok').onclick=()=>{try{const x=JSON.parse(document.getElementById('bk').value);if(!Array.isArray(x.people))throw 0;CD={people:x.people};CD.people.forEach(p=>{p.r=p.r||{};if(p.r.conc){p.r.mix??=p.r.conc;delete p.r.conc}});csave();close_();render()}catch(e){document.getElementById('bk').value='';document.getElementById('bk').placeholder='That didn’t look like a crew backup. Try again.'}}};
+}
+function rateSheet(id){
+  const p=CD.people.find(x=>x.id===id);if(!p)return;const top=document.getElementById('sheet').scrollTop;
+  let h=`<h2>${esc(p.name)}</h2><div class="code">Tap 1–5. Tap the same number again to clear. 3 = KOMPAN’s time.</div>`;
+  CSK.forEach(([g,l])=>{h+=`<h3>${g}</h3>`;l.forEach(([k,n])=>{const v=p.r[k]||0;h+=`<div class="rt"><span>${n}</span><span class="rb">${[1,2,3,4,5].map(i=>`<button data-k="${k}" data-v="${i}" class="${v>=i?'on':''}">${i}</button>`).join('')}</span></div>`})});
+  h+=`<div class="btns"><button id="rmv">Remove ${esc(p.name)}</button></div>`;
+  sheet(h);const sh=document.getElementById('sheet');sh.scrollTop=top;
+  sh.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=+b.dataset.v;if(p.r[k]===v)delete p.r[k];else p.r[k]=v;csave();render();rateSheet(id)});
+  let arm=0;sh.querySelector('#rmv').onclick=e=>{if(Date.now()-arm<4000){CD.people=CD.people.filter(x=>x!==p);['A','B'].forEach(k=>crews[k]=crews[k].filter(x=>x!==p.id));csave();save('crews',crews);close_();render()}else{arm=Date.now();e.target.textContent='Tap again to remove'}};
 }
 function bindDays(){
   const M=document.getElementById('main');
   M.querySelectorAll('[data-set]').forEach(el=>el.onchange=()=>{const v=parseFloat(el.value);if(!isNaN(v)&&v>=0){set[el.dataset.set]=v;save('set',set);render()}});
   M.querySelector('#skipx').onchange=e=>{set.skipX=e.target.checked;save('set',set);render()};
   M.querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>openItem(b.dataset.row));
+  M.querySelectorAll('[data-on]').forEach(b=>b.onclick=()=>{crews.on=b.dataset.on;save('crews',crews);render()});
   M.querySelector('#reset').onclick=()=>{if(confirmReset()){st={};spot={};save('st',st);save('spot',spot);render()}};
 }
 let resetArm=0;function confirmReset(){const b=document.getElementById('reset');if(Date.now()-resetArm<4000)return true;resetArm=Date.now();b.textContent='Tap again to reset';setTimeout(()=>{if(b)b.textContent='Reset all progress'},4000);return false}
