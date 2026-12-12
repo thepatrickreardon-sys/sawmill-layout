@@ -63,6 +63,8 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute)
 .legend{display:flex;gap:12px;font-size:12px;color:var(--mute);margin:8px 2px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 .hint{font-size:12px;color:var(--mute);margin:6px 2px}
+.bo{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 8px;font:600 11px inherit;color:var(--mute);margin-top:4px}.bo.on{background:var(--chip);color:var(--ink)}
+.bsheet{background:#fff;color:#1d2521;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:10px;box-shadow:0 2px 10px rgba(0,0,0,.06)}.bsheet td{padding:5px 0;border-bottom:1px solid #eee}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:9px 14px;font:600 14px inherit;color:var(--ink);min-height:40px}.chips button.on{background:var(--org);border-color:var(--org);color:#fff}
 .av{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#1d2521;flex:none}
 .rt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.rb{display:flex;gap:3px;flex:none}.rb button{width:33px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--chip);font-weight:800;color:var(--mute)}.rb button.on{background:var(--org);border-color:var(--org);color:#fff}
@@ -74,8 +76,8 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute)
 <body>
 <header>
   <h1>North Fork Cottages</h1>
-  <div class="sub">KOMPAN playground + outdoor fitness · strip-down layout</div>
-  <div class="tabs"><button data-tab="pg" class="on">Playground</button><button data-tab="fit">Fitness</button><button data-tab="crew">Crew</button><button data-tab="days">Days</button></div>
+  <div class="sub">KOMPAN playground + outdoor fitness · bid estimate</div>
+  <div class="tabs"><button data-tab="pg" class="on">Playground</button><button data-tab="fit">Fitness</button><button data-tab="crew">Crew</button><button data-tab="days">Labor</button><button data-tab="bid">Bid</button></div>
 </header>
 <main id="main"></main>
 <div class="shade" id="shade"></div>
@@ -197,7 +199,7 @@ function pinsFor(a){
   return out;
 }
 function short(it){return({deck:'DECK',swing:'SW',galago:'GT',nova:'SN',bloqx:'BQ',octo:'SS',bowl1:'SB',bowl2:'SB',loop1:'LL',loop2:'LL',combi:'SC',picnic:'PT',bike:'BK',cross:'CT',recum:'RB',squat:'SQ',s401:'401',s402:'402',s408:'408',s407:'407',ab:'AB',back:'LB',signs:'SG'})[it.id]||'?'}
-function cls(it){if(!it)return'';if(!inc(it))return'skip';const s=S(it.id).s;return s==='done'?'done':s==='prog'?'prog':''}
+function cls(it){if(!it)return'';return inc(it)?'':'skip'}
 function mh(it){return val(it,'h')*it.qty*set.speed/100+val(it,'ex')*it.qty*set.dig+val(it,'cc')*it.qty*set.conc}
 const r1=n=>Math.round(n*10)/10;
 const dfmt=d=>{const h=Math.ceil(d*2)/2;return h%1?h.toFixed(1):String(h)};
@@ -255,14 +257,15 @@ function render(){
   const M=document.getElementById('main');
   if(tab==='days'){M.innerHTML=daysHTML();bindDays();return}
   if(tab==='crew'){M.innerHTML=crewHTML();bindCrew();return}
+  if(tab==='bid'){M.innerHTML=bidHTML();bindBid();return}
   const a=tab,A_=AREA[a],v=view[a],c=calc(a);
-  const items=ITEMS.filter(i=>i.area===a),done=items.filter(i=>S(i.id).s==='done').length;
-  let h=`<div class="stats"><div class="stat"><b>${dfmt(c.days)}</b><span>crew days</span></div><div class="stat"><b>${done}/${items.length}</b><span>pieces done</span></div><div class="stat"><b>${r1(c.cc)}</b><span>yd³ concrete</span></div></div>
+  const items=ITEMS.filter(i=>i.area===a),inb=items.filter(inc).length;
+  let h=`<div class="stats"><div class="stat"><b>${dfmt(c.days)}</b><span>crew days</span></div><div class="stat"><b>${inb}/${items.length}</b><span>pieces in bid</span></div><div class="stat"><b>${usd(c.h*rate())}</b><span>labor</span></div></div>
   <div class="seg"><button data-v="draw" class="${v==='draw'?'on':''}">Drawing</button><button data-v="map" class="${v==='map'?'on':''}">To-scale map</button><button data-v="list" class="${v==='list'?'on':''}">List</button></div>`;
   if(v==='draw'){
     h+=`<div class="plan"><img src="${IMG[A_.img]}" alt="${A_.name} plan">`;
     pinsFor(a).forEach(p=>{h+=`<button class="pin ${cls(p.it)}" data-pin="${p.key}" style="left:${p.x*100}%;top:${p.y*100}%">${p.it?short(p.it):p.spot}${p.it?'':'?'}</button>`});
-    h+=`</div>`+legend()+`<div class="hint">Tap a pin for the piece, its hours and the KOMPAN sheet.</div>`;
+    h+=`</div>`+legend()+`<div class="hint">Tap a pin for the piece, its hours, the KOMPAN sheet, or to leave it out of the bid.</div>`;
   }else if(v==='map'){h+=mapSVG(a)+legend()+`<div class="hint">${A_.w}′ × ${A_.d}′, grid every 10′. Spots are read off the printout and are only roughly placed.</div>`}
   else{h+=`<div class="card">`+items.map(rowHTML).join('')+`</div>`}
   M.innerHTML=h;
@@ -270,10 +273,10 @@ function render(){
   M.querySelectorAll('[data-pin]').forEach(b=>b.onclick=()=>openPin(b.dataset.pin));
   M.querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>openItem(b.dataset.row));
 }
-function legend(){return `<div class="legend"><span><i style="background:var(--ink)"></i>To do</span><span><i style="background:var(--org)"></i>In progress</span><span><i style="background:var(--grn)"></i>Done</span><span><i style="background:#999"></i>Left out</span></div>`}
+function legend(){return `<div class="legend"><span><i style="background:var(--ink)"></i>In the bid</span><span><i style="background:#999"></i>Left out</span></div>`}
 function rowHTML(it){
   const o=S(it.id);
-  return `<div class="row" data-row="${it.id}"><span class="dot ${o.s==='done'?'done':o.s==='prog'?'prog':''}"></span><div class="t"><b>${it.name}${it.qty>1?' ×'+it.qty:''}${markTag(it.mark)}${it.est?'<span class="mk est">est</span>':''}</b><small>${it.code} · ${it.depth}</small></div><div class="h">${r1(mh(it))} mh<small>${inc(it)?'':'left out'}</small></div></div>`;
+  return `<div class="row" data-row="${it.id}"><span class="dot ${inc(it)?'done':''}"></span><div class="t"><b>${it.name}${it.qty>1?' ×'+it.qty:''}${markTag(it.mark)}${it.est?'<span class="mk est">est</span>':''}</b><small>${it.code} · ${it.depth}</small></div><div class="h">${r1(mh(it))} mh<small>${inc(it)?'':'left out'}</small></div></div>`;
 }
 function mapSVG(a){
   const A_=AREA[a],s=10,W=A_.w*s,H=A_.d*s,pad=24,b=A_.box;
@@ -304,18 +307,16 @@ function openItem(id,spotKey){
   const mcode=it.code.split(/[- ]/)[0];
   const docs=[['KOMPAN Master – install instructions (search '+mcode+')','https://www.master.kompan.com/KompanMaster']].concat(ML[it.id]?[ML[it.id]]:[]).concat(PG[it.id]?[['KOMPAN product page',PG[it.id]]]:[]).concat(it.docs);
   sheet(`<h2>${it.name}${it.qty>1?' ×'+it.qty:''}${markTag(it.mark)}</h2><div class="code">${it.code}${spotKey?' · spot '+spotKey:''}</div>
-  <div class="btns">${['todo','prog','done'].map(s=>`<button data-s="${s}" class="${o.s===s?'on':''}">${s==='todo'?'To do':s==='prog'?'In progress':'Done'}</button>`).join('')}</div>
   <div class="kv"><div><small>Depth</small>${it.depth}</div><div><small>Man-hours (this job)</small>${r1(mh(it))}</div><div><small>Dig / piece</small>${val(it,'ex')} yd³</div><div><small>Concrete / piece</small>${val(it,'cc')} yd³</div></div>
   <div class="note">${it.est?'<b>Estimate.</b> ':''}${it.why}</div>
   <h3>Edit numbers (per piece)</h3>
   <label class="f">KOMPAN hours<input type="number" step="0.1" id="eh" value="${val(it,'h')}"></label>
   <label class="f">Dig yd³<input type="number" step="0.01" id="eex" value="${val(it,'ex')}"></label>
   <label class="f">Concrete yd³<input type="number" step="0.01" id="ecc" value="${val(it,'cc')}"></label>
-  <label class="f">Count it in the days estimate<input type="checkbox" id="einc" ${inc(it)?'checked':''} style="width:22px;height:22px"></label>
+  <label class="f">Include in the bid<input type="checkbox" id="einc" ${inc(it)?'checked':''} style="width:22px;height:22px"></label>
   <h3>Install docs</h3><div class="hint">On KOMPAN Master, scroll to the bottom, type <b>${mcode}</b> in the product number box and tap Product Search. You can open each instruction or download the full package. Custom variants may only come up by your order number.</div><div class="btns" style="flex-direction:column">${docs.map(d=>`<a class="btn" target="_blank" rel="noopener" href="${d[1]}">${d[0]} ↗</a>`).join('')}</div>
   ${spotKey?`<div class="btns"><button id="respot">Change which machine is at ${spotKey}</button></div>`:''}`);
   const sh=document.getElementById('sheet');
-  sh.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{o.s=b.dataset.s;save('st',st);render();openItem(id,spotKey)});
   const num=(el,k)=>{el.onchange=()=>{const v=parseFloat(el.value);if(!isNaN(v)){o[k]=v;save('st',st);render()}}};
   num(sh.querySelector('#eh'),'h');num(sh.querySelector('#eex'),'ex');num(sh.querySelector('#ecc'),'cc');
   sh.querySelector('#einc').onchange=e=>{o.inc=e.target.checked;save('st',st);render()};
@@ -325,9 +326,112 @@ function sheet(html){const s=document.getElementById('sheet');s.innerHTML=`<butt
 function close_(){document.getElementById('sheet').classList.remove('open');document.getElementById('shade').classList.remove('open')}
 document.getElementById('shade').onclick=close_;
 
+
+// ================= BID =================
+const BDEF={concPrice:260,waste:10,anchor:45,consum:2,augerDay:250,skidDay:425,skidDays:2,rentDeliv:150,mob:750,truckDay:150,travelHrs:0,dumpster:650,dumpsters:1,permits:0,equip:0,freight:0,surfPg:0,surfFit:0,oh:0,profit:30,pmode:'markup',company:'Turf Tek',plain:true,client:'',by:'',bidNo:'',notes:'',off:{}};
+let bid=Object.assign({},BDEF,load('bid',{}));bid.off=bid.off||{};
+let vers=load('vers',[]);
+const bsave=()=>save('bid',bid);
+const GROUPS=['Labor','Materials','Equipment rental','Job costs','Playground equipment','Surfacing'];
+function bidCalc(){
+  const c=calc(),L=[],d=Math.ceil(c.days*2)/2,dd=Math.ceil(c.days);
+  const add=(g,id,label,detail,amt,est)=>L.push({g,id,label,detail,amt:Math.max(0,amt||0),est,off:!!bid.off[id]});
+  add('Labor','labor','Installation labor',`${Math.round(c.h)} man-hours · ${c.n} guys, about ${dfmt(c.days)} days · $${rate().toFixed(2)}/hr`,c.h*rate(),false);
+  if(bid.travelHrs>0)add('Labor','travel','Travel time',`${bid.travelHrs} hr each way × ${c.n} guys × ${dd} days`,bid.travelHrs*2*c.n*dd*rate(),true);
+  const cy=c.cc*(1+bid.waste/100);
+  add('Materials','conc','Concrete',`${r1(cy)} yd³ (${r1(c.cc)} + ${bid.waste}% waste) × $${bid.concPrice}`,cy*bid.concPrice,true);
+  const sm=ITEMS.filter(i=>i.area==='fit'&&inc(i)&&!val(i,'ex')&&!['picnic','signs'].includes(i.id)).reduce((t,i)=>t+i.qty,0);
+  add('Materials','anch','Anchors and epoxy (surface-mount fitness)',`${sm} pieces × $${bid.anchor}`,sm*bid.anchor,true);
+  add('Materials','cons','Consumables and small tools',`${bid.consum}% of labor`,c.h*rate()*bid.consum/100,true);
+  const ad=c.b.mach?Math.max(1,Math.ceil(c.b.mach/(c.n*set.hpd))):0;
+  add('Equipment rental','auger','Auger',`${ad} day${ad===1?'':'s'} × $${bid.augerDay}`,ad*bid.augerDay,true);
+  add('Equipment rental','skid','Skid steer / mini-ex',`${bid.skidDays} day${bid.skidDays===1?'':'s'} × $${bid.skidDay}`,bid.skidDays*bid.skidDay,true);
+  const nr=(ad>0?1:0)+(bid.skidDays>0?1:0);
+  add('Equipment rental','deliv','Rental delivery and pickup',`${nr} × $${bid.rentDeliv}`,nr*bid.rentDeliv,true);
+  add('Job costs','mob','Mobilization','Load out, set up, demob',bid.mob,true);
+  add('Job costs','truck','Trucks, fuel and tolls',`${dd} days × $${bid.truckDay}`,dd*bid.truckDay,true);
+  add('Job costs','dump','Dumpster / packaging disposal',`${bid.dumpsters} × $${bid.dumpster}`,bid.dumpsters*bid.dumpster,true);
+  if(bid.permits>0)add('Job costs','perm','Permits and fees','',bid.permits,true);
+  add('Playground equipment','equip','KOMPAN equipment (from quote)',bid.equip?'Playground + fitness, per KOMPAN quote':'Enter from the KOMPAN quote',bid.equip,!bid.equip);
+  if(bid.freight>0||!bid.off.freight)add('Playground equipment','freight','Freight',bid.freight?'Per quote':'Enter from the quote',bid.freight,!bid.freight);
+  const ap=AREA.pg.w*AREA.pg.d,af=AREA.fit.w*AREA.fit.d;
+  add('Surfacing','surf','Safety surfacing',bid.surfPg||bid.surfFit?`${ap.toLocaleString()} ft² × $${bid.surfPg} + ${af.toLocaleString()} ft² × $${bid.surfFit}`:'Not priced (set $/ft² below, or mark by others)',ap*bid.surfPg+af*bid.surfFit,false);
+  const cost=L.filter(l=>!l.off).reduce((t,l)=>t+l.amt,0),oh=cost*bid.oh/100,base=cost+oh;
+  const price=bid.pmode==='margin'?(bid.profit<100?base/(1-bid.profit/100):base):base*(1+bid.profit/100);
+  return{L,cost,oh,base,profit:price-base,price,c,d,ap,af};
+}
+function bidHTML(){
+  const B=bidCalc(),gt=g=>B.L.filter(l=>l.g===g&&!l.off).reduce((t,l)=>t+l.amt,0);
+  const n=(k,l,step)=>`<label class="f">${l}<input type="number" data-b="${k}" step="${step||1}" min="0" value="${bid[k]}"></label>`;
+  const t=(k,l,ph)=>`<label class="f" style="display:block"><span style="display:block;margin-bottom:4px">${l}</span><input type="text" data-bt="${k}" value="${esc(bid[k])}" placeholder="${ph||''}" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font-size:16px"></label>`;
+  const warn=[];if(!bid.equip&&!bid.off.equip)warn.push('KOMPAN equipment price isn’t entered yet. Put in the quote total, or mark it by others.');
+  if(!bid.surfPg&&!bid.surfFit&&!bid.off.surf)warn.push('Surfacing isn’t priced. Set $/ft² or mark it by others.');
+  if(!bid.oh)warn.push('Overhead is 0%. Ask the office for Turf Tek’s overhead rate.');
+  let h=`<div class="card" style="text-align:center"><div style="color:var(--mute);font-size:13px">Bid price</div><div class="big" style="font-size:44px">${usd(B.price)}</div>
+  <div style="color:var(--mute);font-size:13px;margin-top:6px">Cost ${usd(B.cost)} · overhead ${usd(B.oh)} · profit ${usd(B.profit)} (${bid.profit}% ${bid.pmode})</div>
+  <div style="margin-top:8px;font-size:14px">${dfmt(B.c.days)} crew days · ${B.c.n} guys · labor ${usd(B.c.h*rate())}</div></div>
+  ${warn.length?`<div class="note">${warn.map(w=>'⚠ '+w).join('<br>')}</div>`:''}
+  <div class="stats">${GROUPS.filter(g=>B.L.some(l=>l.g===g)).slice(0,3).map(g=>`<div class="stat"><b style="font-size:17px">${usd(gt(g))}</b><span>${g}</span></div>`).join('')}</div>
+  <h3>Line items</h3><div class="card">`;
+  GROUPS.forEach(g=>{const ls=B.L.filter(l=>l.g===g);if(!ls.length)return;h+=`<div style="font-weight:700;font-size:13px;color:var(--mute);margin:10px 0 2px">${g}</div>`;
+    ls.forEach(l=>{h+=`<div class="row"><div class="t"><b style="${l.off?'text-decoration:line-through;color:var(--mute)':''}">${l.label}${l.est&&!l.off?'<span class="mk est">est</span>':''}</b><small>${l.off?'By others':esc(l.detail)}</small></div><div class="h">${l.off?'–':usd(l.amt)}<small><button class="bo${l.off?' on':''}" data-off="${l.id}">${l.off?'Add back':'By others'}</button></small></div></div>`})});
+  h+=`<div class="row"><div class="t"><b>Subtotal (cost)</b></div><div class="h">${usd(B.cost)}</div></div></div>
+  <h3>Markup</h3><div class="card">${n('oh','Overhead (%)',0.5)}${n('profit','Profit (%)',0.5)}
+  <div class="seg" style="margin-top:8px"><button data-pm="markup" class="${bid.pmode==='markup'?'on':''}">Profit as markup on cost</button><button data-pm="margin" class="${bid.pmode==='margin'?'on':''}">Profit as % of price</button></div>
+  <div class="hint">At 30%: markup adds 30% to cost (${usd(B.base*1.3)}); % of price means profit is 30% of the final number (${usd(B.base/0.7)}). Ask which one the office means.</div></div>
+  <h3>Prices and quantities</h3><div class="card">
+  <div style="font-weight:700;font-size:13px;color:var(--mute)">Materials</div>${n('concPrice','Concrete $ per yd³',5)}${n('waste','Concrete waste (%)',1)}${n('anchor','Anchors + epoxy $ per surface-mount piece',5)}${n('consum','Consumables (% of labor)',0.5)}
+  <div style="font-weight:700;font-size:13px;color:var(--mute);margin-top:10px">Equipment rental</div>${n('augerDay','Auger $ per day',10)}${n('skidDay','Skid steer / mini-ex $ per day',10)}${n('skidDays','Skid steer / mini-ex days',0.5)}${n('rentDeliv','Delivery + pickup $ per rental',10)}
+  <div style="font-weight:700;font-size:13px;color:var(--mute);margin-top:10px">Job costs</div>${n('mob','Mobilization $',25)}${n('truckDay','Trucks, fuel, tolls $ per day',10)}${n('travelHrs','Paid travel hours each way (0 = none)',0.25)}${n('dumpster','Dumpster $ each',25)}${n('dumpsters','Dumpsters',1)}${n('permits','Permits and fees $',25)}
+  <div style="font-weight:700;font-size:13px;color:var(--mute);margin-top:10px">Equipment and surfacing</div>${n('equip','KOMPAN equipment $ (quote total)',100)}${n('freight','Freight $',50)}${n('surfPg','Playground surfacing $ per ft² (5,508 ft²)',0.25)}${n('surfFit','Fitness surfacing $ per ft² (4,020 ft²)',0.25)}</div>
+  <div class="hint">Material, rental and job-cost prices are my starting estimates for Long Island, not quotes. The office should swap in real numbers; everything recalculates. Turf Tek supplies everything unless a line is marked by others.</div>
+  <h3>Bid sheet</h3><div class="card">${t('client','Bid to','GC, town or owner')}${t('by','Prepared by','')}${t('bidNo','Bid # / date','')}
+  <label class="f">Show company name on the sheet<input type="checkbox" id="brand" ${bid.plain?'':'checked'} style="width:22px;height:22px"></label>${bid.plain?'':t('company','Company name','')}
+  <label class="f" style="display:block"><span style="display:block;margin-bottom:4px">Notes and exclusions</span><textarea data-bt="notes" style="width:100%;min-height:70px;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:16px" placeholder="Anything else to note on the bid">${esc(bid.notes)}</textarea></label></div>
+  <div class="bsheet" id="bsheet">${sheetHTML(B)}</div>
+  <div class="btns"><button id="copyb" class="on">Copy bid as text</button></div><div class="hint" id="bmsg">Paste it into an email or the office’s spreadsheet.</div>
+  <h3>Saved versions</h3><div class="card">${vers.length?vers.map((v,i)=>`<div class="row"><div class="t"><b>${esc(v.name)}</b><small>${esc(v.date)} · ${v.days} days · ${v.crew}</small></div><div class="h">${usd(v.price)}<small><button class="bo" data-load="${i}">Load</button> <button class="bo" data-del="${i}">✕</button></small></div></div>`).join(''):'<div class="hint" style="margin:0">Save versions to compare, like with and without the ✗ pieces, or Crew A vs Crew B.</div>'}
+  <div class="btns"><input id="vname" placeholder="Version name" style="flex:2;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px;min-width:0"><button id="vsave" class="on">Save</button></div></div>`;
+  return h;
+}
+function sheetHTML(B){
+  const gt=g=>B.L.filter(l=>l.g===g&&!l.off).reduce((t,l)=>t+l.amt,0);
+  const k=B.price/B.cost||1;
+  const rows=GROUPS.filter(g=>gt(g)>0).map(g=>`<tr><td>${g}</td><td style="text-align:right">${usd(gt(g)*k)}</td></tr>`).join('');
+  const offs=B.L.filter(l=>l.off).map(l=>l.label);
+  const pcs=ITEMS.filter(inc),pp=pcs.filter(i=>i.area==='pg').reduce((t,i)=>t+i.qty,0),fp=pcs.filter(i=>i.area==='fit'&&i.id!=='signs').reduce((t,i)=>t+i.qty,0);
+  const sg=ITEMS.find(i=>i.id==='signs'),sgn=sg&&inc(sg)?sg.qty:0;
+  return `<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div>${bid.plain?'':`<div style="font-weight:800;font-size:18px">${esc(bid.company)}</div>`}<div style="font-weight:700;font-size:16px">Installation proposal</div><div style="color:var(--mute);font-size:13px">North Fork Cottages · KOMPAN playground and outdoor fitness</div></div><div style="text-align:right;font-size:12px;color:var(--mute)">${esc(bid.bidNo)}${bid.client?'<br>To: '+esc(bid.client):''}${bid.by?'<br>By: '+esc(bid.by):''}</div></div>
+  <div style="margin:10px 0 6px;font-size:13px"><b>Scope:</b> Install ${pp} playground pieces (102′ × 54′ area) and ${fp} outdoor fitness pieces (60′ × 67′ area)${sgn?`, plus ${sgn} safety signs`:''}. Layout, footings and concrete, assembly per KOMPAN instructions, cleanup. About ${dfmt(B.c.days)} working days with a ${B.c.n}-person crew.</div>
+  <table style="width:100%;border-collapse:collapse;font-size:14px">${rows}<tr><td style="border-top:2px solid var(--ink);font-weight:800;padding-top:6px">Total</td><td style="border-top:2px solid var(--ink);font-weight:800;text-align:right;padding-top:6px">${usd(B.price)}</td></tr></table>
+  <div style="margin-top:8px;font-size:12px;color:var(--mute)">Labor at NY prevailing wage (Suffolk County). Overhead and profit spread across the lines.${offs.length?'<br><b>By others:</b> '+offs.join(', ')+'.':''}${bid.notes?'<br>'+esc(bid.notes).replace(/\n/g,'<br>'):''}</div>`;
+}
+function bidText(B){
+  const gt=g=>B.L.filter(l=>l.g===g&&!l.off).reduce((t,l)=>t+l.amt,0),k=B.price/B.cost||1;
+  const off=B.L.filter(l=>l.off).map(l=>l.label);
+  return [(bid.plain?'':bid.company+' — ')+'Installation proposal','North Fork Cottages · KOMPAN playground and outdoor fitness',bid.bidNo,bid.client?'To: '+bid.client:'',bid.by?'Prepared by: '+bid.by:'','',
+    `About ${dfmt(B.c.days)} working days, ${B.c.n}-person crew (${Math.round(B.c.h)} man-hours)`,'',
+    ...GROUPS.filter(g=>gt(g)>0).map(g=>`${g}: ${usd(gt(g)*k)}`),`TOTAL: ${usd(B.price)}`,'',
+    off.length?'By others: '+off.join(', '):'',bid.notes||'','','Internal breakdown (cost before markup):',
+    ...B.L.filter(l=>!l.off).map(l=>`  ${l.label}: ${usd(l.amt)} (${l.detail})`),`  Cost ${usd(B.cost)} + overhead ${usd(B.oh)} + profit ${usd(B.profit)} (${bid.profit}% ${bid.pmode})`].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
+}
+function bindBid(){
+  const M=document.getElementById('main');
+  M.querySelectorAll('[data-b]').forEach(el=>el.onchange=()=>{const v=parseFloat(el.value);if(!isNaN(v)&&v>=0){bid[el.dataset.b]=v;bsave();const y=scrollY;render();scrollTo(0,y)}});
+  M.querySelectorAll('[data-bt]').forEach(el=>el.oninput=()=>{bid[el.dataset.bt]=el.value;bsave();document.getElementById('bsheet').innerHTML=sheetHTML(bidCalc())});
+  M.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{const k=b.dataset.off;bid.off[k]=!bid.off[k];bsave();const y=scrollY;render();scrollTo(0,y)});
+  M.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{bid.pmode=b.dataset.pm;bsave();const y=scrollY;render();scrollTo(0,y)});
+  M.querySelector('#brand').onchange=e=>{bid.plain=!e.target.checked;bsave();const y=scrollY;render();scrollTo(0,y)};
+  M.querySelector('#copyb').onclick=async()=>{const m=M.querySelector('#bmsg');try{await navigator.clipboard.writeText(bidText(bidCalc()));m.textContent='Copied. Paste it into an email or a note.'}catch(e){m.textContent='Couldn’t copy here. Try from the app on your phone.'}};
+  M.querySelector('#vsave').onclick=()=>{const B=bidCalc(),nm=M.querySelector('#vname').value.trim()||('Version '+(vers.length+1));
+    vers.unshift({name:nm,date:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'}),price:Math.round(B.price),days:dfmt(B.c.days),crew:B.c.ms.length?B.c.ms.map(p=>p.name).join(', '):B.c.n+'-man standard',bid:JSON.parse(JSON.stringify(bid)),set:JSON.parse(JSON.stringify(set)),on:crews.on,st:JSON.parse(JSON.stringify(st))});save('vers',vers);render()};
+  M.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>{const v=vers[+b.dataset.load];bid=Object.assign({},BDEF,v.bid);set=Object.assign(set,v.set);if(v.on)crews.on=v.on;if(v.st)st=v.st;bsave();save('set',set);save('crews',crews);save('st',st);render();scrollTo(0,0)});
+  M.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const i=+b.dataset.del;if(b.dataset.arm){vers.splice(i,1);save('vers',vers);render()}else{b.dataset.arm=1;b.textContent='Delete?'}});
+}
+
 function crewLine(c){return c.ms.length?c.ms.map(p=>esc(p.name)).join(', '):`${set.crew}-man crew, standard speed (no crew picked)`}
 function daysHTML(){
-  const all=calc(),pg=calc('pg'),fit=calc('fit'),left=calc(null,true),A=calc(null,false,'A'),B=calc(null,false,'B');
+  const all=calc(),pg=calc('pg'),fit=calc('fit'),A=calc(null,false,'A'),B=calc(null,false,'B');
   const f=(k,l,step,min)=>`<label class="f">${l}<input type="number" data-set="${k}" step="${step}" min="${min||0}" value="${set[k]}"></label>`;
   const diff=all.days-all.sdays;
   const cmp=k=>{const c=k==='A'?A:B;return `<button class="stat cpick${crews.on===k?' on':''}" data-on="${k}"><span>Crew ${k}</span><b>${c.ms.length?dfmt(c.days):'–'}</b><span style="text-transform:none;letter-spacing:0;font-weight:700;color:var(--ink);font-size:14px">${c.ms.length?usd(c.h*rate()):''}</span><span style="text-transform:none;letter-spacing:0">${c.ms.length?esc(c.ms.map(p=>p.name).join(', ')):'not picked yet'}</span></button>`};
@@ -335,7 +439,7 @@ function daysHTML(){
   <div style="font-size:28px;font-weight:800;margin-top:10px">${usd(all.h*rate())}</div><div style="color:var(--mute);font-size:13px">labor cost · ${Math.round(all.h)} man-hours × $${rate().toFixed(2)}/hr</div>
   <div style="margin-top:6px;font-size:14px">${crewLine(all)}</div>
   ${all.ms.length?`<div style="margin-top:6px;font-size:14px">${Math.abs(diff)<0.25?'About the same as':`<b>${dfmt(Math.abs(diff))}</b> day${Math.abs(diff)>=1.25?'s':''} ${diff<0?'faster':'slower'} than`} a standard ${all.n}-man crew (${dfmt(all.sdays)})</div>`:''}
-  <div style="margin-top:6px;font-size:14px">About <b>${dfmt(left.days)}</b> days and <b>${usd(left.h*rate())}</b> of labor left, going by what’s marked done</div></div>
+  </div>
   <h3>Compare crews</h3><div class="stats">${cmp('A')}${cmp('B')}</div>
   <div class="hint">Tap a crew to use it for the estimate. Pick who’s on each crew in the Crew tab.</div>
   <div class="stats"><div class="stat"><b>${dfmt(pg.days)}</b><span>Playground days</span><div style="font-weight:700;margin-top:4px">${usd(pg.h*rate())}</div></div><div class="stat"><b>${dfmt(fit.days)}</b><span>Fitness days</span><div style="font-weight:700;margin-top:4px">${usd(fit.h*rate())}</div></div></div>
@@ -355,8 +459,8 @@ function daysHTML(){
   <label class="f">Skip pieces marked ✗<input type="checkbox" id="skipx" ${set.skipX?'checked':''} style="width:22px;height:22px"></label></div>
   <div class="hint">Rating 3 = KOMPAN’s time. Each task uses the average speed of the guys on the crew who do it (1 ≈ 1.4×, 2 ≈ 1.2×, 4 ≈ 0.85×, 5 ≈ 0.7×; unrated counts as 3). A 0 means he doesn’t do that task, so it falls to the others. If nobody on the crew does it, it’s flagged and counted slow. Hustle averages across the crew; your best sequencer and best plan reader each speed up the whole job a little. Safety and problem solving are rated but don’t change hours. Concrete cure time isn’t counted.</div>
   <h3>Pieces by hours</h3><div class="card">${ITEMS.slice().sort((x,y)=>mh(y)-mh(x)).map(rowHTML).join('')}</div>
-  <h3>Check before you start</h3><div class="card"><ul class="chk" style="margin:0;padding-left:18px">${CHECKS.map(c=>`<li>${c}</li>`).join('')}</ul></div>
-  <div class="btns"><button id="reset">Reset all progress</button></div>`;
+  <h3>Open questions for this bid</h3><div class="card"><ul class="chk" style="margin:0;padding-left:18px">${CHECKS.map(c=>`<li>${c}</li>`).join('')}</ul></div>
+  `;
 }
 function taskRows(c){
   const ks=Object.keys(c.b).sort((x,y)=>c.b[y]-c.b[x]);
@@ -401,9 +505,7 @@ function bindDays(){
   M.querySelector('#skipx').onchange=e=>{set.skipX=e.target.checked;save('set',set);render()};
   M.querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>openItem(b.dataset.row));
   M.querySelectorAll('[data-on]').forEach(b=>b.onclick=()=>{crews.on=b.dataset.on;save('crews',crews);render()});
-  M.querySelector('#reset').onclick=()=>{if(confirmReset()){st={};spot={};save('st',st);save('spot',spot);render()}};
 }
-let resetArm=0;function confirmReset(){const b=document.getElementById('reset');if(Date.now()-resetArm<4000)return true;resetArm=Date.now();b.textContent='Tap again to reset';setTimeout(()=>{if(b)b.textContent='Reset all progress'},4000);return false}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;close_();render();scrollTo(0,0)});
 render();
 </script>
