@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dryden Site Visit</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14211B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dryden Visit">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face{font-family:'Satoshi';src:url('../../brand/fonts/Satoshi-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Satoshi';src:url('../../brand/fonts/Satoshi-Medium.woff2') format('woff2');font-weight:500 600;font-display:swap}
+@font-face{font-family:'Satoshi';src:url('../../brand/fonts/Satoshi-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Satoshi';src:url('../../brand/fonts/Satoshi-Black.woff2') format('woff2');font-weight:800 900;font-display:swap}
+@font-face{font-family:'Giften';src:url('../../brand/fonts/Giften.woff') format('woff');font-display:swap}
+:root{
+  --bg:#f1f4ee;--panel:#fff;--ink:#14211B;--muted:#5d6b62;--line:#d7dfd5;
+  --deep:#22372B;--field:radial-gradient(120% 90% at 50% 0%,#2F4A3A 0%,#22372B 45%,#14211B 100%);
+  --stripes:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 38px,rgba(0,0,0,.04) 38px 76px);
+  --lime:#86c440;--limed:#3f8418;--limesoft:#eaf5dc;--sun:#e3e875;
+  --good:#1e7d45;--goodbg:#e3f3e9;--warn:#a86500;--warnbg:#fbefd9;--bad:#b42318;--badbg:#fbe4e1;--na:#8a958d;--nabg:#eceeeb;
+  --shadow:0 1px 2px rgba(20,33,27,.06),0 6px 18px rgba(20,33,27,.07);
+  --r:16px;--font:"Satoshi",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.4}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.hide{display:none!important}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:var(--stripes),var(--field);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;box-shadow:0 4px 18px rgba(20,33,27,.22)}
+.hrow{display:flex;align-items:center;gap:12px;max-width:820px;margin:0 auto}
+.hrow img{height:34px;width:auto;display:block}
+.htitle{margin-left:auto;text-align:right}
+.htitle b{display:block;font-family:'Giften',var(--font);font-weight:400;font-size:19px;letter-spacing:.3px;line-height:1.05}
+.htitle span{font-size:12px;opacity:.72}
+.pbar{max-width:820px;margin:10px auto 0;height:6px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--lime),var(--sun));border-radius:9px;transition:width .4s}
+.saved{position:fixed;right:14px;top:calc(env(safe-area-inset-top) + 66px);z-index:30;background:var(--deep);color:#fff;font-size:12px;padding:4px 10px;border-radius:20px;opacity:0;transition:opacity .3s;pointer-events:none}
+.saved.on{opacity:.92}
+
+main{max-width:820px;margin:0 auto;padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
+section.tab{display:none;animation:fade .25s ease}
+section.tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+h2{font-size:22px;margin:4px 2px 12px;font-weight:800;letter-spacing:-.2px}
+h3{font-size:16px;margin:0 0 8px;font-weight:700}
+.card{background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;margin:0 0 12px;border:1px solid rgba(20,33,27,.04)}
+.muted{color:var(--muted)}.small{font-size:13px}
+.row{display:flex;gap:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* hero */
+.hero{background:var(--stripes),var(--field);color:#fff;border-radius:20px;padding:18px;margin-bottom:12px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;background:var(--sun);opacity:.16}
+.hero .k{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--lime);font-weight:700}
+.hero h1{font-family:'Giften',var(--font);font-weight:400;font-size:30px;line-height:1.05;margin:6px 0 4px}
+.hero p{margin:0;opacity:.8;font-size:14px}
+.hero .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;position:relative;z-index:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:40px;padding:9px 14px;font-weight:700;font-size:14px;text-decoration:none;background:rgba(255,255,255,.12);color:#fff}
+.pill.lime{background:var(--lime);color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+.stat{background:var(--panel);border-radius:14px;padding:10px 8px;text-align:center;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:22px;font-weight:800}
+.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.stat.iss b{color:var(--bad)}.stat.fu b{color:var(--warn)}.stat.ok b{color:var(--good)}
+
+.field{display:block;margin:0 0 10px}
+.field>span{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:0 0 4px}
+input[type=text],input[type=date],input[type=time],input[type=tel],input[type=email],input:not([type]),textarea,select{width:100%;border:1.5px solid var(--line);background:#fbfcfa;border-radius:12px;padding:11px 12px;font-size:16px;outline:none;transition:border .15s}
+input:focus,textarea:focus,select:focus{border-color:var(--lime);background:#fff}
+textarea{min-height:84px;resize:vertical}
+
+.specs{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:12px;overflow:hidden}
+.specs div{background:#fff;padding:9px 10px}
+.specs b{display:block;font-size:15px}
+.specs span{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.stack{display:flex;flex-direction:column;gap:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin-top:4px}
+.stack div{display:flex;justify-content:space-between;padding:9px 12px;font-size:14px}
+.stack .l1{background:#2f7a2a;color:#fff}.stack .l2{background:#3c5a46;color:#fff}.stack .l3{background:#9aa39a;color:#fff}.stack .l4{background:#c6b79a}.stack .l5{background:#e0e0db}
+.stack .tot{background:var(--ink);color:#fff;font-weight:800}
+
+.flag{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.flag:last-child{border:0}
+.flag .ic{flex:none;width:26px;height:26px;border-radius:50%;background:var(--warnbg);color:var(--warn);display:grid;place-items:center;font-weight:900;font-size:14px}
+.flag b{display:block;font-size:14.5px}
+.flag span{font-size:13.5px;color:var(--muted)}
+
+/* contacts */
+.ct{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ct:last-child{border:0}
+.av{flex:none;width:38px;height:38px;border-radius:50%;background:var(--limesoft);color:var(--limed);display:grid;place-items:center;font-weight:800}
+.ct .who{flex:1;min-width:0}
+.ct .who b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct .who span{font-size:12.5px;color:var(--muted)}
+.ib{width:38px;height:38px;border-radius:50%;border:0;background:var(--limesoft);display:grid;place-items:center;text-decoration:none;font-size:17px;color:var(--limed)}
+.ib.off{opacity:.3;pointer-events:none}
+.btn{border:0;border-radius:12px;padding:12px 14px;font-weight:700;background:var(--deep);color:#fff;display:inline-flex;gap:8px;align-items:center;justify-content:center}
+.btn.ghost{background:var(--limesoft);color:var(--limed)}
+.btn.lime{background:var(--lime);color:var(--ink)}
+.btn.red{background:var(--badbg);color:var(--bad)}
+.btn.w{width:100%}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns .btn{flex:1 1 140px}
+
+/* checklist */
+.filters{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:30px;padding:7px 12px;font-size:13.5px;font-weight:700;color:var(--muted)}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sec{background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);margin:0 0 12px;overflow:hidden}
+.sech{display:flex;align-items:center;gap:10px;padding:13px 14px;border:0;background:none;width:100%;text-align:left}
+.sech .si{width:34px;height:34px;border-radius:10px;background:var(--limesoft);display:grid;place-items:center;font-size:18px;flex:none}
+.sech b{font-size:16px;flex:1}
+.sech .cnt{font-size:12.5px;color:var(--muted);font-weight:700}
+.sech .ring{width:26px;height:26px;flex:none}
+.sech .chev{transition:transform .2s;color:var(--muted)}
+.sec.open .chev{transform:rotate(90deg)}
+.secb{display:none;border-top:1px solid var(--line)}
+.sec.open .secb{display:block}
+.it{padding:12px 14px;border-bottom:1px solid var(--line);position:relative}
+.it:last-child{border:0}
+.it:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:transparent}
+.it.s-ok:before{background:var(--good)}.it.s-issue:before{background:var(--bad)}.it.s-fu:before{background:var(--warn)}.it.s-na:before{background:var(--na)}
+.it .t{font-weight:700;font-size:15px;display:flex;gap:6px;align-items:flex-start}
+.it .t .fl{flex:none;font-size:11px;font-weight:800;background:var(--warnbg);color:var(--warn);border-radius:6px;padding:2px 6px;margin-top:1px;letter-spacing:.3px}
+.it .d{font-size:13.5px;color:var(--muted);margin:3px 0 8px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 0;font-size:13px;font-weight:700;color:var(--muted)}
+.seg button.ok[aria-pressed=true]{background:var(--goodbg);border-color:var(--good);color:var(--good)}
+.seg button.issue[aria-pressed=true]{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.seg button.fu[aria-pressed=true]{background:var(--warnbg);border-color:var(--warn);color:var(--warn)}
+.seg button.na[aria-pressed=true]{background:var(--nabg);border-color:var(--na);color:#555}
+.it .more{display:flex;gap:8px;margin-top:8px;align-items:flex-start}
+.it .more textarea{min-height:42px;padding:9px 11px;font-size:15px}
+.it .more input{padding:9px 11px;font-size:15px}
+.camb{flex:none;width:44px;height:42px;border-radius:12px;border:1.5px solid var(--line);background:#fff;display:grid;place-items:center;font-size:19px;position:relative}
+.camb i{position:absolute;top:-6px;right:-6px;background:var(--lime);color:var(--ink);font-style:normal;font-size:11px;font-weight:800;border-radius:10px;padding:1px 6px}
+.thumbs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.thumbs img{width:58px;height:58px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+
+/* measure */
+.mrow{display:grid;grid-template-columns:1fr 104px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border:0}
+.mrow b{font-size:14.5px;display:block}
+.mrow .pl{font-size:12.5px;color:var(--muted)}
+.mrow input{text-align:center;padding:9px 6px}
+.diff{font-size:12.5px;font-weight:800;margin-top:2px}
+.diff.g{color:var(--good)}.diff.w{color:var(--warn)}.diff.b{color:var(--bad)}
+.shot{display:grid;grid-template-columns:1fr 92px 92px 32px;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.shot input{padding:8px 6px;font-size:15px}
+.shot .res{font-size:12.5px;text-align:right;font-weight:700}
+.x{border:0;background:none;color:var(--muted);font-size:20px;padding:0}
+.tog{display:flex;gap:10px;align-items:center;font-size:14px;padding:6px 0}
+.tog input{width:22px;height:22px;accent-color:var(--limed)}
+
+/* map */
+.mapwrap{position:relative;height:min(62vh,560px);background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);touch-action:none;border:1px solid var(--line)}
+.mapin{position:absolute;left:0;top:0;transform-origin:0 0}
+.mapin img{display:block;width:900px;height:auto;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.pin{position:absolute;width:30px;height:30px;margin:-30px 0 0 -15px;transform-origin:50% 100%}
+.pin div{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.35);border:2px solid #fff}
+.pin span{transform:rotate(45deg);color:#fff;font-weight:800;font-size:13px}
+.maptools{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;z-index:3}
+.maptools .btn{box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.addmode .mapwrap{outline:3px solid var(--lime)}
+.hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:13px;padding:6px 12px;border-radius:20px;z-index:3;white-space:nowrap}
+.legend{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.legend span{font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;background:#fff;border-radius:20px;padding:4px 10px;box-shadow:var(--shadow)}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.pl-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.pl-item:last-child{border:0}
+.pnum{flex:none;width:28px;height:28px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+
+/* photos */
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pgrid figure{margin:0;position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#dde3da}
+.pgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.pgrid figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 5px;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{text-align:center;padding:28px 10px;color:var(--muted)}
+.empty div{font-size:38px;margin-bottom:6px}
+
+/* sheet / modal */
+.scrim{position:fixed;inset:0;background:rgba(10,18,14,.5);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.scrim.on{display:flex;animation:fade .2s}
+.sheet{background:var(--bg);width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet .grab{width:42px;height:5px;border-radius:4px;background:#c5ccc3;margin:4px auto 12px}
+.sheet img.big{width:100%;border-radius:14px;display:block;margin-bottom:10px}
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.cats button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:9px 4px;font-size:13px;font-weight:700}
+.cats button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+
+/* report */
+.rep{background:#fff;border-radius:var(--r);box-shadow:var(--shadow);padding:18px;font-size:14.5px}
+.rep .rh{display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--lime);padding-bottom:10px;margin-bottom:12px}
+.rep .rh img{height:38px}
+.rep .rh .tt{margin-left:auto;text-align:right}
+.rep .rh .tt b{display:block;font-size:17px}
+.rep h4{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--limed);margin:16px 0 6px}
+.rep table{width:100%;border-collapse:collapse;font-size:13.5px}
+.rep td,.rep th{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.rep th{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.tag{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px}
+.tag.issue{background:var(--badbg);color:var(--bad)}.tag.fu{background:var(--warnbg);color:var(--warn)}.tag.ok{background:var(--goodbg);color:var(--good)}.tag.na{background:var(--nabg);color:#555}
+.rep .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rep .ph figure{margin:0}.rep .ph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}
+.rep .ph figcaption{font-size:11px;color:var(--muted)}
+
+/* bottom nav */
+nav.bn{position:fixed;left:0;right:0;bottom:0;z-index:25;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+nav.bn .in{display:grid;grid-template-columns:repeat(6,1fr);width:100%;max-width:640px}
+nav.bn button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:700;color:var(--muted);padding:4px 0;position:relative}
+nav.bn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav.bn button[aria-current=true]{color:var(--limed)}
+nav.bn button[aria-current=true]:before{content:"";position:absolute;top:-6px;width:28px;height:3px;border-radius:3px;background:var(--lime)}
+nav.bn .bd{position:absolute;top:0;left:calc(50% + 6px);background:var(--bad);color:#fff;font-size:10px;border-radius:9px;padding:0 5px;min-width:16px}
+
+@media (min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}.pgrid{grid-template-columns:repeat(4,1fr)}}
+@media print{
+  header,nav.bn,.saved,.noprint,section.tab:not(#t-report){display:none!important}
+  section#t-report{display:block!important}
+  body,main{background:#fff;padding:0;margin:0;max-width:none}
+  .rep{box-shadow:none;padding:0}
+  .rep tr,.rep figure{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <img src="../../brand/turf-tek-logo-white.png" alt="Turf Tek">
+    <div class="htitle"><b>Site Visit</b><span>Dryden Street School</span></div>
+  </div>
+  <div class="pbar"><i id="pbar"></i></div>
+</header>
+<div class="saved" id="saved">Saved ✓</div>
+
+<main>
+<!-- ============ VISIT ============ -->
+<section class="tab on" id="t-visit">
+  <div class="hero">
+    <div class="k">Pre-construction site visit</div>
+    <h1>Dryden Street School</h1>
+    <p>545 Dryden St · Westbury, NY 11590</p>
+    <div class="acts">
+      <a class="pill lime" id="dirBtn" href="https://maps.apple.com/?daddr=545+Dryden+St,+Westbury,+NY+11590" target="_blank" rel="noopener">➤ Directions</a>
+      <a class="pill" href="../" >Layout app</a>
+      <button class="pill" data-go="checklist">Start checklist →</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat ok"><b id="stOk">0</b><span>Good</span></div>
+    <div class="stat iss"><b id="stIss">0</b><span>Issues</span></div>
+    <div class="stat fu"><b id="stFu">0</b><span>Follow up</span></div>
+    <div class="stat"><b id="stLeft">0</b><span>Left</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Meeting</h3>
+    <div class="grid2">
+      <label class="field"><span>Date</span><input type="date" data-meta="date"></label>
+      <label class="field"><span>Time</span><input type="time" data-meta="time"></label>
+    </div>
+    <label class="field"><span>Weather / ground</span><input data-meta="weather" placeholder="e.g. 34°, ground frozen 2&quot;, dry"></label>
+    <label class="field" style="margin:0"><span>Who's here</span><input data-meta="attendees" placeholder="Names, companies"></label>
+  </div>
+
+  <div class="card">
+    <h3>Heads up — from the job files</h3>
+    <div class="muted small" style="margin-bottom:4px">Things in the paperwork that don't line up. Each one is also in the checklist.</div>
+    <div id="flags"></div>
+  </div>
+
+  <div class="card">
+    <h3>Job at a glance</h3>
+    <div class="specs">
+      <div><span>Burke order</span><b>265997</b></div>
+      <div><span>Drawing</span><b>119-206085-2</b></div>
+      <div><span>ARP estimate</span><b>EST6767454</b></div>
+      <div><span>Wage</span><b>Prevailing</b></div>
+      <div><span>Structure</span><b>50'-0" × 48'-5"</b></div>
+      <div><span>Posts</span><b>5" · Nucleus</b></div>
+      <div><span>Holes</span><b>27 posts + 24 events</b></div>
+      <div><span>Ages</span><b>2 – 5</b></div>
+      <div><span>Burke site area</span><b>2,930 sf</b></div>
+      <div><span>Turf (estimate)</span><b>3,071 sf</b></div>
+      <div><span>Use zone</span><b>2,415 sf · 196.6' perim.</b></div>
+      <div><span>Max / fall height</span><b>19'-9" / 6'-10"</b></div>
+      <div><span>Playground crew</span><b>120 hr + 24 hr lead</b></div>
+      <div><span>Turf crew</span><b>~2 days</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Dig depth · 7¾" below finished grade</h3>
+    <div class="muted small">Demo and excavation are by others. The layers from the estimate:</div>
+    <div class="stack">
+      <div class="l5"><span>Turf (Burke Turf, by others) — <i>height not in files</i></span><b>~1½"</b></div>
+      <div class="l4"><span>Safety pad — under structure only</span><b>1¼"</b></div>
+      <div class="l3"><span>3/8 bluestone drainage</span><b>1"</b></div>
+      <div class="l2"><span>RCA base, tamped to 95%</span><b>4"</b></div>
+      <div class="tot"><span>Total below finished grade</span><b>7¾"</b></div>
+    </div>
+    <div class="muted small" style="margin-top:8px">Outside the pad area the stack is 6½". Turf ties into existing PIP — finish flush.</div>
+  </div>
+
+  <div class="card">
+    <h3>Materials on the estimate</h3>
+    <div class="specs">
+      <div><span>RCA</span><b>50 yd</b></div>
+      <div><span>3/8 bluestone</span><b>15 yd</b></div>
+      <div><span>Concrete</span><b>84 bags</b></div>
+      <div><span>Nailer board</span><b>150 LF (scope 250)</b></div>
+      <div><span>Seam tape</span><b>300 LF</b></div>
+      <div><span>Quartz infill</span><b>0s + 1s, 1 lb/sf</b></div>
+      <div><span>Equipment</span><b>Skid steer, tamper</b></div>
+      <div><span>Trucks</span><b>Box, dump, large</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:2px"><h3 style="margin:0">Contacts</h3><button class="btn ghost" id="addCt" style="padding:8px 12px">+ Add</button></div>
+    <div id="contacts"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">General notes</h3><button class="btn ghost noprint" id="micBtn" style="padding:8px 12px">🎤 Dictate</button></div>
+    <textarea id="notes" style="margin-top:8px;min-height:120px" placeholder="Anything else from the meeting…"></textarea>
+  </div>
+</section>
+
+<!-- ============ CHECKLIST ============ -->
+<section class="tab" id="t-checklist">
+  <h2>Checklist</h2>
+  <div class="filters" id="filters">
+    <button class="chip" data-f="all" aria-pressed="true">All</button>
+    <button class="chip" data-f="open">Not done</button>
+    <button class="chip" data-f="issue">Issues</button>
+    <button class="chip" data-f="fu">Follow up</button>
+    <button class="chip" data-f="flag">⚠ From files</button>
+  </div>
+  <div id="secs"></div>
+  <div class="btns noprint" style="margin-top:4px"><button class="btn ghost" id="openAll">Open all</button><button class="btn ghost" id="closeAll">Close all</button></div>
+</section>
+
+<!-- ============ MEASURE ============ -->
+<section class="tab" id="t-measure">
+  <h2>Measure</h2>
+  <div class="card">
+    <h3>Site border vs. Burke's drawing</h3>
+    <div class="muted small" style="margin-bottom:4px">Plan numbers are scaled off Burke's footing plan (1" = 8'), so they're approximate. Enter tapes like <b>34 11</b>, <b>34'-11"</b> or <b>34.9</b>.</div>
+    <div id="mBorder"></div>
+  </div>
+  <div class="card">
+    <h3>Burke's tie dimensions</h3>
+    <div class="muted small" style="margin-bottom:4px">From the border corners at the parking-lot notch to the two posts of the right-hand deck. Check that the corners exist where Burke drew them.</div>
+    <div id="mTie"></div>
+  </div>
+  <div class="card">
+    <h3>Site measurements</h3>
+    <div id="mSite"></div>
+    <button class="btn ghost w" id="addMeas" style="margin-top:8px">+ Add a measurement</button>
+  </div>
+  <div class="card">
+    <h3>Grade shots</h3>
+    <div class="muted small">Shoot a benchmark, then each spot. Readings in feet-inches or decimal feet.</div>
+    <div class="grid2" style="margin-top:10px">
+      <label class="field"><span>Benchmark</span><input id="bmName" placeholder="e.g. top of PIP"></label>
+      <label class="field"><span>BM rod reading</span><input id="bmRead" inputmode="decimal" placeholder="4 6"></label>
+    </div>
+    <label class="tog"><input type="checkbox" id="bmFG"> Benchmark = finished grade (show cut/fill to 7¾")</label>
+    <div class="shot" style="border-bottom:2px solid var(--line);font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase"><span>Spot</span><span>Reading</span><span style="text-align:right">Result</span><span></span></div>
+    <div id="shots"></div>
+    <button class="btn ghost w" id="addShot" style="margin-top:8px">+ Add a shot</button>
+  </div>
+</section>
+
+<!-- ============ MAP ============ -->
+<section class="tab" id="t-map">
+  <h2>Site map</h2>
+  <div class="mapwrap" id="mapwrap">
+    <div class="mapin" id="mapin"><img id="mapimg" src="site-plan.jpg" alt="Burke site plan"><div id="pins"></div></div>
+    <div class="hint hide" id="mapHint">Tap the map to drop a pin</div>
+    <div class="maptools noprint">
+      <button class="btn lime" id="pinBtn" style="flex:1">📍 Drop a pin</button>
+      <button class="btn" id="fitBtn">Fit</button>
+    </div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="card"><h3>Pins</h3><div id="pinList"></div></div>
+</section>
+
+<!-- ============ PHOTOS ============ -->
+<section class="tab" id="t-photos">
+  <h2>Photos</h2>
+  <div class="card">
+    <div class="muted small" style="margin-bottom:10px">Shot list: all four sides of the site, truck access and gate, the PIP tie-in edge, existing structure, overhead branches, drains and utilities, and where material gets dropped.</div>
+    <button class="btn lime w" id="addPhoto">📷 Take or add photos</button>
+  </div>
+  <div class="pgrid" id="pgrid"></div>
+</section>
+
+<!-- ============ REPORT ============ -->
+<section class="tab" id="t-report">
+  <h2 class="noprint">Report</h2>
+  <div class="card noprint">
+    <label class="tog"><input type="checkbox" id="unbranded"> Plain report (no Turf Tek logo) — for outside companies</label>
+    <label class="tog"><input type="checkbox" id="repPhotos" checked> Include photos</label>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn lime" id="shareBtn">↗ Share summary</button>
+      <button class="btn" id="printBtn">🖨 Save PDF</button>
+    </div>
+  </div>
+  <div class="card noprint">
+    <h3>For the layout app</h3>
+    <div class="muted small" style="margin-bottom:10px">Everything here is saved on this phone. Export a file to keep it, move it to another phone, or bring it into the Dryden layout app.</div>
+    <div class="btns">
+      <button class="btn ghost" id="expBtn">⬇ Export visit file</button>
+      <button class="btn ghost" id="impBtn">⬆ Import</button>
+    </div>
+    <button class="btn red w" id="resetBtn" style="margin-top:8px">Clear this visit</button>
+  </div>
+  <div class="rep" id="rep"></div>
+</section>
+</main>
+
+<nav class="bn">
+  <div class="in">
+    <button data-tab="visit" aria-current="true"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Visit</button>
+    <button data-tab="checklist"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg>Checklist<span class="bd hide" id="bdIss"></span></button>
+    <button data-tab="measure"><svg viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6.5 8v3M10.5 8v4M14.5 8v3M18.5 8v4"/></svg>Measure</button>
+    <button data-tab="map"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0113 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Map</button>
+    <button data-tab="photos"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photos</button>
+    <button data-tab="report"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Report</button>
+  </div>
+</nav>
+
+<div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+<input type="file" id="fileIn" accept="image/*" multiple hidden>
+<input type="file" id="impIn" accept=".json,application/json" hidden>
+
+<script>
+"use strict";
+/* ---------- job content ---------- */
+const KEY='dry_sitevisit_v1';
+const FLAGS=[
+ ['RCA depth: 4" or 6"?','The scope says RCA at 4"; the materials line says "RCA in at 6"". 50 yd fits 4" over 3,071 sf. At 6" the dig would be ~9¾".'],
+ ['Turf pile height isn\'t in the files','"Burke Turf (supplied by others)". 7¾" only works if the turf is ~1½". Confirm with Burke/ARP.'],
+ ['Pad is under the structure only','Outside the pad the stack is 6½" — dig 1¼" less there or bring the stone up.'],
+ ['Tie into existing PIP','Turf has to finish flush with the existing poured rubber. Shoot the PIP height.'],
+ ['Nailer board: 250 LF or 150 LF?','Scope says 250 LF; materials list has 150 LF.'],
+ ['Turf 3,071 sf vs. Burke area 2,930 sf','Confirm where the turf limits actually are.'],
+ ['Concrete looks short','84 bags is about 2 yd³ (80-lb bags). The footings work out to roughly 7.5 yd³.'],
+ ['Shade post depth conflict','Left shade 60", right 45" on a 15" extension, vs. the 48" shade-sheet minimum. Also the left posts carry a double label (212S/216S).'],
+ ['Border is approximate','Burke\'s note: the site drawing may not truly represent the area. Walk it.']
+];
+const SECS=[
+ {id:'a',ic:'🤝',t:'Arrive & meet',items:[
+  ['a1','Sign in at the main office','Visitor badge, where to report each morning.'],
+  ['a2','Meet the school facilities contact','Get name and cell — add to Contacts.'],
+  ['a3','Who approves changes on site?','Who can OK a field change, and who signs off at the end.'],
+  ['a4','Who else is involved?','ARP, Burke rep, excavator, district, surfacing.']]},
+ {id:'b',ic:'📅',t:'Schedule & school rules',items:[
+  ['b1','Start date','','date'],
+  ['b2','Allowed work hours','Start/stop times, Saturdays?','text'],
+  ['b3','School in session around the site?','Recess, arrival and dismissal times to keep trucks out.'],
+  ['b4','Noise & equipment limits','Near classrooms, testing days.'],
+  ['b5','Crew clearance / ID needed?','Background checks, fingerprinting, sign-in each day.'],
+  ['b6','Prevailing wage paperwork','Rate sheet posting, certified payroll contact (crew as carpenters).'],
+  ['b7','Holiday / winter break closures','Dates the building or gates are locked.'],
+  ['b8','Backup Turf Tek lead named','Who runs it day to day if I\'m out on leave.']]},
+ {id:'c',ic:'🚚',t:'Access & staging',items:[
+  ['c1','Truck route & gate','Gate location and width (measure it), turning room.'],
+  ['c2','Skid steer path','Protect pavement and existing PIP — mats or plywood?'],
+  ['c3','RCA & bluestone drop spot','50 yd RCA + 15 yd bluestone — can a dump truck reach?'],
+  ['c4','Burke shipment staging','Where boxes go, is it secure overnight?'],
+  ['c5','Dumpster / debris','Removal of debris generated is in our scope.'],
+  ['c6','Overnight equipment storage','Where the skid steer and tamper stay, locking.'],
+  ['c7','Crew parking',''],
+  ['c8','Overhead wires & branches on the route',''],
+  ['c9','Water for mixing concrete','Hose bib location and distance.'],
+  ['c10','Power available?','Outlet location.'],
+  ['c11','Bathrooms for crew','Or order a port-a-john.']]},
+ {id:'d',ic:'⚡',t:'Utilities & underground',items:[
+  ['d1','811 ticket (Dig Safely NY)','Ticket # and clear date.','text'],
+  ['d2','School\'s private lines','Irrigation, site lighting, drains, sprinkler heads, sign power — 811 won\'t mark these.'],
+  ['d3','Drains / catch basins near the pad',''],
+  ['d4','Rock, fill or old foundations?','Shade footings go down to ~60".']]},
+ {id:'e',ic:'🏫',t:'Existing conditions',items:[
+  ['e1','What\'s there now','Surface type and condition.','text'],
+  ['e2','Demo (by others) — status','Done? When?'],
+  ['e3','Excavation (by others) — who & when','Make sure they\'re digging to 7¾".'],
+  ['e4','Existing structure stays — protect it','Distance to new use zone.'],
+  ['e5','Existing PIP tie-in edge','Where it is, condition, edge detail — photo it.'],
+  ['e6','Trees over the use zone','Branches need 84" clear above the use zone (Burke).'],
+  ['e7','Low spots / where water goes',''],
+  ['e8','Sun on the slides','Burke: keep slides out of direct sun at play times.'],
+  ['e9','Frozen ground / cold-weather concrete','Blankets, heat, accelerator?']]},
+ {id:'f',ic:'📐',t:'Grade & surfacing',items:[
+  ['f1','Dig 7¾" below finished grade','Confirm with the excavator.'],
+  ['f2','RCA 4" or 6"?','Scope 4", materials line 6". Get Kate / ARP to settle it.',null,1],
+  ['f3','Turf pile height','Not in the files — 1½" assumed. Confirm with Burke / ARP.','text',1],
+  ['f4','Pad only under the structure','Outside: dig 1¼" less, or keep 7¾" and add stone.',null,1],
+  ['f5','Finish flush with existing PIP','Shoot the PIP height (Measure tab).',null,1],
+  ['f6','Finished grade benchmark','Curb, PIP, building? Agree on it with everyone.','text'],
+  ['f7','Nailer board run','Where they go. Scope 250 LF vs. 150 LF on materials.',null,1],
+  ['f8','Turf limits','Turf 3,071 sf vs. Burke area 2,930 sf.',null,1]]},
+ {id:'g',ic:'📏',t:'Layout check',items:[
+  ['g1','Walk Burke\'s border','Drawn border is approximate — does it match the ground?',null,1],
+  ['g2','Find the tie-dimension corners','Notch corners by the parking lot (Measure tab).'],
+  ['g3','Use zone clear','Existing structure, fences, benches, light poles.'],
+  ['g4','50\' × 48\'-5" fits with use zone',''],
+  ['g5','Orientation matches the plan','North arrow, building on the left, parking lot on the right.'],
+  ['g6','Where to set control stakes','Spots the excavator won\'t disturb.']]},
+ {id:'h',ic:'🕳️',t:'Footings & concrete',items:[
+  ['h1','51 holes — auger or hand dig?','27 posts + 24 play events. Can a machine get in?'],
+  ['h2','Shade post depth','60" / 45"+15" ext vs. 48" minimum — ask Burke.',null,1],
+  ['h3','Shade posts double label','Left posts marked 212S / 216S.',null,1],
+  ['h4','Concrete quantity','84 bags (~2 yd³) vs. ~7.5 yd³ figured. Truck or more bags?',null,1],
+  ['h5','Where hole spoils go',''],
+  ['h6','Soil type','Sandy or loose soil = double the footing diameter (Burke).']]},
+ {id:'i',ic:'📦',t:'Delivery & materials',items:[
+  ['i1','Burke delivery date & who receives','Order 265997.','text'],
+  ['i2','Count boxes against the packing list',''],
+  ['i3','Safety pad (by others)','Who supplies, when it lands.'],
+  ['i4','Burke Turf (by others)','Delivery date, roll widths/lengths.'],
+  ['i5','Quartz, seam tape, staples','300 LF seam tape, galvanized staples on hand.']]},
+ {id:'j',ic:'🦺',t:'Safety & security',items:[
+  ['j1','Construction fence around the work zone','Who provides it?'],
+  ['j2','Kid & staff paths past the site',''],
+  ['j3','Open holes overnight','Covered / fenced plan.'],
+  ['j4','Nearest hospital, first aid, AED',''],
+  ['j5','School rules for contractors','Smoking, phones, music, language.']]},
+ {id:'k',ic:'✅',t:'Wrap up',items:[
+  ['k1','Recap open questions before leaving',''],
+  ['k2','Who sends answers, by when','','text'],
+  ['k3','Next visit / start confirmed',''],
+  ['k4','Photos taken','All four sides, access, PIP edge, utilities.']]}
+];
+const ALL=[];SECS.forEach(s=>s.items.forEach(i=>ALL.push({id:i[0],t:i[1],d:i[2]||'',f:i[3]||null,flag:!!i[4],sec:s.id})));
+const BYID=Object.fromEntries(ALL.map(i=>[i.id,i]));
+const BORDER=[
+ ['bW','West side (along existing structure)',63*12+1],
+ ['bN','North side',34*12+11],
+ ['bNi','Notch — down from north side',18*12+6],
+ ['bNE','Notch top (toward parking lot)',22*12+6],
+ ['bE','East side (parking lot)',28*12+2],
+ ['bSE','Bottom of east lobe',20*12+11],
+ ['bSn','Step down at south',16*12+6],
+ ['bS','South side',38*12+2]];
+const TIES=[
+ ['t1','Inner notch corner → left deck post',11*12+5],
+ ['t2','Inner notch corner → right deck post',12*12+4],
+ ['t3','Outer corner → left deck post',24*12+8],
+ ['t4','Outer corner → right deck post',21*12+2]];
+const SITE0=[
+ ['sGate','Gate / access opening width'],
+ ['sExist','New site edge → existing structure'],
+ ['sPIP','Existing PIP top above current grade'],
+ ['sDig','Current ground → finished grade'],
+ ['sTree','Lowest branch over use zone'],
+ ['sWater','Water source → site'],
+ ['sDrop','Material drop → site']];
+const CATS={access:['Access','#2f6fb3','🚚'],utility:['Utility','#d9480f','⚡'],staging:['Staging','#7b4fc4','📦'],hazard:['Hazard','#c92a2a','⚠️'],grade:['Grade','#2b8a3e','📐'],note:['Note','#495057','📝']};
+const CT0=[
+ {role:'School facilities',name:'',phone:'',email:''},
+ {role:'ARP — salesperson',name:'Chris Triolo',phone:'',email:''},
+ {role:'ARP — estimator',name:'Kate Wallace',phone:'',email:''},
+ {role:'ARP office (Ronkonkoma)',name:'American Recreational Products',phone:'631-244-0011',email:''},
+ {role:'BCI Burke',name:'Burke customer service',phone:'920-921-9220',email:''},
+ {role:'Excavation (by others)',name:'',phone:'',email:''}];
+
+/* ---------- state ---------- */
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function fresh(){return{v:1,job:'dryden',meta:{date:today(),time:'',weather:'',attendees:''},items:{},meas:{},extraMeas:[],shots:{bm:'',bmRead:'',fg:false,list:[]},pins:[],contacts:JSON.parse(JSON.stringify(CT0)).map((c,i)=>({...c,id:'c'+i})),notes:'',open:['a'],unbranded:false}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+let saveT;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S));flash()}catch(e){alert('Could not save — phone storage may be full.')}},250);refreshCounts()}
+function flash(){const el=document.getElementById('saved');el.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(()=>el.classList.remove('on'),900)}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const it=id=>S.items[id]||(S.items[id]={s:'',note:'',v:''});
+const $=id=>document.getElementById(id);
+
+/* ---------- photo store (IndexedDB) ---------- */
+const DB=new Promise((res,rej)=>{const r=indexedDB.open('dry_sitevisit_photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function tx(mode,fn){const db=await DB;return new Promise((res,rej)=>{const t=db.transaction('p',mode);const st=t.objectStore('p');const out=fn(st);t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out);t.onerror=()=>rej(t.error)})}
+let PH=[];const URLS={};
+async function loadPhotos(){PH=(await tx('readonly',s=>s.getAll()))||[];PH.sort((a,b)=>a.t-b.t);PH.forEach(p=>{if(!URLS[p.id])URLS[p.id]=URL.createObjectURL(p.blob)})}
+function shrink(file){return new Promise(res=>{const img=new Image();img.onload=()=>{const m=1600,sc=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(img.src);res(b)},'image/jpeg',.82)};img.onerror=()=>res(file);img.src=URL.createObjectURL(file)})}
+let photoRef=null;
+function pickPhotos(ref){photoRef=ref;$('fileIn').value='';$('fileIn').click()}
+$('fileIn').onchange=async e=>{const files=[...e.target.files];if(!files.length)return;for(const f of files){const blob=await shrink(f);const p={id:uid(),blob,ref:photoRef||'',cap:'',t:Date.now()};await tx('readwrite',s=>s.put(p));URLS[p.id]=URL.createObjectURL(blob);PH.push(p)}flash();renderAfterPhoto()};
+function renderAfterPhoto(){const tab=cur;if(tab==='checklist')renderChecklist();if(tab==='map'){renderPins();if(sheetPin)openPin(sheetPin)}renderPhotos();refreshCounts()}
+const photosFor=ref=>PH.filter(p=>p.ref===ref);
+function refLabel(ref){if(!ref)return'General';const[k,v]=ref.split(':');if(k==='item')return BYID[v]?BYID[v].t:'Checklist';if(k==='pin'){const i=S.pins.findIndex(p=>p.id===v);return i<0?'Pin':'Pin '+(i+1)}return ref}
+
+/* ---------- tabs ---------- */
+let cur='visit';
+function go(tab){cur=tab;document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+tab));document.querySelectorAll('nav.bn button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));window.scrollTo(0,0);if(tab==='map')requestAnimationFrame(()=>{if(!mapFit)fitMap();renderPins()});if(tab==='report')renderReport();if(tab==='photos')renderPhotos();try{history.replaceState(null,'','#'+tab)}catch(e){}}
+document.querySelectorAll('nav.bn button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
+
+/* ---------- counts ---------- */
+function counts(){let ok=0,iss=0,fu=0,na=0;ALL.forEach(i=>{const s=(S.items[i.id]||{}).s;if(s==='ok')ok++;else if(s==='issue')iss++;else if(s==='fu')fu++;else if(s==='na')na++});return{ok,iss,fu,na,left:ALL.length-ok-iss-fu-na}}
+function refreshCounts(){const c=counts();$('stOk').textContent=c.ok;$('stIss').textContent=c.iss;$('stFu').textContent=c.fu;$('stLeft').textContent=c.left;$('pbar').style.width=((ALL.length-c.left)/ALL.length*100)+'%';const b=$('bdIss');b.textContent=c.iss;b.classList.toggle('hide',!c.iss);SECS.forEach(s=>{const el=document.querySelector('.sec[data-s="'+s.id+'"] .cnt');if(el){const n=s.items.filter(i=>(S.items[i[0]]||{}).s).length;el.textContent=n+'/'+s.items.length;const r=document.querySelector('.sec[data-s="'+s.id+'"] .ring circle.p');if(r)r.style.strokeDashoffset=62.8*(1-n/s.items.length)}})}
+
+/* ---------- visit tab ---------- */
+$('flags').innerHTML=FLAGS.map(f=>`<div class="flag"><div class="ic">!</div><div><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div></div>`).join('');
+document.querySelectorAll('[data-meta]').forEach(el=>{el.value=S.meta[el.dataset.meta]||'';el.oninput=()=>{S.meta[el.dataset.meta]=el.value;save()}});
+$('notes').value=S.notes||'';$('notes').oninput=()=>{S.notes=$('notes').value;save()};
+function renderContacts(){$('contacts').innerHTML=S.contacts.map(c=>{const ini=(c.name||c.role).split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();const tel=(c.phone||'').replace(/[^\d+]/g,'');return`<div class="ct"><div class="av">${esc(ini)}</div><div class="who" data-ct="${c.id}"><b>${esc(c.name||'Tap to add name')}</b><span>${esc(c.role)}${c.phone?' · '+esc(c.phone):''}</span></div><a class="ib ${tel?'':'off'}" href="tel:${tel}" aria-label="Call">📞</a><a class="ib ${tel?'':'off'}" href="sms:${tel}" aria-label="Text">💬</a></div>`}).join('')}
+$('contacts').onclick=e=>{const w=e.target.closest('[data-ct]');if(w)editContact(w.dataset.ct)};
+$('addCt').onclick=()=>{const c={id:uid(),role:'',name:'',phone:'',email:''};S.contacts.push(c);save();renderContacts();editContact(c.id)};
+function editContact(id){const c=S.contacts.find(x=>x.id===id);openSheet(`<h3>Contact</h3>
+ <label class="field"><span>Role / company</span><input id="cRole" value="${esc(c.role)}"></label>
+ <label class="field"><span>Name</span><input id="cName" value="${esc(c.name)}"></label>
+ <label class="field"><span>Phone</span><input id="cPhone" type="tel" value="${esc(c.phone)}"></label>
+ <label class="field"><span>Email</span><input id="cEmail" type="email" value="${esc(c.email)}"></label>
+ <div class="btns"><button class="btn red" id="cDel">Delete</button><button class="btn lime" id="cOk">Done</button></div>`);
+ const up=()=>{c.role=$('cRole').value;c.name=$('cName').value;c.phone=$('cPhone').value;c.email=$('cEmail').value;save();renderContacts()};
+ ['cRole','cName','cPhone','cEmail'].forEach(k=>$(k).oninput=up);$('cOk').onclick=closeSheet;$('cDel').onclick=()=>{if(confirm('Delete this contact?')){S.contacts=S.contacts.filter(x=>x!==c);save();renderContacts();closeSheet()}}}
+/* dictation */
+(function(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const b=$('micBtn');if(!SR){b.onclick=()=>{$('notes').focus()};b.textContent='🎤 Use keyboard mic';return}let rec=null;b.onclick=()=>{if(rec){rec.stop();return}rec=new SR();rec.lang='en-US';rec.continuous=true;rec.interimResults=false;rec.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)t+=e.results[i][0].transcript;if(t){const n=$('notes');n.value=(n.value?n.value.replace(/\s*$/,'')+'\n':'')+t.trim();S.notes=n.value;save()}};rec.onend=()=>{rec=null;b.textContent='🎤 Dictate'};rec.onerror=()=>{};rec.start();b.textContent='■ Stop'}})();
+
+/* ---------- checklist ---------- */
+let filt='all';
+$('filters').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;filt=c.dataset.f;document.querySelectorAll('#filters .chip').forEach(x=>x.setAttribute('aria-pressed',x===c));renderChecklist()};
+function shows(i){const s=(S.items[i.id]||{}).s;if(filt==='open')return!s;if(filt==='issue')return s==='issue';if(filt==='fu')return s==='fu';if(filt==='flag')return i.flag;return true}
+function itemHTML(i){const d=it(i.id);const ph=photosFor('item:'+i.id);
+ const fld=i.f==='date'?`<input type="date" data-v="${i.id}" value="${esc(d.v)}" style="margin-bottom:8px">`:i.f==='text'?`<input data-v="${i.id}" value="${esc(d.v)}" placeholder="Answer" style="margin-bottom:8px">`:'';
+ return`<div class="it ${d.s?'s-'+d.s:''}" data-i="${i.id}"><div class="t">${i.flag?'<span class="fl">⚠ FILES</span>':''}<span>${esc(i.t)}</span></div>${i.d?`<div class="d">${esc(i.d)}</div>`:'<div style="height:8px"></div>'}${fld}
+ <div class="seg">${[['ok','Good'],['issue','Issue'],['fu','Follow up'],['na','N/A']].map(([k,l])=>`<button class="${k}" data-s="${k}" aria-pressed="${d.s===k}">${l}</button>`).join('')}</div>
+ <div class="more"><textarea data-n="${i.id}" rows="1" placeholder="Note">${esc(d.note)}</textarea><button class="camb" data-cam="${i.id}" aria-label="Photo">📷${ph.length?`<i>${ph.length}</i>`:''}</button></div>
+ ${ph.length?`<div class="thumbs">${ph.map(p=>`<img src="${URLS[p.id]}" data-ph="${p.id}" alt="">`).join('')}</div>`:''}</div>`}
+function renderChecklist(){const open=new Set(S.open||[]);$('secs').innerHTML=SECS.map(s=>{const items=s.items.map(x=>BYID[x[0]]).filter(shows);if(!items.length&&filt!=='all')return'';const isOpen=open.has(s.id)||filt!=='all';
+ return`<div class="sec ${isOpen?'open':''}" data-s="${s.id}"><button class="sech"><span class="si">${s.ic}</span><b>${esc(s.t)}</b><span class="cnt"></span><svg class="ring" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke="#e3e9df" stroke-width="3.5"/><circle class="p" cx="13" cy="13" r="10" fill="none" stroke="#86c440" stroke-width="3.5" stroke-dasharray="62.8" stroke-dashoffset="62.8" stroke-linecap="round" transform="rotate(-90 13 13)"/></svg><span class="chev">›</span></button><div class="secb">${items.map(itemHTML).join('')}</div></div>`}).join('')||'<div class="empty"><div>✓</div>Nothing here.</div>';refreshCounts();autosize()}
+function autosize(){document.querySelectorAll('#secs textarea').forEach(t=>{t.style.height='auto';t.style.height=Math.max(42,t.scrollHeight+2)+'px'})}
+$('secs').addEventListener('click',e=>{const h=e.target.closest('.sech');if(h){const sec=h.parentElement;sec.classList.toggle('open');S.open=[...document.querySelectorAll('.sec.open')].map(x=>x.dataset.s);save();autosize();return}
+ const sb=e.target.closest('.seg button');if(sb){const row=sb.closest('.it');const d=it(row.dataset.i);d.s=d.s===sb.dataset.s?'':sb.dataset.s;row.className='it'+(d.s?' s-'+d.s:'');row.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===d.s));if(navigator.vibrate)navigator.vibrate(8);save();if(d.s==='issue'||d.s==='fu'){const ta=row.querySelector('textarea');if(!ta.value)ta.focus()}return}
+ const cam=e.target.closest('[data-cam]');if(cam){pickPhotos('item:'+cam.dataset.cam);return}
+ const im=e.target.closest('[data-ph]');if(im)openPhoto(im.dataset.ph)});
+$('secs').addEventListener('input',e=>{const t=e.target;if(t.dataset.n){it(t.dataset.n).note=t.value;t.style.height='auto';t.style.height=Math.max(42,t.scrollHeight+2)+'px';save()}if(t.dataset.v){it(t.dataset.v).v=t.value;save()}});
+$('openAll').onclick=()=>{S.open=SECS.map(s=>s.id);save();renderChecklist()};$('closeAll').onclick=()=>{S.open=[];save();renderChecklist()};
+
+/* ---------- measurements ---------- */
+function parseFI(s){s=String(s||'').trim().replace(/[″”]/g,'"').replace(/[′’]/g,"'");if(!s)return null;
+ let m=s.match(/^(-?\d+(?:\.\d+)?)\s*$/);if(m&&s.includes('.'))return parseFloat(m[1])*12;
+ const frac=t=>{if(!t)return 0;const f=t.match(/(\d+)\s*\/\s*(\d+)/);return f?(+f[1])/(+f[2]):0};
+ m=s.match(/^(-?\d+)\s*(?:'|ft)?\s*[- ]?\s*(\d+(?:\.\d+)?)?\s*(\d+\s*\/\s*\d+)?\s*(?:"|in)?$/);
+ if(m){const neg=m[1].startsWith('-');const ft=Math.abs(+m[1]);const inch=(m[2]?+m[2]:0)+frac(m[3]);const v=ft*12+inch;return neg?-v:v}
+ m=s.match(/^(\d+(?:\.\d+)?)\s*(?:"|in)$/);if(m)return+m[1];return null}
+function fmtFI(inches){if(inches==null||isNaN(inches))return'';const neg=inches<0;let t=Math.round(Math.abs(inches)*4)/4;let f=Math.floor(t/12),i=t-f*12;const q=i%1;const qs=q===.25?'¼':q===.5?'½':q===.75?'¾':'';i=Math.floor(i);return(neg?'-':'')+(f?f+"'-":'')+i+qs+'"'}
+function diffHTML(meas,plan,tol){if(meas==null)return'';const d=meas-plan;const a=Math.abs(d);const cls=a<=tol?'g':a<=tol*3?'w':'b';return`<div class="diff ${cls}">${a<0.25?'Matches plan':(d>0?'+':'−')+fmtFI(a)+(d>0?' longer':' shorter')}</div>`}
+function mRow(id,label,plan,tol,approx){const v=(S.meas[id]||{}).v||'';const p=parseFI(v);return`<div class="mrow"><div><b>${esc(label)}</b><div class="pl">${plan!=null?'Plan '+(approx?'≈ ':'')+fmtFI(plan):'&nbsp;'}</div><div data-d="${id}">${plan!=null?diffHTML(p,plan,tol):(p!=null?`<div class="diff g">${fmtFI(p)}</div>`:'')}</div></div><input data-m="${id}" data-plan="${plan??''}" data-tol="${tol}" value="${esc(v)}" inputmode="text" placeholder="ft in" autocomplete="off"></div>`}
+function renderMeasure(){$('mBorder').innerHTML=BORDER.map(b=>mRow(b[0],b[1],b[2],12,1)).join('');$('mTie').innerHTML=TIES.map(t=>mRow(t[0],t[1],t[2],2,0)).join('');
+ $('mSite').innerHTML=SITE0.map(s=>mRow(s[0],s[1],null,0)).join('')+S.extraMeas.map(x=>mRow(x.id,x.label,null,0)).join('');renderShots()}
+$('t-measure').addEventListener('input',e=>{const t=e.target;if(t.dataset.m){const id=t.dataset.m;(S.meas[id]||(S.meas[id]={})).v=t.value;const p=parseFI(t.value);const plan=t.dataset.plan===''?null:+t.dataset.plan;$('t-measure').querySelector(`[data-d="${id}"]`).innerHTML=plan!=null?diffHTML(p,plan,+t.dataset.tol):(p!=null?`<div class="diff g">${fmtFI(p)}</div>`:'');save()}});
+$('addMeas').onclick=()=>{const l=prompt('What are you measuring?');if(!l)return;S.extraMeas.push({id:'x'+uid(),label:l});save();renderMeasure()};
+$('bmName').value=S.shots.bm||'';$('bmRead').value=S.shots.bmRead||'';$('bmFG').checked=!!S.shots.fg;
+$('bmName').oninput=()=>{S.shots.bm=$('bmName').value;save()};$('bmRead').oninput=()=>{S.shots.bmRead=$('bmRead').value;save();shotResults()};$('bmFG').onchange=()=>{S.shots.fg=$('bmFG').checked;save();shotResults()};
+function shotRes(read){const bm=parseFI(S.shots.bmRead),r=parseFI(read);if(bm==null||r==null)return'';const rel=bm-r;if(S.shots.fg){const cut=rel+7.75;return Math.abs(cut)<0.25?'<span style="color:var(--good)">At subgrade</span>':cut>0?`<span style="color:var(--bad)">Cut ${fmtFI(cut)}</span>`:`<span style="color:#2f6fb3">Fill ${fmtFI(-cut)}</span>`}return(rel>=0?'+':'−')+fmtFI(Math.abs(rel))+' <span class="muted">vs BM</span>'}
+function renderShots(){$('shots').innerHTML=S.shots.list.map(s=>`<div class="shot" data-sh="${s.id}"><input data-sl value="${esc(s.label)}" placeholder="Spot"><input data-sr value="${esc(s.read)}" placeholder="rod" inputmode="text"><div class="res">${shotRes(s.read)}</div><button class="x" data-sx>×</button></div>`).join('')||'<div class="muted small" style="padding:8px 0">No shots yet.</div>'}
+function shotResults(){document.querySelectorAll('#shots .shot').forEach(r=>{const s=S.shots.list.find(x=>x.id===r.dataset.sh);r.querySelector('.res').innerHTML=shotRes(s.read)})}
+$('addShot').onclick=()=>{const n=S.shots.list.length+1;S.shots.list.push({id:uid(),label:'Spot '+n,read:''});save();renderShots();const ins=$('shots').querySelectorAll('[data-sr]');ins[ins.length-1].focus()};
+$('shots').addEventListener('input',e=>{const r=e.target.closest('.shot');if(!r)return;const s=S.shots.list.find(x=>x.id===r.dataset.sh);if('sl' in e.target.dataset)s.label=e.target.value;if('sr' in e.target.dataset){s.read=e.target.value;r.querySelector('.res').innerHTML=shotRes(s.read)}save()});
+$('shots').addEventListener('click',e=>{if(e.target.closest('[data-sx]')){const r=e.target.closest('.shot');S.shots.list=S.shots.list.filter(x=>x.id!==r.dataset.sh);save();renderShots()}});
+
+/* ---------- map ---------- */
+const MW=900;let MH=704;let view={x:0,y:0,s:1},mapFit=false,adding=false,sheetPin=null;
+const mapwrap=$('mapwrap'),mapin=$('mapin');
+$('mapimg').onload=()=>{MH=$('mapimg').naturalHeight*MW/$('mapimg').naturalWidth;fitMap()};
+function applyView(){mapin.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`;document.querySelectorAll('.pin').forEach(p=>p.style.transform=`scale(${1/view.s})`)}
+function fitMap(){const w=mapwrap.clientWidth,h=mapwrap.clientHeight;if(!w)return;const s=Math.min(w/MW,(h-60)/MH);view={s,x:(w-MW*s)/2,y:Math.max(8,(h-60-MH*s)/2)};mapFit=true;applyView()}
+$('fitBtn').onclick=fitMap;
+$('legend').innerHTML=Object.values(CATS).map(c=>`<span><i style="background:${c[1]}"></i>${c[2]} ${c[0]}</span>`).join('');
+function renderPins(){$('pins').innerHTML=S.pins.map((p,i)=>{const c=CATS[p.cat]||CATS.note;return`<div class="pin" data-pin="${p.id}" style="left:${p.x*MW}px;top:${p.y*MH}px"><div style="background:${c[1]}"><span>${i+1}</span></div></div>`}).join('');applyView();
+ $('pinList').innerHTML=S.pins.length?S.pins.map((p,i)=>{const c=CATS[p.cat]||CATS.note;const n=photosFor('pin:'+p.id).length;return`<div class="pl-item" data-pin="${p.id}"><div class="pnum" style="background:${c[1]}">${i+1}</div><div style="flex:1"><b style="font-size:14.5px">${c[2]} ${c[0]}</b>${n?` <span class="muted small">· ${n} photo${n>1?'s':''}</span>`:''}<div class="muted small">${esc(p.note||'No note')}</div></div></div>`}).join(''):'<div class="muted small">No pins yet. Drop pins for the gate, drop spots, utilities, hazards…</div>'}
+$('pinList').onclick=e=>{const r=e.target.closest('[data-pin]');if(r)openPin(r.dataset.pin)};
+$('pinBtn').onclick=()=>{adding=!adding;document.body.classList.toggle('addmode',adding);$('mapHint').classList.toggle('hide',!adding);$('pinBtn').textContent=adding?'Cancel':'📍 Drop a pin'};
+/* pan / pinch */
+const pts=new Map();let start=null,moved=false;
+mapwrap.addEventListener('pointerdown',e=>{if(e.target.closest('.maptools'))return;mapwrap.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;start={view:{...view},pts:new Map([...pts].map(([k,v])=>[k,{...v}])),tgt:e.target.closest('.pin')}});
+mapwrap.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const P=[...pts.values()],S0=[...start.pts.values()];
+ if(P.length===1&&S0.length===1){const dx=P[0].x-S0[0].x,dy=P[0].y-S0[0].y;if(Math.hypot(dx,dy)>6)moved=true;if(moved){view.x=start.view.x+dx;view.y=start.view.y+dy;applyView()}}
+ else if(P.length>=2&&S0.length>=2){moved=true;const d0=Math.hypot(S0[0].x-S0[1].x,S0[0].y-S0[1].y),d1=Math.hypot(P[0].x-P[1].x,P[0].y-P[1].y);const r=mapwrap.getBoundingClientRect();const c0={x:(S0[0].x+S0[1].x)/2-r.left,y:(S0[0].y+S0[1].y)/2-r.top},c1={x:(P[0].x+P[1].x)/2-r.left,y:(P[0].y+P[1].y)/2-r.top};const s=Math.min(6,Math.max(.25,start.view.s*d1/d0));const k=s/start.view.s;view={s,x:c1.x-(c0.x-start.view.x)*k,y:c1.y-(c0.y-start.view.y)*k};applyView()}});
+function endPtr(e){if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(pts.size===0){if(!moved){if(start.tgt&&!adding)openPin(start.tgt.dataset.pin);else if(adding){const r=mapwrap.getBoundingClientRect();const x=(e.clientX-r.left-view.x)/view.s/MW,y=(e.clientY-r.top-view.y)/view.s/MH;if(x>=0&&x<=1&&y>=0&&y<=1){const p={id:uid(),x,y,cat:'note',note:''};S.pins.push(p);save();$('pinBtn').click();renderPins();openPin(p.id)}}}start=null}else{start={view:{...view},pts:new Map([...pts].map(([k,v])=>[k,{...v}]))}}}
+mapwrap.addEventListener('pointerup',endPtr);mapwrap.addEventListener('pointercancel',endPtr);
+mapwrap.addEventListener('wheel',e=>{e.preventDefault();const r=mapwrap.getBoundingClientRect();const cx=e.clientX-r.left,cy=e.clientY-r.top;const s=Math.min(6,Math.max(.25,view.s*(e.deltaY<0?1.12:1/1.12)));const k=s/view.s;view={s,x:cx-(cx-view.x)*k,y:cy-(cy-view.y)*k};applyView()},{passive:false});
+function openPin(id){const p=S.pins.find(x=>x.id===id);if(!p)return;sheetPin=id;const i=S.pins.indexOf(p)+1;const ph=photosFor('pin:'+id);
+ openSheet(`<h3>Pin ${i}</h3><div class="cats">${Object.entries(CATS).map(([k,c])=>`<button data-cat="${k}" aria-pressed="${p.cat===k}">${c[2]} ${c[0]}</button>`).join('')}</div>
+ <label class="field"><span>Note</span><textarea id="pNote" placeholder="What's here?">${esc(p.note)}</textarea></label>
+ ${ph.length?`<div class="thumbs" style="margin-bottom:10px">${ph.map(x=>`<img src="${URLS[x.id]}" data-ph="${x.id}">`).join('')}</div>`:''}
+ <div class="btns"><button class="btn ghost" id="pCam">📷 Photo</button><button class="btn red" id="pDel">Delete</button><button class="btn lime" id="pOk">Done</button></div>`,()=>{sheetPin=null});
+ $('sheet').querySelector('.cats').onclick=e=>{const b=e.target.closest('[data-cat]');if(!b)return;p.cat=b.dataset.cat;$('sheet').querySelectorAll('[data-cat]').forEach(x=>x.setAttribute('aria-pressed',x===b));save();renderPins()};
+ $('pNote').oninput=()=>{p.note=$('pNote').value;save();renderPins()};$('pCam').onclick=()=>pickPhotos('pin:'+id);$('pOk').onclick=closeSheet;
+ $('pDel').onclick=()=>{if(confirm('Delete this pin?')){S.pins=S.pins.filter(x=>x!==p);PH.filter(x=>x.ref==='pin:'+id).forEach(x=>x.ref='');save();closeSheet();renderPins()}};
+ $('sheet').querySelectorAll('[data-ph]').forEach(im=>im.onclick=()=>openPhoto(im.dataset.ph))}
+
+/* ---------- photos tab ---------- */
+$('addPhoto').onclick=()=>pickPhotos('');
+function renderPhotos(){$('pgrid').innerHTML=PH.length?PH.slice().reverse().map(p=>`<figure data-ph="${p.id}"><img src="${URLS[p.id]}" alt=""><figcaption>${esc(p.cap||refLabel(p.ref))}</figcaption></figure>`).join(''):'<div class="empty" style="grid-column:1/-1"><div>📷</div>No photos yet.</div>'}
+$('pgrid').onclick=e=>{const f=e.target.closest('[data-ph]');if(f)openPhoto(f.dataset.ph)};
+function openPhoto(id){const p=PH.find(x=>x.id===id);if(!p)return;const back=sheetPin;
+ openSheet(`<img class="big" src="${URLS[p.id]}"><label class="field"><span>Caption</span><input id="phCap" value="${esc(p.cap)}" placeholder="What is this?"></label><div class="muted small" style="margin-bottom:10px">Linked to: <b>${esc(refLabel(p.ref))}</b> · ${new Date(p.t).toLocaleString()}</div>
+ <div class="btns"><button class="btn red" id="phDel">Delete</button><button class="btn lime" id="phOk">Done</button></div>`);
+ $('phCap').oninput=async()=>{p.cap=$('phCap').value;await tx('readwrite',s=>s.put(p));flash()};
+ $('phOk').onclick=()=>{closeSheet();renderPhotos();if(back)openPin(back)};
+ $('phDel').onclick=async()=>{if(!confirm('Delete this photo?'))return;await tx('readwrite',s=>s.delete(p.id));PH=PH.filter(x=>x!==p);closeSheet();renderAfterPhoto();if(back)openPin(back)}}
+
+/* ---------- sheet ---------- */
+let onClose=null;
+function openSheet(html,cb){onClose=cb||null;$('sheet').innerHTML='<div class="grab"></div>'+html;$('scrim').classList.add('on')}
+function closeSheet(){$('scrim').classList.remove('on');const f=onClose;onClose=null;if(f)f();if(cur==='checklist')renderChecklist();if(cur==='photos')renderPhotos()}
+$('scrim').onclick=e=>{if(e.target.id==='scrim')closeSheet()};
+
+/* ---------- report ---------- */
+$('unbranded').checked=!!S.unbranded;$('unbranded').onchange=()=>{S.unbranded=$('unbranded').checked;save();renderReport()};$('repPhotos').onchange=renderReport;
+const ST={ok:'Good',issue:'Issue',fu:'Follow up',na:'N/A'};
+function fmtDate(d){if(!d)return'';const[y,m,da]=d.split('-');return new Date(+y,+m-1,+da).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}
+function renderReport(){const c=counts();const pr=(i)=>{const d=S.items[i.id]||{};return`<tr><td><span class="tag ${d.s}">${ST[d.s]}</span></td><td><b>${esc(i.t)}</b>${d.v?`<br>${esc(i.f==='date'?fmtDate(d.v):d.v)}`:''}${d.note?`<br><span class="muted">${esc(d.note)}</span>`:''}</td></tr>`};
+ const issues=ALL.filter(i=>(S.items[i.id]||{}).s==='issue'),fus=ALL.filter(i=>(S.items[i.id]||{}).s==='fu'),done=ALL.filter(i=>['ok','na'].includes((S.items[i.id]||{}).s)&&((S.items[i.id]||{}).note||(S.items[i.id]||{}).v));
+ const openFlags=ALL.filter(i=>i.flag&&!(S.items[i.id]||{}).s);
+ const mm=[...BORDER.map(b=>[b[0],b[1],b[2],1]),...TIES.map(t=>[t[0],t[1],t[2],0]),...SITE0.map(s=>[s[0],s[1],null]),...S.extraMeas.map(x=>[x.id,x.label,null])].filter(m=>(S.meas[m[0]]||{}).v);
+ const head=S.unbranded?`<div class="rh"><div><b style="font-size:18px">Site Visit Report</b></div><div class="tt"><b>Dryden Street School</b><span class="muted small">545 Dryden St, Westbury NY</span></div></div>`:`<div class="rh"><img src="../../brand/turf-tek-logo-deep-spring.png" alt="Turf Tek"><div class="tt"><b>Site Visit · Dryden Street School</b><span class="muted small">545 Dryden St, Westbury NY</span></div></div>`;
+ let h=head+`<table><tr><th>Date</th><td>${esc(fmtDate(S.meta.date))}${S.meta.time?' · '+esc(S.meta.time):''}</td></tr>${S.meta.attendees?`<tr><th>Present</th><td>${esc(S.meta.attendees)}</td></tr>`:''}${S.meta.weather?`<tr><th>Conditions</th><td>${esc(S.meta.weather)}</td></tr>`:''}<tr><th>Job</th><td>Burke order 265997 · drawing 119-206085-2 · est. EST6767454</td></tr><tr><th>Checklist</th><td>${c.ok} good · ${c.iss} issues · ${c.fu} follow up · ${c.na} N/A · ${c.left} not covered</td></tr></table>`;
+ if(issues.length)h+=`<h4>Issues (${issues.length})</h4><table>${issues.map(pr).join('')}</table>`;
+ if(fus.length)h+=`<h4>Follow up (${fus.length})</h4><table>${fus.map(pr).join('')}</table>`;
+ if(openFlags.length)h+=`<h4>Still open from the job files</h4><table>${openFlags.map(i=>`<tr><td><span class="tag fu">Open</span></td><td><b>${esc(i.t)}</b><br><span class="muted">${esc(i.d)}</span></td></tr>`).join('')}</table>`;
+ if(done.length)h+=`<h4>Confirmed</h4><table>${done.map(pr).join('')}</table>`;
+ if(mm.length)h+=`<h4>Measurements</h4><table><tr><th>What</th><th>Measured</th><th>Plan</th></tr>${mm.map(m=>{const p=parseFI(S.meas[m[0]].v);return`<tr><td>${esc(m[1])}</td><td><b>${p!=null?fmtFI(p):esc(S.meas[m[0]].v)}</b></td><td>${m[2]!=null?(m[3]?'≈':'')+fmtFI(m[2])+(p!=null?` <span class="muted">(${p-m[2]>=0?'+':'−'}${fmtFI(Math.abs(p-m[2]))})</span>`:''):'—'}</td></tr>`}).join('')}</table>`;
+ if(S.shots.list.length&&S.shots.bmRead)h+=`<h4>Grade shots · BM ${esc(S.shots.bm||'')} (${esc(S.shots.bmRead)})</h4><table>${S.shots.list.map(s=>`<tr><td>${esc(s.label)}</td><td>${esc(s.read)}</td><td>${shotRes(s.read)}</td></tr>`).join('')}</table>`;
+ if(S.pins.length)h+=`<h4>Site map</h4><div style="position:relative;margin-bottom:8px"><img src="site-plan.jpg" style="width:100%;display:block;border-radius:8px;border:1px solid var(--line)">${S.pins.map((p,i)=>{const cc=CATS[p.cat]||CATS.note;return`<div style="position:absolute;left:${p.x*100}%;top:${p.y*100}%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:${cc[1]};color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid #fff">${i+1}</div>`}).join('')}</div><table>${S.pins.map((p,i)=>`<tr><td><b>${i+1}</b></td><td>${(CATS[p.cat]||CATS.note)[0]}</td><td>${esc(p.note)}</td></tr>`).join('')}</table>`;
+ const cts=S.contacts.filter(x=>x.name||x.phone);if(cts.length)h+=`<h4>Contacts</h4><table>${cts.map(x=>`<tr><td>${esc(x.role)}</td><td><b>${esc(x.name)}</b></td><td>${esc(x.phone)}${x.email?'<br>'+esc(x.email):''}</td></tr>`).join('')}</table>`;
+ if(S.notes)h+=`<h4>Notes</h4><div style="white-space:pre-wrap">${esc(S.notes)}</div>`;
+ if($('repPhotos').checked&&PH.length)h+=`<h4>Photos (${PH.length})</h4><div class="ph">${PH.map(p=>`<figure><img src="${URLS[p.id]}"><figcaption>${esc(p.cap||refLabel(p.ref))}</figcaption></figure>`).join('')}</div>`;
+ $('rep').innerHTML=h}
+function summaryText(){const c=counts();const L=[];L.push('DRYDEN STREET SCHOOL — SITE VISIT');L.push('545 Dryden St, Westbury NY · '+fmtDate(S.meta.date)+(S.meta.time?' '+S.meta.time:''));if(S.meta.attendees)L.push('Present: '+S.meta.attendees);L.push('');
+ const grp=(s,t)=>{const xs=ALL.filter(i=>(S.items[i.id]||{}).s===s);if(!xs.length)return;L.push(t+':');xs.forEach(i=>{const d=S.items[i.id];L.push('• '+i.t+(d.v?' — '+d.v:'')+(d.note?' — '+d.note:''))});L.push('')};
+ grp('issue','ISSUES');grp('fu','FOLLOW UP');
+ const conf=ALL.filter(i=>(S.items[i.id]||{}).s==='ok'&&((S.items[i.id]||{}).v||(S.items[i.id]||{}).note));if(conf.length){L.push('CONFIRMED:');conf.forEach(i=>{const d=S.items[i.id];L.push('• '+i.t+(d.v?' — '+d.v:'')+(d.note?' — '+d.note:''))});L.push('')}
+ const mm=Object.entries(S.meas).filter(([k,v])=>v.v);if(mm.length){L.push('MEASUREMENTS:');const lab=Object.fromEntries([...BORDER,...TIES,...SITE0].map(x=>[x[0],x[1]]).concat(S.extraMeas.map(x=>[x.id,x.label])));mm.forEach(([k,v])=>{const p=parseFI(v.v);L.push('• '+(lab[k]||k)+': '+(p!=null?fmtFI(p):v.v))});L.push('')}
+ if(S.pins.length){L.push('MAP PINS:');S.pins.forEach((p,i)=>L.push(`${i+1}. ${(CATS[p.cat]||CATS.note)[0]} — ${p.note}`));L.push('')}
+ if(S.notes){L.push('NOTES:');L.push(S.notes)}
+ return L.join('\n')}
+$('shareBtn').onclick=async()=>{const text=summaryText();try{if(navigator.share){await navigator.share({title:'Dryden site visit',text});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(text);alert('Summary copied — paste it into a text or email.')}catch(e){openSheet('<h3>Summary</h3><textarea style="min-height:50vh">'+esc(text)+'</textarea>')}};
+$('printBtn').onclick=()=>{go('report');setTimeout(()=>window.print(),300)};
+/* export / import */
+const b2d=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+$('expBtn').onclick=async()=>{const photos=[];for(const p of PH)photos.push({id:p.id,ref:p.ref,cap:p.cap,t:p.t,data:await b2d(p.blob)});
+ const out={format:'turftek-site-visit',version:1,job:'dryden',jobName:'Dryden Street School',exported:new Date().toISOString(),visit:S,checklist:ALL.map(i=>({id:i.id,title:i.t,section:i.sec,...(S.items[i.id]||{})})),photos};
+ const blob=new Blob([JSON.stringify(out)],{type:'application/json'});const name=`dryden-site-visit-${S.meta.date||today()}.json`;const file=new File([blob],name,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
+$('impBtn').onclick=()=>{$('impIn').value='';$('impIn').click()};
+$('impIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.format!=='turftek-site-visit'||!d.visit)throw 0;if(!confirm('Replace this visit with the one in the file?'))return;S=d.visit;localStorage.setItem(KEY,JSON.stringify(S));await tx('readwrite',s=>s.clear());for(const p of d.photos||[]){const blob=await(await fetch(p.data)).blob();await tx('readwrite',s=>s.put({id:p.id,ref:p.ref,cap:p.cap,t:p.t,blob}))}location.reload()}catch(err){alert('That file isn\'t a site visit export.')}};
+$('resetBtn').onclick=async()=>{if(!confirm('Clear everything from this visit, including photos? Export first if you want to keep it.'))return;localStorage.removeItem(KEY);await tx('readwrite',s=>s.clear());location.reload()};
+
+/* ---------- boot ---------- */
+renderContacts();renderChecklist();renderMeasure();renderPins();refreshCounts();
+loadPhotos().then(()=>{renderPhotos();renderChecklist()}).catch(()=>{});
+const h0=location.hash.slice(1);if(['visit','checklist','measure','map','photos','report'].includes(h0))go(h0);
+window.addEventListener('resize',()=>{if(cur==='map')fitMap()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
