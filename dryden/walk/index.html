@@ -123,7 +123,7 @@ button{font-family:inherit}
  <div id="menu">
   <button class="btn" id="appB">‹ Back to the app</button>
   <button class="btn" id="allB">All sheets</button>
-  <button class="btn" id="exB" hidden>Grade height ×3</button><button class="btn" id="shB">Hide shades</button>
+  <button class="btn" id="exB">Grade height ×3</button><button class="btn" id="shB">Hide shades</button>
   <button class="btn" id="lblB">Hide labels</button>
   <button class="btn" id="gateB">Reset view</button>
  </div>
@@ -142,7 +142,7 @@ button{font-family:inherit}
  <div class="card panel">
   <img src="../../brand/turf-tek-logo-white.png" alt="Turf Tek">
   <h2>Dryden Walkthrough</h2>
-  <p>Dryden Street School, Westbury, NY. The playground built from Burke's install drawings and colored like the Green/Gold/Lime rendering, on the pad inside Burke's border. Grade shots aren't in yet, so the pad is flat for now. Move around it with your fingers and tap any piece to pull up its install sheets.</p>
+  <p>Dryden Street School, Westbury, NY. The playground built from Burke's install drawings and colored like the Green/Gold/Lime rendering, on the pad inside Burke's border. The pad shows the grade from your Moasure walk (Dryden_1), heights measured from M1 at the building corner, colored low (green) to high (red) with a line every 3". Move around it with your fingers and tap any piece to pull up its install sheets.</p>
   <button class="btn g" id="startB">Open the site</button>
   <button class="btn" id="allB0">Just show me the sheets</button>
  </div>
@@ -709,11 +709,12 @@ function guideTarget(){
 
 
 // ================= install-book drawing style + 3D grade map =================
-const GRADE={walk:POLY.map(p=>[p[0],p[1],0]).concat([[POLY[0][0],POLY[0][1],0]]),poly:POLY,corners:{},flat:true};
+// Moasure walk Dryden_1 (Dec 14), lined up on Burke's border the same way as the layout app (M1 = bottom-left building corner, no mirror). x,y layout inches, height inches vs M1.
+const GRADE={walk:[[-374.0, -256.0, 0.0], [-353.3, -63.8, 5.6], [-345.1, 54.8, 5.0], [-344.4, 135.7, 5.6], [-351.9, 284.4, 5.1], [-349.1, 403.4, 3.6], [-362.0, 545.3, 2.3], [-193.6, 547.9, 5.4], [-19.4, 532.5, 6.5], [46.0, 529.1, 8.3], [90.2, 529.9, 8.0], [122.8, 393.4, 6.7], [139.9, 305.7, 5.8], [289.3, 281.0, 4.8], [389.7, 269.2, 4.5], [395.6, 153.1, 4.1], [392.0, 49.9, 5.1], [356.1, -102.7, 8.9], [341.7, -114.6, 8.1], [229.7, -116.4, 5.3], [114.7, -121.0, 0.4], [112.5, -163.5, 1.2], [111.9, -223.5, 2.2], [105.4, -317.9, 1.3], [-8.2, -316.8, 0.0], [-70.3, -318.4, 0.6], [-140.8, -320.9, -0.3], [-229.7, -321.6, 1.5], [-313.6, -322.8, 0.8], [-359.4, -323.2, 1.1], [-367.5, -323.1, 1.1], [-368.8, -312.3, 1.7], [-374.0, -256.0, 0.0]],poly:POLY,corners:{"M1": 0, "M7": 6, "M10": 9, "M11": 10, "M13": 12, "M15": 14, "M19": 18, "M21": 20, "M24": 23},flat:false};
 const GW=GRADE.walk;
 let EX=1;
 const zIn=(x,y)=>{let a=0,b=0;for(const p of GW){const d2=(p[0]-x)**2+(p[1]-y)**2;if(d2<1)return p[2];const w=1/(d2*d2);a+=w*p[2];b+=w;}return a/b;};
-const GZ=GW.map(p=>p[2]),ZMIN=Math.min(-6,...GZ),ZMAX=Math.max(6,...GZ);
+const GZ=GW.map(p=>p[2]),ZMIN=Math.min(...GZ),ZMAX=Math.max(ZMIN+1,...GZ);
 const inPolyIn=(x,y)=>{let c=false;const P_=GRADE.poly;for(let i=0,j=P_.length-1;i<P_.length;j=i++){const [xi,yi]=P_[i],[xj,yj]=P_[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;};
 function polyDistFt(X,Z){const x=X*12,y=-Z*12;if(inPolyIn(x,y))return 0;let best=1e9;const P_=GRADE.poly;for(let i=0;i<P_.length;i++){const a=P_[i],b=P_[(i+1)%P_.length];const dx=b[0]-a[0],dy=b[1]-a[1];const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));best=Math.min(best,Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy));}return best/12;}
 const PATCH={x0:-36,x1:42,z0:-46,z1:36};
@@ -767,8 +768,16 @@ function buildGrade(){
   const ep=[];for(let i=0;i<P_.length;i++){const a=P_[i],b=P_[(i+1)%P_.length];const L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.ceil(L/12));for(let s=0;s<k;s++){const x=a[0]+(b[0]-a[0])*s/k,y=a[1]+(b[1]-a[1])*s/k;ep.push(new THREE.Vector3(x/12,zIn(x,y)*EX/12+.1,-y/12));}}ep.push(ep[0].clone());
   gradeG.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ep,false,'catmullrom',0),ep.length*2,.12,6,false),new THREE.MeshLambertMaterial({color:0x1d4424})));}
  if(GRADE.flat){const sp=label('Grade shots not in yet · pad shown flat',{scale:.5,bg:'rgba(20,33,27,.86)'});sp.position.set(1,26,-30);gradeLbl.add(sp);}
+ else{// Moasure walk shots + labels, like 3rd Street
+  const dm=new THREE.MeshBasicMaterial({color:0xff6a1a,toneMapped:false}),dg=new THREE.SphereGeometry(.28,10,8);
+  const wl=GW.map(p=>new THREE.Vector3(p[0]/12,p[2]*EX/12+.12,-p[1]/12));
+  gradeLbl.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(wl),new THREE.LineBasicMaterial({color:0xff6a1a,toneMapped:false})));
+  GW.slice(0,-1).forEach(p=>{const m=new THREE.Mesh(dg,dm);m.position.set(p[0]/12,p[2]*EX/12+.12,-p[1]/12);gradeLbl.add(m);});
+  Object.entries(GRADE.corners).forEach(([name,i])=>{const p=GW[i];const sp=label(`${name} ${fi(p[2])}`,{scale:.42,bg:'rgba(255,255,255,.92)',fg:'#14211B'});sp.position.set(p[0]/12,p[2]*EX/12+3.4,-p[1]/12);gradeLbl.add(sp);});}
  gradeLbl.visible=lblOn;
- swingG.position.y=structG.position.y=orbitG.position.y=0;
+ // set each group on the ground under its middle (Moasure shots vs M1)
+ [swingG,structG,orbitG].forEach(g=>{g.position.y=0;if(GRADE.flat||!g.children.length)return;const bx=new THREE.Box3().setFromObject(g);if(bx.isEmpty())return;const cc=bx.getCenter(new THREE.Vector3());g.userData.gIn=zIn(cc.x*12,-cc.z*12);g.position.y=g.userData.gIn*EX/12;});
+ if(!GRADE.flat&&structG.userData.gIn!=null){const bx=new THREE.Box3().setFromObject(structG),cc=bx.getCenter(new THREE.Vector3());const sp=label(`Ground under the play structure ≈ ${fq(structG.userData.gIn)} vs M1`,{scale:.5,bg:'rgba(20,33,27,.86)'});sp.position.set(cc.x,bx.max.y+2,cc.z);gradeLbl.add(sp);}
 }
 
 // ---- the drawing: white paper faces, black outline, black crease lines ----
