@@ -4032,4 +4032,107 @@ document.addEventListener('visibilitychange',()=>{ const s=saved(); if(document.
   if(MROT.deg) requestAnimationFrame(refit);
 })();
 </script>
+<script>/* Moasure: load a Moasure CSV export, line it up with the playground border, and drop every point on the layout map as an elevation shot (M1, M2…). */
+(function(){
+  if(typeof FS==='undefined'||typeof fsSave!=='function') return;
+  const MU={m:39.3701,cm:.393701,mm:.0393701,ft:12,in:1,yd:36};
+  function csvSplit(line){const out=[];let c='',q=false;for(let i=0;i<line.length;i++){const ch=line[i];if(q){if(ch==='"'){if(line[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','||ch===';'||ch==='\t'){out.push(c);c=''}else c+=ch}out.push(c);return out.map(s=>s.trim())}
+  const RX=/^x\b|^easting/,RY=/^y\b|^northing/,RZ=/^z\b|^elev|^height/;
+  function parse(text){const lines=String(text).replace(/^﻿/,'').split(/\r?\n/);let hi=-1,cols=null;
+    for(let i=0;i<lines.length;i++){const c=csvSplit(lines[i]).map(s=>s.toLowerCase());if(c.some(s=>RX.test(s))&&c.some(s=>RY.test(s))){hi=i;cols=c;break}}
+    if(hi<0)return{err:'cols'};
+    const ix=cols.findIndex(s=>RX.test(s)),iy=cols.findIndex(s=>RY.test(s)),iz=cols.findIndex(s=>RZ.test(s));if(iz<0)return{err:'z'};
+    const ip=cols.findIndex(s=>/path|shape|group|layer|feature/.test(s));
+    const unit=(cols[iz].match(/\b(mm|cm|m|ft|in|yd)\b/)||cols[ix].match(/\b(mm|cm|m|ft|in|yd)\b/)||[])[1]||'m';
+    const tol=0.4*12/MU[unit];const paths=[],pts=[];let cur=null,auto=0;
+    for(let i=hi+1;i<lines.length;i++){if(!lines[i].trim()){if(ip<0&&cur&&cur.n)cur=null;continue}
+      const r=csvSplit(lines[i]);const x=parseFloat(r[ix]),y=parseFloat(r[iy]),z=parseFloat(r[iz]);if(!isFinite(x)||!isFinite(y)||!isFinite(z))continue;
+      if(ip>=0){const key=(r[ip]||'')+'';cur=paths.find(p=>p.key===key);if(!cur){cur={key,closed:false,n:0,first:null};paths.push(cur)}}
+      else if(!cur){cur={key:'p'+(++auto),closed:false,n:0,first:null};paths.push(cur)}
+      if(cur.closed&&ip>=0)continue;
+      if(cur.first&&cur.n>=3&&Math.hypot(x-cur.first.x,y-cur.first.y)<tol&&Math.abs(z-cur.first.z)<tol*2){cur.closed=true;if(ip<0)cur=null;continue}
+      const p={path:paths.indexOf(cur),x,y,z};if(!cur.first)cur.first=p;cur.n++;pts.push(p)}
+    if(pts.length<2)return{err:'none'};
+    const used=[...new Set(pts.map(p=>p.path))],remap=Object.fromEntries(used.map((p,i)=>[p,i]));
+    return{unit,paths:used.map(p=>({closed:paths[p].closed})),pts:pts.map(p=>({x:p.x,y:p.y,z:p.z,path:remap[p.path]}))}}
+
+  /* ---- geometry: layout inches, x to the right, y up ---- */
+  const POLY=()=>(typeof FPOLY!=='undefined'&&FPOLY)?FPOLY:[[FP.L,FP.T],[FP.L,FP.B],[FP.R,FP.B],[FP.R,FP.T]];
+  function dSeg(x,y,a,b){const vx=b[0]-a[0],vy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*vx+(y-a[1])*vy)/(vx*vx+vy*vy||1)));return Math.hypot(a[0]+t*vx-x,a[1]+t*vy-y)}
+  function dPoly(x,y){const P=POLY();let d=1e9;for(let i=0;i<P.length;i++)d=Math.min(d,dSeg(x,y,P[i],P[(i+1)%P.length]));return d}
+  const xf=(f,p)=>{const X=p.x,Y=p.y*f.m,c=Math.cos(f.th),s=Math.sin(f.th);return{x:c*X-s*Y+f.tx,y:s*X+c*Y+f.ty}};
+  function areaOf(a){let s=0;for(let i=0;i<a.length;i++){const p=a[i],q=a[(i+1)%a.length];s+=p.x*q.y-q.x*p.y}return Math.abs(s)/2}
+  let MO=store.get('moasure',null);
+  const inch=p=>({x:p.x*MU[MO.unit],y:p.y*MU[MO.unit],z:p.z*MU[MO.unit]});
+  function borderPath(){const byP=MO.paths.map((pa,i)=>MO.pts.filter(p=>p.path===i).map(inch));let best=-1,ba=-1;
+    byP.forEach((a,i)=>{if(a.length<3)return;const s=(MO.paths[i].closed?1e9:0)+areaOf(a);if(s>ba){ba=s;best=i}});return best<0?null:byP[best]}
+  function score(B,f){let s=0,mx=0;for(const p of B){const d=dPoly(...Object.values(xf(f,p)));s+=Math.min(d,60);mx=Math.max(mx,d)}return{err:s/B.length,max:mx}}
+  function autoFit(onlyM){const B=borderPath();if(!B)return null;const P=POLY(),pc={x:P.reduce((a,p)=>a+p[0],0)/P.length,y:P.reduce((a,p)=>a+p[1],0)/P.length};
+    const cand=[];
+    for(const m of onlyM?[onlyM]:[1,-1])for(let d=0;d<360;d+=3){const th=d*Math.PI/180,f={m,th,tx:0,ty:0};const R=B.map(p=>xf(f,p));
+      f.tx=pc.x-R.reduce((a,p)=>a+p.x,0)/R.length;f.ty=pc.y-R.reduce((a,p)=>a+p.y,0)/R.length;cand.push([score(B,f).err,f])}
+    cand.sort((a,b)=>a[0]-b[0]);let best=null;
+    for(const [,f] of cand.slice(0,8)){let cur=score(B,f).err;
+      for(const [dt,dd] of [[24,2],[12,1],[6,.5],[3,.25],[1,.1],[.5,.05],[.25,.02]]){let moved=true,guard=0;
+        while(moved&&guard++<60){moved=false;for(const [k,v] of [['tx',dt],['tx',-dt],['ty',dt],['ty',-dt],['th',dd*Math.PI/180],['th',-dd*Math.PI/180]]){f[k]+=v;const e=score(B,f).err;if(e<cur-1e-6){cur=e;moved=true}else f[k]-=v}}}
+      if(!best||cur<best.err)best={...f,err:cur}}
+    const s=score(B,best);return{...best,err:s.err,max:s.max,how:'auto',n:B.length}}
+  function spots(){const S=POLY().map(([x,y],i)=>({k:'c'+i,n:`Border corner ${i+1} (${ftin(x-FP.L,1)} in, ${ftin(FP.T-y,1)} down)`,x,y}));
+    try{for(const [k,p] of Object.entries(points()))S.push({k:'p:'+k,n:`${k}${p.desc?' · '+p.desc:''}`,x:p.x,y:p.y})}catch(e){}return S}
+  function tie(i1,s1,i2,s2,m){const a=inch(MO.pts[i1]),b=inch(MO.pts[i2]),A=spots().find(s=>s.k===s1),B=spots().find(s=>s.k===s2);if(!A||!B||i1===i2)return null;
+    const a2={x:a.x,y:a.y*m},b2={x:b.x,y:b.y*m};const th=Math.atan2(B.y-A.y,B.x-A.x)-Math.atan2(b2.y-a2.y,b2.x-a2.x),c=Math.cos(th),s=Math.sin(th);
+    const f={m,th,tx:A.x-(c*a2.x-s*a2.y),ty:A.y-(s*a2.x+c*a2.y),how:'tie',t:[i1,s1,i2,s2],dm:Math.hypot(b.x-a.x,b.y-a.y),dp:Math.hypot(B.x-A.x,B.y-A.y)};
+    const Bp=borderPath();if(Bp){const sc=score(Bp,f);f.err=sc.err;f.max=sc.max}return f}
+
+  /* ---- put the points on the map as shots ---- */
+  function apply(){FS=FS.filter(f=>!f.moa);if(MO&&MO.fit){const z0=inch(MO.pts[MO.zero||0]).z,zv=+MO.zv||0;
+      MO.pts.forEach((p,i)=>{const q=xf(MO.fit,inch(p)),x=Math.round(q.x),y=Math.round(q.y);let edge=null;
+        if(Math.abs(x-FP.L)<=3)edge='L';else if(Math.abs(x-FP.R)<=3)edge='R';else if(Math.abs(y-FP.T)<=3)edge='T';else if(Math.abs(y-FP.B)<=3)edge='B';
+        FS.push({k:'M'+(i+1),x,y,z:Math.round((inch(p).z-z0+zv)*10)/10,edge,moa:1})})}
+    store.set('moasure',MO);if(!EL.on){EL.on=true;store.set('elevOn',true)}fsSave();render()}
+
+  /* ---- panel under the elevation bar ---- */
+  const bar=document.getElementById('eBar');const seg=document.getElementById('fsAdd').parentElement;
+  const btn=document.createElement('button');btn.id='moaLoad';btn.textContent='⬆ Moasure CSV';seg.appendChild(btn);
+  const inp=document.createElement('input');inp.type='file';inp.accept='.csv,text/csv,text/plain,text/comma-separated-values';inp.hidden=true;document.body.appendChild(inp);
+  const box=document.createElement('div');box.id='moaBox';box.className='moabox';bar.insertBefore(box,document.getElementById('fsText'));
+  const css=document.createElement('style');css.textContent='.moabox{display:grid;gap:8px;background:var(--panel);border:2px solid var(--steel);border-radius:12px;padding:10px 12px;color:var(--ink);font-size:14px}.moabox:empty{display:none}.moabox .mr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.moabox select,.moabox input{width:auto;min-width:0;padding:7px 9px;font-size:15px}.moabox select{max-width:100%}.moabox button{min-height:38px;padding:6px 12px;font-weight:700}.moabox .warn{color:var(--bad);font-weight:700}.moabox .tie{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:8px}';document.head.appendChild(css);
+  let tieOpen=false;
+  const ptOpts=sel=>MO.pts.map((p,i)=>`<option value="${i}" ${+sel===i?'selected':''}>M${i+1}${MO.paths.length>1?' (path '+(p.path+1)+')':''}</option>`).join('');
+  const spOpts=sel=>spots().map(s=>`<option value="${esc(s.k)}" ${s.k===sel?'selected':''}>${esc(s.n)}</option>`).join('');
+  function render(){if(!MO){box.innerHTML='';return}const f=MO.fit,n=MO.pts.length;let fit='';
+    if(!f)fit='<span class="warn">Not on the map yet.</span> Tie two Moasure points to two spots on the plan below.';
+    else if(f.how==='auto')fit=`Lined up to the border automatically. Your border walk sits <b>${sIn(f.err).replace(/^[+−]/,'')}</b> off the drawn border on average, <b>${sIn(f.max).replace(/^[+−]/,'')}</b> at worst.`+(f.err>8?' <span class="warn">That\'s a lot. Check the map, or tie it by hand.</span>':'');
+    else fit=`Tied by hand: M${f.t[0]+1} and M${f.t[2]+1}. Moasure has ${ftin(f.dm,1)} between them, the plan has ${ftin(f.dp,1)}`+(Math.abs(f.dm-f.dp)>6?' <span class="warn">— off by '+ftin(Math.abs(f.dm-f.dp),1)+', check the spots.</span>':'.')+(f.err!=null?` Border off ${sIn(f.err).replace(/^[+−]/,'')} on average.`:'');
+    const t=f&&f.how==='tie'?f.t:[0,spots()[0].k,1,spots()[1].k];
+    box.innerHTML=`<div><b>Moasure · ${esc(MO.file)}</b> · ${n} points, on the map as M1–M${n}</div><div class="small">${fit}</div>
+      <div class="mr"><span>Zero at</span><select id="moaZ">${ptOpts(MO.zero||0)}</select><span>which is</span><input id="moaZv" inputmode="text" size="5" value="${MO.zv||''}" placeholder="0"><span>inches</span></div>
+      <div class="small muted">${GR?'Your other shots use turf corner 1 as zero. Pick the Moasure point you shot there, or type its height.':'Pick the point you want as zero, like the PIP edge or finished grade.'}</div>
+      <div class="mr">${f?'<button id="moaFlip">Flip</button>':''}<button id="moaTie" aria-pressed="${tieOpen||!f}">Tie by hand</button>${MO.paths.some(p=>p)?'<button id="moaAuto">Auto line up</button>':''}<button id="moaRm">Remove Moasure</button></div>
+      ${tieOpen||!f?`<div class="tie"><div class="mr"><select id="moaT1">${ptOpts(t[0])}</select><span>is at</span><select id="moaL1">${spOpts(t[1])}</select></div><div class="mr"><select id="moaT2">${ptOpts(t[2])}</select><span>is at</span><select id="moaL2">${spOpts(t[3])}</select></div><div class="mr"><button class="primary" id="moaTieGo">Line up</button></div></div>`:''}`}
+  btn.addEventListener('click',()=>{inp.value='';inp.click()});
+  inp.addEventListener('change',async()=>{const file=inp.files[0];if(!file)return;let r;try{r=parse(await file.text())}catch(e){r={err:'cols'}}
+    const h=document.getElementById('fsHint');
+    if(r.err){h.textContent=r.err==='z'?'That file has no Z (height) column.':r.err==='none'?'No points found in that file.':'Couldn\'t find X, Y, Z columns. In Moasure use File → Export → CSV.';h.style.color='var(--bad)';setTimeout(()=>{h.style.color='';renderFS()},3500);return}
+    MO={file:file.name.replace(/\.[^.]+$/,''),unit:r.unit,paths:r.paths,pts:r.pts,zero:0,zv:'',fit:null};
+    MO.fit=autoFit();tieOpen=!MO.fit;apply();box.scrollIntoView({behavior:'smooth',block:'nearest'})});
+  box.addEventListener('click',e=>{const id=e.target.id;if(!MO)return;
+    if(id==='moaFlip'){const m=-(MO.fit.m||1);MO.fit=MO.fit.how==='tie'?tie(MO.fit.t[0],MO.fit.t[1],MO.fit.t[2],MO.fit.t[3],m):(autoFit(m)||MO.fit);apply()}
+    if(id==='moaAuto'){const f=autoFit();if(f){MO.fit=f;tieOpen=false;apply()}else{tieOpen=true;render()}}
+    if(id==='moaTie'){tieOpen=!tieOpen||!MO.fit;render()}
+    if(id==='moaTieGo'){const f=tie(+box.querySelector('#moaT1').value,box.querySelector('#moaL1').value,+box.querySelector('#moaT2').value,box.querySelector('#moaL2').value,(MO.fit&&MO.fit.m)||1);
+      if(!f){document.getElementById('fsHint').textContent='Pick two different Moasure points and two different spots.';return}MO.fit=f;tieOpen=false;apply()}
+    if(id==='moaRm'){if(e.target.dataset.arm){MO=null;store.set('moasure',null);tieOpen=false;apply()}else{e.target.dataset.arm=1;e.target.textContent='Tap again to remove';setTimeout(()=>{if(e.target.isConnected){delete e.target.dataset.arm;e.target.textContent='Remove Moasure'}},3000)}}});
+  box.addEventListener('change',e=>{if(!MO)return;if(e.target.id==='moaZ'){MO.zero=+e.target.value;apply()}if(e.target.id==='moaZv'){const v=parseZ(e.target.value);MO.zv=isFinite(v)?v:'';apply()}});
+  box.addEventListener('keydown',e=>{if(e.target.id==='moaZv'&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
+
+  /* ---- hole card: ground at the hole from the shots, when there are no turf-app grades ---- */
+  const oldElev=elevHTML;
+  elevHTML=function(h){const o=oldElev(h);if(o||GR)return o;const sh=FS.filter(f=>f.z!=null);if(sh.length<3)return'';
+    const ds=sh.map(f=>[Math.hypot(f.x-h.x,f.y-h.y),f.z]).sort((a,b)=>a[0]-b[0]).slice(0,6);let z;
+    if(ds[0][0]<2)z=ds[0][1];else{let w=0,s=0;for(const [d,v] of ds){const k=1/(d*d);w+=k;s+=k*v}z=s/w}
+    return`<div class="egrade"><span>Ground ≈ <b>${sIn(Math.round(z*10)/10)}</b></span><span class="small">from your shots, nearest ${ftin(ds[0][0],1)} away</span></div>`};
+  render();
+})();
+</script>
 </body></html>
