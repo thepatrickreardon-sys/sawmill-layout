@@ -82,6 +82,7 @@ button{font-family:inherit}
 #sheetP .x{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:var(--forest2);color:var(--ink);font:900 18px 'Satoshi',system-ui;cursor:pointer}
 #sheetP .lst{overflow:auto;display:flex;flex-direction:column;gap:7px;padding-bottom:4px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 #sheetP .sb{display:flex;align-items:center;gap:10px;text-align:left;font:700 15px 'Satoshi',system-ui;color:var(--ink);background:var(--forest2);border:1px solid rgba(134,197,63,.35);border-radius:12px;min-height:48px;padding:8px 12px;cursor:pointer}
+#sheetP .sbh{font-weight:900;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--brand);margin:8px 2px 0}
 #sheetP .sb.main{background:var(--brand);color:var(--forest);border-color:var(--brand)}
 #sheetP .sb small{display:block;font-weight:500;font-size:12px;opacity:.8}
 #sheetP .sb span{flex:1}
@@ -1228,24 +1229,34 @@ function computeBoxes(){CLICK.forEach(g=>g.updateMatrixWorld(true));Object.value
 function rectDist(x,z,b){const dx=Math.max(b.min.x-x,0,x-b.max.x),dz=Math.max(b.min.z-z,0,z-b.max.z);return Math.hypot(dx,dz);}
 function nearItem(){const p=player.g.position;let best=null,bs=3.2;Object.entries(ITEMS).forEach(([k,it])=>{if(!it.box)return;const d=rectDist(p.x,p.z,it.box);if(d>2.6)return;const sc=d+it.area*.002;if(sc<bs){bs=sc;best=k;}});return best;}
 function pickItem(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,cam);const vis=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};const hs=ray.intersectObjects(CLICK,true).filter(h=>h.object.isMesh&&vis(h.object));
+ if(hs.length&&hs[0].object.userData.hw!=null)return 'hw:'+hs[0].object.userData.hw;
+ {const solid=hs.find(h=>h.object.userData.hw==null);const lim=solid?solid.distance+1.2:1e9;const R=TOUCH?30:14;let best=null,bd=R;const v=new THREE.Vector3();
+  structG.traverse(o=>{if(o.userData.hw==null||!vis(o))return;o.getWorldPosition(v);const cd=v.distanceTo(cam.position);if(cd>lim||cd>60)return;v.project(cam);if(v.z>1)return;
+   const sx=(v.x+1)/2*innerWidth,sy=(1-v.y)/2*innerHeight,d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;best=o.userData.hw;}});
+  if(best!=null)return 'hw:'+best;}
  for(const h of hs){if(h.object.userData.hw!=null)return 'hw:'+h.object.userData.hw;let o=h.object;while(o&&!o.userData.item)o=o.parent;if(o&&ITEMS[o.userData.item])return o.userData.item;}return null;}
 const selRing=new THREE.Mesh(new THREE.RingGeometry(.9,1,72),new THREE.MeshBasicMaterial({color:0xb8ff6a,transparent:true,opacity:.9,depthWrite:false,toneMapped:false}));
 selRing.rotation.x=-Math.PI/2;selRing.position.y=.75;selRing.visible=false;selRing.renderOrder=4;S.add(selRing);
 let selItem=null,panelOpen=false;
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let lastPiece=null;
 function showPanel(title,sub,feet,list){$('spT').textContent=title;$('spS').textContent=sub||'';$('spF').innerHTML=feet||'';$('spF').style.display=feet?'block':'none';
- $('spL').innerHTML=list.map((r,i)=>`<button class="sb${r.main?' main':''}" data-a="${esc(r.a)}"><span>${esc(r.t)}${r.s?`<small>${esc(r.s)}</small>`:''}</span></button>`).join('');
+ $('spL').innerHTML=list.map((r,i)=>r.hdr?`<div class="sbh">${esc(r.hdr)}</div>`:`<button class="sb${r.main?' main':''}" data-a="${esc(r.a)}"><span>${esc(r.t)}${r.s?`<small>${esc(r.s)}</small>`:''}</span></button>`).join('');
  $('spL').scrollTop=0;$('sheetP').classList.add('show');panelOpen=true;}
-function closePanel(){$('sheetP').classList.remove('show');panelOpen=false;selItem=null;selRing.visible=false;if(typeof hwSel!=='undefined')hwSel.visible=false;}
-function openItem(k){if(String(k).startsWith('hw:')){openHW(+k.slice(3));return;}const it=ITEMS[k];if(!it)return;selItem=k;hwSel.visible=false;
+function closePanel(){$('sheetP').classList.remove('show');panelOpen=false;selItem=null;lastPiece=null;selRing.visible=false;if(typeof hwSel!=='undefined')hwSel.visible=false;}
+function openItem(k){if(String(k).startsWith('hw:')){lastPiece=null;openHW(+k.slice(3));return;}const it=ITEMS[k];if(!it)return;selItem=k;hwSel.visible=false;
  const feet=it.f?HOLES.filter(h=>it.f.test(h[0]+' '+h[5])).map(h=>`<b>${esc(h[0])}</b>`).join(''):'';
- showPanel(it.n,it.s,feet?'Holes '+feet:'',it.sh.map((id,i)=>({a:'s:'+id,t:SH[id]?SH[id][0]:id,main:i===0,s:i===0?'Step by step':''})));
+ const sheets=it.sh.map((id,i)=>({a:'s:'+id,t:SH[id]?SH[id][0]:id,main:i===0,s:i===0?'Step by step':''}));
+ const comps=new Set(it.sh.concat([k]));if(k==='struct')comps.add('footing');
+ const spots=HWN.map((n,i)=>[n,i]).filter(([n])=>comps.has(n.comp));
+ const hwBtns=spots.map(([n,i])=>({a:'h:'+i,t:n.title,s:(n.det&&n.det!=='–'?'Detail '+n.det+' · ':'')+'Hardware',hw:true}));
+ showPanel(it.n,it.s,feet?'Holes '+feet:'',sheets.concat(hwBtns.length?[{hdr:'Hardware on this piece ('+hwBtns.length+' spots)'}]:[],hwBtns));lastPiece=k;
  const b=it.box;if(b){selRing.position.x=(b.min.x+b.max.x)/2;selRing.position.z=(b.min.z+b.max.z)/2;selRing.position.y=groundAt(selRing.position.x,selRing.position.z)+.15;selRing.scale.setScalar(Math.max(b.max.x-b.min.x,b.max.z-b.min.z)/2+1.2);selRing.visible=true;}
  blip(660,.08);}
 function openAll(){selItem=null;selRing.visible=false;
  const order=['start-here','footplan','xy','compview','siteplan','footings','bury','shade','extension','hex','halfhex','postcap','vhalfhex','stubby','tri','splitsq','cresc','closure','grab','viper','luge','manitou','branch','tunnel','rung','pathway','niche','terrex','leaf','formis','bean','ramp','srtop','srmid','srlow','mirror','rain','rollguard','spin','touch','ringpost','trace','bee','beereach','car','maze','gear','piston','collision','unitary','offset','evobar','idlabel','wlabel'];
  showPanel('All install sheets','Dryden · '+order.length+' sheets','',order.map((id,i)=>({a:'s:'+id,t:SH[id]?SH[id][0]:id,main:i===0})));}
-$('spL').addEventListener('click',e=>{const b=e.target.closest('.sb');if(!b)return;const a=b.dataset.a;if(a.startsWith('s:'))openSheet(a.slice(2));});
+$('spL').addEventListener('click',e=>{const b=e.target.closest('.sb');if(!b)return;const a=b.dataset.a;if(a.startsWith('s:'))openSheet(a.slice(2));else if(a.startsWith('h:'))openHW(+a.slice(2),true);else if(a.startsWith('p:'))openItem(a.slice(2));});
 $('spX').onclick=closePanel;
 $('vF').addEventListener('load',()=>{try{const d=$('vF').contentDocument;if(!d||!d.head)return;const st=d.createElement('style');st.textContent='header>a{display:none!important}';d.head.appendChild(st);}catch(e){}});
 const _STEPS0=["bean", "bee", "beereach", "branch", "car", "closure", "collision", "cresc", "evobar", "extension", "formis", "gear", "grab", "halfhex", "hex", "idlabel", "leaf", "luge", "manitou", "maze", "mirror", "niche", "offset", "pathway", "piston", "postcap", "rain", "ramp", "ringpost", "rollguard", "rung", "shade", "spin", "splitsq", "srlow", "srmid", "srtop", "start-here", "stubby", "terrex", "touch", "trace", "tri", "tunnel", "unitary", "vhalfhex", "viper", "wlabel"];const STEPS=new Set(_STEPS0);
@@ -1263,7 +1274,7 @@ function cropFor(comp,det,page){const fl=HWC[comp]||[];const L=(det||'').split('
  return fl.find(f=>/-(dwg)\.jpg$/.test(f))||fl.find(f=>/-(full)\.jpg$/.test(f))||null;}
 let hwOn=false;
 function itemName(k){if(String(k).startsWith('hw:')){const n=HWN[+k.slice(3)];return n?n.title:'';}return ITEMS[k]?ITEMS[k].n:'';}
-function openHW(id){const n=HWN[id];if(!n)return;selItem='hw:'+id;selRing.visible=false;
+function openHW(id,fly){const n=HWN[id];if(!n)return;const back=lastPiece&&ITEMS[lastPiece]?lastPiece:null;selItem='hw:'+id;selRing.visible=false;
  hwSel.position.copy(n.p);structG.updateMatrixWorld(true);hwSel.position.applyMatrix4(structG.matrixWorld);hwSel.visible=true;
  let html='';let sub='';const list=[];
  if(n.comp==='footing'){
@@ -1289,7 +1300,9 @@ function openHW(id){const n=HWN[id];if(!n)return;selItem='hw:'+id;selRing.visibl
   list.push({a:'s:'+n.comp,t:SH[n.comp]?SH[n.comp][0]:c.n,main:true,s:'Step by step'});if(n.foot)list.push({a:'s:footings',t:SH.footings[0]});
  }
  if(n.check)html+=`<div class="hwchk">Check: ${esc(n.check)}</div>`;
- showPanel(n.title,sub,'',list);$('spF').innerHTML=html;$('spF').style.display='block';$('spF').scrollTop=0;blip(880,.06);}
+ if(back)list.push({a:'p:'+back,t:'Back to '+ITEMS[back].n,s:'All hardware on this piece'});
+ if(fly&&typeof godT!=='undefined'){godT.set(hwSel.position.x,0,hwSel.position.z);godDist=Math.min(godDist,TOUCH?12:9);}
+ showPanel(n.title,sub,'',list);lastPiece=back;$('spF').innerHTML=html;$('spF').style.display='block';$('spF').scrollTop=0;blip(880,.06);}
 $('spF').addEventListener('click',e=>{const im=e.target.closest('[data-a]');if(im&&im.dataset.a.startsWith('s:'))openSheet(im.dataset.a.slice(2));});
 $('hwB').onclick=()=>{hwOn=!hwOn;if(HW_MAT)HW_MAT.opacity=hwOn?.55:0;$('hwB').textContent=hwOn?'Hide hardware spots':'Show hardware spots';toast(hwOn?'Orange dots = hardware. Tap one to see what bolts go there.':'Hardware spots hidden — you can still tap any joint');};
 function closeSheet(){$('viewer').hidden=true;$('vF').src='about:blank';}
