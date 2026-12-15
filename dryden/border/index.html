@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14211B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<title>Dryden border layout</title>
+<style id="ttfonts">@font-face{font-family:'Satoshi';src:url('../../brand/fonts/Satoshi-Regular.woff2') format('woff2');font-weight:400;font-display:swap}@font-face{font-family:'Satoshi';src:url('../../brand/fonts/Satoshi-Medium.woff2') format('woff2');font-weight:500 600;font-display:swap}@font-face{font-family:'Satoshi';src:url('../../brand/fonts/Satoshi-Bold.woff2') format('woff2');font-weight:700;font-display:swap}@font-face{font-family:'Satoshi';src:url('../../brand/fonts/Satoshi-Black.woff2') format('woff2');font-weight:800 900;font-display:swap}@font-face{font-family:'Giften';src:url('../../brand/fonts/Giften.woff') format('woff');font-weight:400;font-display:swap}</style>
+<style>
+:root{--brand:#86C53F;--sun:#E2E872;--forest:#14211B;--forest2:#22372B;--red:#d6336c;
+  --field:radial-gradient(120% 90% at 50% 0%,#2F4A3A 0%,#22372B 45%,#14211B 100%);
+  --stripes:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 38px,rgba(0,0,0,.04) 38px 76px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#eef3ec;font-family:"Satoshi",system-ui,sans-serif;color:#16221a}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 10px;background:var(--stripes),var(--field);color:#fff}
+.bar:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--brand),var(--sun),var(--brand))}
+.bar img{height:26px}
+.bar h1{margin:0;font:700 19px/1.05 "Satoshi",sans-serif;letter-spacing:.05em;text-transform:uppercase;flex:1;min-width:0}
+.bar h1 small{display:block;font:500 12px "Satoshi",sans-serif;letter-spacing:0;text-transform:none;color:rgba(255,255,255,.7);margin-top:2px}
+.bar a{font:700 14px "Satoshi",sans-serif;border-radius:10px;padding:9px 12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff;text-decoration:none}
+.plan{background:#fff;margin:10px;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.08);padding:6px}
+svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.read{position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:4;margin:0 10px;background:var(--forest);color:#fff;border-radius:12px;padding:10px 14px;font-weight:600;font-size:14px;min-height:52px}
+.read b{color:var(--sun);font:800 22px "Satoshi",sans-serif}
+.read .say{display:block;color:rgba(255,255,255,.75);font-size:13px;margin-top:2px}
+.seg{display:flex;gap:4px;margin:10px;background:var(--forest);border-radius:12px;padding:3px}
+.seg button{flex:1;border:0;background:transparent;color:#fff;font:700 14px "Satoshi",sans-serif;min-height:38px;border-radius:9px}
+.seg button[aria-pressed="true"]{background:var(--sun);color:var(--forest)}
+h2{font:800 13px "Satoshi",sans-serif;letter-spacing:.08em;text-transform:uppercase;margin:16px 14px 6px;color:#2b4a36}
+.note{margin:0 14px 8px;font-size:13px;line-height:1.4;color:#3c5043}
+.card{display:grid;grid-template-columns:44px 1fr 1fr;gap:4px 10px;align-items:center;background:#fff;margin:6px 10px;border-radius:12px;padding:10px 12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card.on{outline:3px solid var(--brand)}
+.card .n{grid-row:span 2;width:38px;height:38px;border-radius:50%;background:var(--forest);color:var(--sun);font:800 17px "Satoshi",sans-serif;display:grid;place-items:center}
+.card .t{font:800 20px "Satoshi",sans-serif}
+.card .l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6a7d6f}
+.card .d{grid-column:2 / span 2;font-size:12.5px;color:#4b5d50}
+table{width:calc(100% - 20px);margin:0 10px;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:14px}
+td,th{padding:9px 10px;border-bottom:1px solid #e6ece4;text-align:left}
+th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6a7d6f;background:#f6f9f4}
+td b{font-size:16px}
+.foot{height:calc(30px + env(safe-area-inset-bottom))}
+</style></head><body>
+<div class="bar"><img src="../../brand/turf-tek-logo-white.png" alt="Turf Tek"><h1>Border layout<small>Dryden Street School · Burke border only</small></h1><a href="../">Layout app</a></div>
+<div class="seg" id="mode"><button data-m="ab" aria-pressed="true">A / B tapes</button><button data-m="off">Off the wall</button><button data-m="edge">Edges</button></div>
+<div class="read" id="read">Tap a corner for its numbers.</div>
+<div class="plan"><svg id="svg"></svg></div>
+<h2 id="listH">Corners</h2>
+<p class="note" id="listNote"></p>
+<div id="list"></div>
+<h2>Square-up checks</h2>
+<p class="note">Diagonals across the border. Pull these once the corners are pinned.</p>
+<table id="diag"><tr><th>From</th><th>To</th><th>Tape</th></tr></table>
+<h2>Notes</h2>
+<p class="note">This is Burke's drawn site border, squared up and approximate (about 2,940 sq ft, perimeter <span id="perim"></span>). Burke didn't dimension it and says it may not match the site. The left side runs along the existing structure (the old poured-in-place).</p>
+<p class="note"><b>A</b> is the top corner of the existing structure, <b>B</b> its bottom corner, both on the left border line. Corners 1 and 10 sit on that line too, so those are a single straight pull along the edge. Everything else swings out on the playground side. If A and B don't tape 32'-9" apart, or the border doesn't land, tell Claude the real numbers and the border gets moved.</p>
+<div class="foot"></div>
+<script>
+// layout inches, x right / y up. Left border = existing structure line x=-349.
+const C=[[-349,436],[76,436],[76,213],[350,213],[366,128],[368,-19],[362,-121],[111,-121],[111,-318],[-349,-318]];
+const D=["Top-left corner","Top line ends, border steps down","Inside corner, step meets bump top","Bump top-right corner","Right side bend","Right side bend","Bump bottom-right corner","Inside corner, bump meets step","Bottom-right corner","Bottom-left corner, by the structure"];
+const A=[-349,82], B=[-349,-311], WALL=-349, TOP=436;
+const DIAG=[[1,9],[10,2],[8,4],[3,7],[1,4],[10,7]];
+const dist=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+const fd=i=>{ i=Math.round(i); if(i<12) return i+'"'; return `${Math.floor(i/12)}'-${i%12}"`; };
+const W=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+const T=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+const num=n=>n<20?W[n]:T[Math.floor(n/10)]+(n%10?"-"+W[n%10]:"");
+const say=i=>{ i=Math.round(i); const f=Math.floor(i/12), r=i%12; if(f===0) return num(r)+" inches"; return num(f)+" "+(r?num(r):"even"); };
+let mode='ab', sel=null;
+function corner(i){ const p=C[i];
+  return {ab:[dist(A,p),dist(B,p)], off:[TOP-p[1], p[0]-WALL]}; }
+// ---- drawing ----
+const svg=document.getElementById('svg');
+const xs=C.map(p=>p[0]), ys=C.map(p=>p[1]);
+const pad=70, minX=Math.min(...xs,-349)-pad-40, maxX=Math.max(...xs)+pad+50, minY=Math.min(...ys)-pad, maxY=Math.max(...ys)+pad;
+svg.setAttribute('viewBox',`${minX} ${-maxY} ${maxX-minX} ${maxY-minY}`);
+const X=x=>x, Y=y=>-y;
+function el(t,a,txt){ const e=document.createElementNS('http://www.w3.org/2000/svg',t); for(const k in a) e.setAttribute(k,a[k]); if(txt!=null) e.textContent=txt; svg.appendChild(e); return e; }
+function draw(){
+  svg.innerHTML='';
+  // existing structure (old PIP) left of the border line
+  el('rect',{x:-349-90,y:Y(82),width:90,height:82+311,fill:'#cfd6d1',stroke:'#7b8a80','stroke-width':3});
+  el('text',{x:-349-45,y:Y(-115),'font-size':20,'font-weight':700,fill:'#4b5d50','text-anchor':'middle',transform:`rotate(-90 ${-349-45} ${Y(-115)})`},'EXISTING STRUCTURE');
+  // border
+  el('polygon',{points:C.map(p=>X(p[0])+','+Y(p[1])).join(' '),fill:'rgba(134,197,63,.16)',stroke:'#2f7d32','stroke-width':6,'stroke-linejoin':'round'});
+  // edge dims
+  if(mode==='edge'){
+    C.forEach((p,i)=>{ const q=C[(i+1)%C.length]; const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2; let nx=-(q[1]-p[1]), ny=q[0]-p[0]; const L=Math.hypot(nx,ny); nx/=L; ny/=L;
+      // outward normal (polygon is clockwise in y-up -> normal points out)
+      const off=(i===C.length-1)?-70:34; const tx=mx+nx*off, ty=my+ny*off;
+      el('text',{x:X(tx),y:Y(ty)+8,'font-size':24,'font-weight':800,fill:'#14211B','text-anchor':'middle',stroke:'#fff','stroke-width':6,'paint-order':'stroke'},fd(dist(p,q)));
+    });
+  }
+  // A/B lines
+  if(mode==='ab'){
+    for(const [P,lab] of [[A,'A'],[B,'B']]){
+      if(sel!=null) el('line',{x1:X(P[0]),y1:Y(P[1]),x2:X(C[sel][0]),y2:Y(C[sel][1]),stroke:lab==='A'?'#d6336c':'#1971c2','stroke-width':4,'stroke-dasharray':'14 8'});
+    }
+    for(const [P,lab] of [[A,'A'],[B,'B']]){
+      el('circle',{cx:X(P[0]),cy:Y(P[1]),r:16,fill:lab==='A'?'#d6336c':'#1971c2',stroke:'#fff','stroke-width':4});
+      el('text',{x:X(P[0])-30,y:Y(P[1])+8,'font-size':24,'font-weight':800,fill:lab==='A'?'#d6336c':'#1971c2','text-anchor':'end'},lab);
+    }
+  }
+  if(mode==='off'){
+    // string along the wall line from corner 1
+    el('line',{x1:X(WALL),y1:Y(TOP+40),x2:X(WALL),y2:Y(-360),stroke:'#d6336c','stroke-width':4,'stroke-dasharray':'14 8'});
+    if(sel!=null){ const p=C[sel];
+      el('line',{x1:X(WALL),y1:Y(p[1]),x2:X(p[0]),y2:Y(p[1]),stroke:'#1971c2','stroke-width':4,'stroke-dasharray':'14 8'});
+      el('circle',{cx:X(WALL),cy:Y(p[1]),r:9,fill:'#d6336c'}); }
+  }
+  C.forEach((p,i)=>{
+    const g=el('g',{style:'cursor:pointer'}); g.onclick=()=>pick(i);
+    const c=document.createElementNS(svg.namespaceURI,'circle'); Object.entries({cx:X(p[0]),cy:Y(p[1]),r:sel===i?24:19,fill:sel===i?'#E2E872':'#14211B',stroke:'#fff','stroke-width':4}).forEach(([k,v])=>c.setAttribute(k,v)); g.appendChild(c);
+    const t=document.createElementNS(svg.namespaceURI,'text'); Object.entries({x:X(p[0]),y:Y(p[1])+8,'font-size':22,'font-weight':800,fill:sel===i?'#14211B':'#E2E872','text-anchor':'middle'}).forEach(([k,v])=>t.setAttribute(k,v)); t.textContent=i+1; g.appendChild(t);
+    // big tap target
+    const h=document.createElementNS(svg.namespaceURI,'circle'); Object.entries({cx:X(p[0]),cy:Y(p[1]),r:42,fill:'transparent'}).forEach(([k,v])=>h.setAttribute(k,v)); g.appendChild(h);
+  });
+  // north-ish label for orientation
+  el('text',{x:maxX-20,y:Y(40),'font-size':20,'font-weight':700,fill:'#6a7d6f','text-anchor':'end',transform:`rotate(90 ${maxX-20} ${Y(40)})`},'PARKING LOT SIDE');
+}
+function readout(){
+  const r=document.getElementById('read');
+  if(sel==null){ r.innerHTML= mode==='edge'?'Edge lengths around the border, going around from corner 1.':'Tap a corner for its numbers.'; return; }
+  const k=corner(sel);
+  if(mode==='ab') r.innerHTML=`Corner ${sel+1} · A <b>${fd(k.ab[0])}</b> &nbsp; B <b>${fd(k.ab[1])}</b><span class="say">${say(k.ab[0])}, ${say(k.ab[1])}. ${say(k.ab[0])}, ${say(k.ab[1])}.</span>`;
+  else if(mode==='off') r.innerHTML=`Corner ${sel+1} · down <b>${fd(k.off[0])}</b> &nbsp; out <b>${fd(k.off[1])}</b><span class="say">${say(k.off[0])} down the line from corner 1, ${say(k.off[1])} square out.</span>`;
+  else { const p=C[sel], q=C[(sel+1)%C.length]; r.innerHTML=`Corner ${sel+1} to ${(sel+1)%C.length+1} · <b>${fd(dist(p,q))}</b>`; }
+}
+function list(){
+  const L=document.getElementById('list'), N=document.getElementById('listNote'), H=document.getElementById('listH');
+  let h='';
+  if(mode==='edge'){ H.textContent='Edges'; N.textContent='Going around the border from the top-left corner.';
+    C.forEach((p,i)=>{ const j=(i+1)%C.length; h+=`<div class="card${sel===i?' on':''}" data-i="${i}"><div class="n">${i+1}</div><div><div class="l">to corner ${j+1}</div><div class="t">${fd(dist(p,C[j]))}</div></div><div></div><div class="d">${D[i]} → ${D[j].toLowerCase()}</div></div>`; });
+  } else {
+    H.textContent='Corners';
+    N.innerHTML= mode==='ab' ? 'Hook one tape on <b>A</b> (top corner of the existing structure) and one on <b>B</b> (its bottom corner). Where they cross on the playground side is the corner.' : 'Pull a string down the left border line (along the existing structure) from corner 1. Measure <b>down</b> the string, then <b>out</b> square to it, toward the parking lot.';
+    C.forEach((p,i)=>{ const k=corner(i); const [a,b]=mode==='ab'?k.ab:k.off; const [la,lb]=mode==='ab'?['A tape','B tape']:['Down','Out'];
+      h+=`<div class="card${sel===i?' on':''}" data-i="${i}"><div class="n">${i+1}</div><div><div class="l">${la}</div><div class="t">${fd(a)}</div></div><div><div class="l">${lb}</div><div class="t">${fd(b)}</div></div><div class="d">${D[i]}</div></div>`; });
+  }
+  L.innerHTML=h; L.querySelectorAll('.card').forEach(c=>c.onclick=()=>{ pick(+c.dataset.i); window.scrollTo({top:0,behavior:'smooth'}); });
+}
+function pick(i){ sel=(sel===i?null:i); render(); }
+function render(){ draw(); readout(); list(); }
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{ mode=b.dataset.m; document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x===b)); render(); });
+const dt=document.getElementById('diag');
+DIAG.forEach(([a,b])=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>Corner ${a}</td><td>Corner ${b}</td><td><b>${fd(dist(C[a-1],C[b-1]))}</b></td>`; dt.appendChild(tr); });
+document.getElementById('perim').textContent=fd(C.reduce((s,p,i)=>s+dist(p,C[(i+1)%C.length]),0));
+render();
+</script>
+</body></html>
