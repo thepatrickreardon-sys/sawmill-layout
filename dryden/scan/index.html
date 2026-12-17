@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14211B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Dryden site scan</title>
+<style>@font-face{font-family:'Satoshi';src:url('../../brand/fonts/Satoshi-Regular.woff2') format('woff2');font-weight:400;font-display:swap}@font-face{font-family:'Satoshi';src:url('../../brand/fonts/Satoshi-Medium.woff2') format('woff2');font-weight:500 600;font-display:swap}@font-face{font-family:'Satoshi';src:url('../../brand/fonts/Satoshi-Bold.woff2') format('woff2');font-weight:700;font-display:swap}@font-face{font-family:'Satoshi';src:url('../../brand/fonts/Satoshi-Black.woff2') format('woff2');font-weight:800 900;font-display:swap}</style>
+<style>
+:root{--brand:#86C53F;--sun:#E2E872;--forest:#14211B;--forest2:#22372B;--bad:#e5484d;--warn:#f5a524;
+  --field:radial-gradient(120% 90% at 50% 0%,#2F4A3A 0%,#22372B 45%,#14211B 100%);
+  --stripes:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 38px,rgba(0,0,0,.04) 38px 76px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b2a22;font-family:"Satoshi",system-ui,sans-serif;overscroll-behavior:none;color:#fff}
+canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh;touch-action:none}
+.bar{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 10px;background:var(--stripes),var(--field);box-shadow:0 4px 18px rgba(20,33,27,.3)}
+.bar:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--brand),var(--sun),var(--brand))}
+.bar h1{margin:0;font:700 19px/1.05 "Satoshi",sans-serif;letter-spacing:.05em;text-transform:uppercase;flex:1;min-width:0}
+.bar h1 small{display:block;font:500 12px "Satoshi",sans-serif;letter-spacing:0;text-transform:none;color:rgba(255,255,255,.7);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button,.btn{font:700 14px "Satoshi",sans-serif;border-radius:10px;min-height:38px;padding:0 12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff;-webkit-user-select:none;user-select:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;cursor:pointer}
+button:active{transform:scale(.96)}
+button.sun,.btn.sun{background:var(--sun);color:var(--forest);border-color:var(--sun)}
+button.lime{background:var(--brand);color:var(--forest);border-color:var(--brand)}
+button[aria-pressed="true"]{background:var(--sun);color:var(--forest);border-color:var(--sun)}
+button:disabled{opacity:.4}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(20,33,27,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3);max-height:62vh;overflow:auto}
+.sheet h2{margin:0 0 8px;font-size:17px;font-weight:800}
+.sheet p{margin:0 0 8px;font-size:14px;line-height:1.4;color:rgba(255,255,255,.82)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 auto}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border-radius:99px;min-height:34px;font-size:13px}
+.steps{margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.45;color:rgba(255,255,255,.85)}
+.steps li{margin-bottom:4px}
+.steps b{color:var(--sun)}
+select,input{font:600 16px "Satoshi",sans-serif;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;min-height:40px;padding:0 10px;width:100%}
+select option{color:#000}
+label.f{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.6);margin:0 0 4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.big{font-size:22px;font-weight:800;color:var(--sun)}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 8px}
+.stat div{background:rgba(255,255,255,.07);border-radius:10px;padding:7px 6px;text-align:center}
+.stat b{display:block;font-size:17px;font-weight:800}
+.stat span{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:rgba(255,255,255,.6)}
+.legend{height:10px;border-radius:99px;background:linear-gradient(90deg,#2f6fd6,#39b7c9,#86c53f,#e2e872,#f08c2a,#d63b2f);margin:4px 0 2px}
+.lgn{display:flex;justify-content:space-between;font-size:11.5px;color:rgba(255,255,255,.7)}
+.flag{display:flex;gap:8px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13.5px;align-items:flex-start}
+.flag i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px}
+.hint{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);z-index:4;background:rgba(20,33,27,.9);color:#fff;font-size:14px;font-weight:700;padding:9px 16px;border-radius:99px;max-width:92vw;text-align:center;transition:opacity .3s;pointer-events:none;border:1px solid rgba(226,232,114,.5)}
+.load{position:fixed;inset:0;z-index:8;display:none;place-items:center;background:var(--stripes),var(--field);text-align:center;padding:20px}
+.load.on{display:grid}
+.load b{font:700 22px "Satoshi",sans-serif;letter-spacing:.05em;text-transform:uppercase}
+.load .pb{width:220px;height:8px;border-radius:99px;background:rgba(255,255,255,.15);margin:14px auto 8px;overflow:hidden}
+.load .pb i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--sun));transition:width .2s}
+.load p{margin:0;color:rgba(255,255,255,.7);font-size:13px}
+.pop{position:fixed;left:12px;right:12px;top:calc(70px + env(safe-area-inset-top));z-index:6;background:#fff;color:var(--forest);border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:none}
+.pop.on{display:block}
+.pop b{font-size:17px}
+.pop p{margin:4px 0 0;font-size:14px;line-height:1.4}
+.pop .x{position:absolute;right:8px;top:8px;background:#eef2ea;color:var(--forest);border:0;min-height:30px;width:30px;padding:0;border-radius:50%}
+.report{position:fixed;inset:0;z-index:9;background:#f3f5f0;color:var(--forest);overflow:auto;display:none;padding:calc(12px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom))}
+.report.on{display:block}
+.report h2{margin:6px 0 2px;font-size:22px}
+.report h3{margin:16px 0 6px;font-size:15px;text-transform:uppercase;letter-spacing:.05em;color:#3f8418}
+.report img{width:100%;border-radius:12px;display:block;margin-top:10px;background:#14211B}
+.report .rl{font-size:14.5px;line-height:1.45;margin:0 0 4px}
+.report button{background:#22372B;color:#fff;border:0}
+.report .flag{border-color:#dfe5da}
+.muted{color:rgba(255,255,255,.6);font-size:12.5px}
+.report .muted{color:#5d6b62}
+</style></head><body>
+<div class="bar"><button id="back" aria-label="Back to the app">‹ Back</button><h1>Site scan<small id="sub">Dryden · phone scan, tied to your stakes</small></h1><button class="sun" id="loadBtn">Load scan</button></div>
+<input type="file" id="file" hidden>
+<div class="hint" id="hint" style="opacity:0"></div>
+<div class="pop" id="pop"><button class="x" id="popx">✕</button><div id="popc"></div></div>
+<div class="sheet" id="sheet"></div>
+<div class="load" id="load"><div><b id="lt">Loading the scan</b><div class="pb"><i id="pb"></i></div><p id="lp">Big scans take a moment.</p></div></div>
+<div class="report" id="report"></div>
+<script src="data.js"></script>
+<script src="../grade/data.js"></script>
+<script type="importmap">{"imports":{"three":"../../3rd-street/scan/three.module.js","three/addons/":"./addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { unzipSync } from './fflate.js';
+
+const SITE=window.SITE, GR=window.GRADE||null;
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem('dry_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dry_'+k,JSON.stringify(v))}catch(e){}}};
+
+// ---------- formatting (field style) ----------
+function ftin(inches){ const neg=inches<0; let v=Math.round(Math.abs(inches)); let f=Math.floor(v/12), i=v-f*12; return (neg?'-':'')+f+"'"+(i?'-'+i+'"':''); }
+function inch(v){ const r=Math.round(v*2)/2; return (r>0?'+':r<0?'−':'±')+Math.abs(r).toString().replace('.5','½')+'"'; }
+function parseTape(s){ s=(s||'').trim().replace(/[’′]/g,"'").replace(/[”″]/g,'"'); if(!s) return null;
+  let m=s.match(/^(\d+(?:\.\d+)?)\s*'?\s*[- ]?\s*(\d+(?:\.\d+)?)?\s*(?:(\d+)\/(\d+))?\s*"?$/);
+  if(!m) return null; let ft=+m[1], ins=m[2]?+m[2]:0; if(m[3]) ins+= +m[3]/ +m[4];
+  if(!/'/.test(s) && !m[2] && /"/.test(s)) return ft; // inches only
+  return ft*12+ins; }
+
+// ---------- points: default stakes + the ones you added in the layout app ----------
+function points(){ const p={}; for(const [k,v] of Object.entries(SITE.pts)) p[k]={x:v[0],y:v[1]};
+  for(const c of LS.get('custom',[])) p[c.name]={x:c.x,y:c.y,custom:true}; return p; }
+const P2W=(x,y)=>new THREE.Vector3(x/12,0,-y/12); // plan inches -> world feet (x right, z toward the bottom line)
+
+// ---------- three ----------
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.setClearColor(0x1b2a22,1);
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene(); const cam=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.05,4000);
+scene.add(new THREE.HemisphereLight(0xffffff,0x445544,2.2)); { const dl=new THREE.DirectionalLight(0xffffff,1.6); dl.position.set(30,60,20); scene.add(dl); }
+const ctl=new OrbitControls(cam,renderer.domElement); ctl.enableDamping=true; ctl.dampingFactor=.08; ctl.maxPolarAngle=Math.PI*0.495; ctl.rotateSpeed=.6;
+cam.position.set(0,40,40); ctl.target.set(0,0,0);
+// tieG (scale/turn/place) > offG (move stake A to 0) > upG (flip upright) > scan
+const tieG=new THREE.Group(), offG=new THREE.Group(), upG=new THREE.Group(); tieG.add(offG); offG.add(upG); scene.add(tieG);
+const over=new THREE.Group(); scene.add(over);      // overlays in world feet
+const tapG=new THREE.Group(); scene.add(tapG);      // tap markers
+let scan=null, kind=null, fileName='', SPARK=null;
+let tie=LS.get('scanTie',null);
+let grid=null, datum=0, moa=null, layers=LS.get('scanLayers',{foot:true,border:true,grade:true,stake:true});
+let mode='empty', tapCb=null;
+
+// keep the scan centered in the open space between the top bar and the bottom panel
+function fitView(){ const sh=$('sheet').offsetHeight||0, bh=document.querySelector('.bar').offsetHeight||0; cam.aspect=innerWidth/innerHeight; cam.setViewOffset(innerWidth,innerHeight,0,Math.max(0,(sh-bh)/2),innerWidth,innerHeight); cam.updateProjectionMatrix(); }
+addEventListener('resize',()=>{ renderer.setSize(innerWidth,innerHeight); fitView(); });
+new ResizeObserver(fitView).observe($('sheet'));
+$('back').onclick=()=>{ if(history.length>1) history.back(); else location.href='../#plan'; };
+let anim=null;
+function fly(p,t,instant){ const p0=cam.position.clone(),t0=ctl.target.clone(); if(instant){cam.position.copy(p);ctl.target.copy(t);ctl.update();return;}
+  const s=performance.now(); anim=()=>{ const k=Math.min(1,(performance.now()-s)/700),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2; cam.position.lerpVectors(p0,p,e); ctl.target.lerpVectors(t0,t,e); if(k>=1)anim=null; }; }
+ctl.addEventListener('start',()=>{anim=null;});
+renderer.setAnimationLoop(()=>{ if(anim)anim(); ctl.update(); renderer.render(scene,cam); });
+
+function hint(t,ms){ const h=$('hint'); h.textContent=t; h.style.opacity=t?1:0; clearTimeout(hint.t); if(ms) hint.t=setTimeout(()=>h.style.opacity=0,ms); }
+function busy(on,t,p){ $('load').classList.toggle('on',!!on); if(t) $('lt').textContent=t; if(p!=null) $('lp').textContent=p; }
+
+// ---------- storing the scan on this phone (IndexedDB) ----------
+function idb(){ return new Promise((ok,no)=>{ const r=indexedDB.open('dry-scan',1); r.onupgradeneeded=()=>r.result.createObjectStore('f'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }); }
+async function saveScan(name,buf){ const db=await idb(); await new Promise((ok,no)=>{ const t=db.transaction('f','readwrite'); t.objectStore('f').put({name,buf,at:Date.now()},'scan'); t.oncomplete=ok; t.onerror=()=>no(t.error); }); }
+async function readScan(){ try{ const db=await idb(); return await new Promise(ok=>{ const r=db.transaction('f').objectStore('f').get('scan'); r.onsuccess=()=>ok(r.result||null); r.onerror=()=>ok(null); }); }catch(e){ return null; } }
+
+// ---------- loading ----------
+$('loadBtn').onclick=()=>$('file').click();
+$('file').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; e.target.value='';
+  busy(true,'Opening the scan','Reading '+f.name+' ('+Math.round(f.size/1e6)+' MB)…');
+  try{ const buf=await f.arrayBuffer(); await openScan(f.name,buf); tie=null; LS.set('scanTie',null); await saveScan(f.name,buf).catch(()=>hint('Too big to keep on this phone. Load it again next time.',5000)); startTie(); }
+  catch(err){ busy(false); showEmpty('That file didn\'t open: '+(err&&err.message||err)+'. Use a GLB or GLTF export (Polycam), or SPZ / PLY splat (Scaniverse).'); }
+};
+async function openScan(name,buf){
+  clearScan(); fileName=name; let ext=(name.split('.').pop()||'').toLowerCase(); let bytes=new Uint8Array(buf);
+  if(ext==='zip'){ const z=unzipSync(bytes); const names=Object.keys(z).filter(n=>!n.startsWith('__MACOSX'));
+    const glb=names.find(n=>/\.glb$/i.test(n)), gltf=names.find(n=>/\.gltf$/i.test(n)), spl=names.find(n=>/\.(spz|ply|splat|ksplat)$/i.test(n));
+    if(glb){ bytes=z[glb]; ext='glb'; } else if(gltf){ await loadGLTF(z[gltf],z,gltf); return finishLoad(); } else if(spl){ bytes=z[spl]; ext=spl.split('.').pop().toLowerCase(); name=spl; } else throw Error('no 3D model in the zip'); }
+  if(ext==='glb'||ext==='gltf') await loadGLTF(bytes,null,name);
+  else if(['spz','ply','splat','ksplat','sog'].includes(ext)) await loadSplat(bytes,name);
+  else throw Error('unknown file type .'+ext);
+  finishLoad();
+}
+function loadGLTF(bytes,zip,name){ return new Promise((ok,no)=>{ const mgr=new THREE.LoadingManager(); const urls=[];
+  if(zip){ const dir=name.includes('/')?name.slice(0,name.lastIndexOf('/')+1):''; mgr.setURLModifier(u=>{ const k=decodeURIComponent(u.split('/').pop()); const hit=Object.keys(zip).find(n=>n===dir+k||n.endsWith('/'+k)||n===k); if(hit){ const b=URL.createObjectURL(new Blob([zip[hit]])); urls.push(b); return b; } return u; }); }
+  const L=new GLTFLoader(mgr); const ab=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
+  const data=zip?new TextDecoder().decode(bytes):ab;
+  L.parse(data,'',g=>{ const root=g.scene; root.traverse(o=>{ if(o.isMesh){ const m=o.material; const map=m&&m.map; if(map) o.material=new THREE.MeshBasicMaterial({map,side:THREE.DoubleSide}); else { if(!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.material=new THREE.MeshLambertMaterial({color:o.geometry.attributes.color?0xffffff:0xc9c2b0,vertexColors:!!o.geometry.attributes.color,side:THREE.DoubleSide}); } } });
+    scan=root; kind='mesh'; upG.add(root); urls.forEach(u=>setTimeout(()=>URL.revokeObjectURL(u),20000)); ok(); },no); }); }
+async function loadSplat(bytes,name){ if(!SPARK) SPARK=await import('../../3rd-street/scan/spark.module.js');
+  if(!scene.userData.spark){ scene.userData.spark=new SPARK.SparkRenderer({renderer}); scene.add(scene.userData.spark); }
+  const m=new SPARK.SplatMesh({fileBytes:bytes,fileName:name}); upG.add(m); await m.initialized; scan=m; kind='splat'; }
+function clearScan(){ if(scan){ upG.remove(scan); scan.traverse?.(o=>{o.geometry?.dispose?.();}); scan.dispose?.(); } scan=null; grid=null; clearOver(); clearTaps(); }
+function finishLoad(){ busy(false); $('sub').textContent='Dryden · '+fileName; }
+function frameScan(){ const b=new THREE.Box3().setFromObject(upG); if(b.isEmpty()) return; const c=b.getCenter(new THREE.Vector3()), s=b.getSize(new THREE.Vector3()); const r=Math.max(s.x,s.z,1);
+  fly(new THREE.Vector3(c.x, b.max.y+r*0.75, c.z+r*0.55), c, true); fitView(); ctl.maxDistance=r*6; ctl.minDistance=r*0.01; cam.near=r/2000; cam.far=r*50; cam.updateProjectionMatrix(); }
+
+// ---------- tapping ----------
+const ray=new THREE.Raycaster(); let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{ down={x:e.clientX,y:e.clientY,t:performance.now()}; });
+renderer.domElement.addEventListener('pointerup',e=>{ if(!down) return; const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y); const quick=performance.now()-down.t<450; down=null; if(moved>8||!quick) return; tapAt(e.clientX,e.clientY); });
+function pick(x,y){ const v=new THREE.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1); ray.setFromCamera(v,cam);
+  if(mode==='view'&&layers.foot){ const hs=ray.intersectObjects(over.children.filter(o=>o.userData.hole),true); if(hs.length){ let o=hs[0].object; while(o&&!o.userData.hole) o=o.parent; if(o) return {hole:o.userData.hole}; } }
+  if(!scan) return null; const hits=ray.intersectObject(scan,true); if(!hits.length) return null; return {p:hits[0].point.clone()}; }
+function tapAt(x,y){ const r=pick(x,y); if(!r) { if(tapCb) hint('Missed the scan. Tap right on the ground.',2500); return; }
+  if(r.hole && !tapCb){ showHole(r.hole); return; } if(tapCb&&r.p) tapCb(r.p); }
+function clearTaps(){ while(tapG.children.length) tapG.remove(tapG.children[0]); }
+function pin(p,color,label,size){ const g=new THREE.Group(); const h=size||1; const cone=new THREE.Mesh(new THREE.ConeGeometry(h*0.25,h*1.2,14),new THREE.MeshBasicMaterial({color,depthTest:false})); cone.rotation.x=Math.PI; cone.position.y=h*0.6; cone.renderOrder=10; g.add(cone);
+  if(label){ const s=textSprite(label,color); s.position.y=h*1.7; s.scale.multiplyScalar(h); g.add(s); } g.position.copy(p); tapG.add(g); return g; }
+function textSprite(t,bg,fg){ const c=document.createElement('canvas'), x=c.getContext('2d'); x.font='800 44px Satoshi, sans-serif'; const w=Math.ceil(x.measureText(t).width)+28; c.width=w; c.height=60;
+  x.fillStyle=bg||'#14211B'; x.beginPath(); x.roundRect(0,0,w,60,14); x.fill(); x.fillStyle=fg||(bg?'#14211B':'#fff'); x.font='800 44px Satoshi, sans-serif'; x.textBaseline='middle'; x.fillText(t,14,32);
+  const tx=new THREE.CanvasTexture(c); tx.colorSpace=THREE.SRGBColorSpace; const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false})); s.scale.set(w/60*0.9,0.9,1); s.renderOrder=11; return s; }
+
+// ---------- tie ----------
+function rawPoint(worldP){ // world -> scan coords with no tie (upG parent space)
+  return offG.worldToLocal(worldP.clone()).add(new THREE.Vector3()); }
+function resetTieTransform(){ tieG.position.set(0,0,0); tieG.rotation.set(0,0,0); tieG.scale.set(1,1,1); offG.position.set(0,0,0); tieG.updateMatrixWorld(true); }
+function applyTie(){ resetTieTransform(); upG.rotation.x=tie&&tie.up?Math.PI:0; upG.updateMatrixWorld(true); if(!tie||!tie.sa||!tie.sb) return false;
+  const pts=points(), A=pts[tie.a], B=pts[tie.b]; if(!A||!B) return false;
+  const sa=new THREE.Vector3(...tie.sa), sb=new THREE.Vector3(...tie.sb);
+  const scanD=Math.hypot(sb.x-sa.x,sb.z-sa.z); if(scanD<1e-6) return false;
+  const planD=Math.hypot(B.x-A.x,B.y-A.y); const tapeIn=tie.tape||planD; const k=tapeIn/12/scanD; const f=tie.flip?-1:1;
+  const wA=P2W(A.x,A.y), wB=P2W(B.x,B.y); const ang=v=>Math.atan2(-v.z,v.x);
+  const dW=new THREE.Vector3().subVectors(wB,wA); const dS=new THREE.Vector3(f*(sb.x-sa.x)*k,0,(sb.z-sa.z)*k);
+  tieG.rotation.y=ang(dW)-ang(dS); tieG.scale.set(f*k,k,k); tieG.position.copy(wA); offG.position.copy(sa).multiplyScalar(-1);
+  tieG.updateMatrixWorld(true); tie.k=k; return true; }
+function stakeOpts(sel){ return Object.keys(points()).map(n=>`<option ${n===sel?'selected':''}>${n}</option>`).join(''); }
+function startTie(){ mode='tie'; clearOver(); clearTaps(); grid=null; const t=tie||{a:LS.get('a',SITE.pair[0]),b:LS.get('b',SITE.pair[1]),flip:false,up:false};
+  tie=t; resetTieTransform(); upG.rotation.x=t.up?Math.PI:0; frameScan(); renderTie(); }
+function renderTie(){ const pts=points(), A=pts[tie.a], B=pts[tie.b]; const planD=A&&B?Math.hypot(B.x-A.x,B.y-A.y):0;
+  const step=!tie.sa?1:!tie.sb?2:3;
+  $('sheet').innerHTML=`<h2>Tie the scan to your stakes</h2>
+  <div class="grid2" style="margin-bottom:6px"><select id="sa" aria-label="Stake A">${stakeOpts(tie.a)}</select><select id="sb" aria-label="Stake B">${stakeOpts(tie.b)}</select></div>
+  <div class="row" style="margin-bottom:8px"><button id="ta" ${step===1?'class="sun"':''}>${tie.sa?'✓ ':''}Tap ${tie.a}</button><button id="tb" ${step===2?'class="sun"':''} ${tie.sa?'':'disabled'}>${tie.sb?'✓ ':''}Tap ${tie.b}</button></div>
+  <label class="f">Your tape ${tie.a}–${tie.b} (plan ${ftin(planD)})</label>
+  <div class="row" style="margin-bottom:8px;flex-wrap:nowrap"><input id="tape" inputmode="text" placeholder="${ftin(planD)}" value="${tie.tape?ftin(tie.tape):''}" style="flex:1 1 40%"><button id="up" aria-pressed="${!!tie.up}" style="flex:none">Flip upright</button><button id="fl" aria-pressed="${!!tie.flip}" style="flex:none">Mirror</button></div>
+  <div class="row"><button class="lime" id="go" ${step===3?'':'disabled'}>Done, read the site</button></div>
+`;
+  $('sa').onchange=e=>{ tie.a=e.target.value; tie.sa=null; tie.sb=null; tie.tape=null; clearTaps(); renderTie(); armTie(); };
+  $('sb').onchange=e=>{ tie.b=e.target.value; tie.sb=null; tie.tape=null; redrawTaps(); renderTie(); armTie(); };
+  $('ta').onclick=()=>{ tie.sa=null; tie.sb=null; redrawTaps(); renderTie(); armTie(); };
+  $('tb').onclick=()=>{ tie.sb=null; redrawTaps(); renderTie(); armTie(); };
+  $('tape').onchange=e=>{ const v=parseTape(e.target.value); tie.tape=v; e.target.value=v?ftin(v):''; };
+  $('up').onclick=()=>{ tie.up=!tie.up; tie.sa=null; tie.sb=null; upG.rotation.x=tie.up?Math.PI:0; upG.updateMatrixWorld(true); clearTaps(); frameScan(); renderTie(); armTie(); };
+  $('fl').onclick=()=>{ tie.flip=!tie.flip; renderTie(); };
+  $('go').onclick=()=>{ const v=parseTape($('tape').value); tie.tape=v||null; finishTie(); };
+  armTie(); }
+function redrawTaps(){ clearTaps(); const s=sizeHint(); if(tie.sa) pin(new THREE.Vector3(...tie.sa).applyMatrix4(upG.parent.matrixWorld),0xE2E872,tie.a,s); if(tie.sb) pin(new THREE.Vector3(...tie.sb).applyMatrix4(upG.parent.matrixWorld),0xE2E872,tie.b,s); }
+function sizeHint(){ const b=new THREE.Box3().setFromObject(upG); const s=b.getSize(new THREE.Vector3()); return Math.max(s.x,s.z,1)/40; }
+function armTie(){ if(!tie.sa){ hint('Tap stake '+tie.a+' in the scan'); tapCb=p=>{ tie.sa=rawPoint(p).toArray(); redrawTaps(); renderTie(); }; }
+  else if(!tie.sb){ hint('Now tap stake '+tie.b); tapCb=p=>{ tie.sb=rawPoint(p).toArray(); redrawTaps(); renderTie(); }; }
+  else { hint('Type your tape if you have it, then Done',4000); tapCb=null; } }
+function finishTie(){ tapCb=null; hint(''); if(!applyTie()){ hint('Pick two different stakes',3000); return; } LS.set('a',tie.a); LS.set('b',tie.b); delete tie.check; LS.set('scanTie',tie); clearTaps(); readSite(); }
+
+// ---------- reading the site: ground, clutter and overhead from the scan ----------
+const CELL=0.5; // ft
+async function readSite(){ busy(true,'Reading the site','Finding the ground, trees and anything in the way…'); await new Promise(r=>setTimeout(r,60));
+  try{ grid=buildGrid(); }catch(e){ console.error(e); grid=null; }
+  busy(false); if(!grid){ hint('Could not read the ground from this scan.',5000); }
+  datum=0; moa=moasureCheck(); if(moa) datum=moa.shift;
+  drawOverlays(); mode='view'; renderView(); view('top'); }
+function buildGrid(){
+  const poly=SITE.poly; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const [x,y] of poly){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  const M=15; const minX=x0/12-M, maxX=x1/12+M, minZ=-y1/12-M, maxZ=-y0/12+M;
+  const nx=Math.ceil((maxX-minX)/CELL), nz=Math.ceil((maxZ-minZ)/CELL), N=nx*nz;
+  let cap=1<<20, cid=new Int32Array(cap), cy=new Float32Array(cap), n=0;
+  const add=(x,y,z)=>{ const i=Math.floor((x-minX)/CELL), j=Math.floor((z-minZ)/CELL); if(i<0||j<0||i>=nx||j>=nz) return; if(y<-60||y>80) return;
+    if(n>=cap){ if(cap>=(1<<24)) return; cap*=2; const a=new Int32Array(cap); a.set(cid); cid=a; const b=new Float32Array(cap); b.set(cy); cy=b; } cid[n]=j*nx+i; cy[n]=y; n++; };
+  const v=new THREE.Vector3(), va=new THREE.Vector3(), vb=new THREE.Vector3(), vc=new THREE.Vector3();
+  scene.updateMatrixWorld(true);
+  if(kind==='mesh'){ scan.traverse(o=>{ if(!o.isMesh) return; const pos=o.geometry.attributes.position, idx=o.geometry.index, mw=o.matrixWorld; const T=idx?idx.count/3:pos.count/3;
+      for(let t=0;t<T;t++){ const a=idx?idx.getX(3*t):3*t, b=idx?idx.getX(3*t+1):3*t+1, c=idx?idx.getX(3*t+2):3*t+2;
+        va.fromBufferAttribute(pos,a).applyMatrix4(mw); vb.fromBufferAttribute(pos,b).applyMatrix4(mw); vc.fromBufferAttribute(pos,c).applyMatrix4(mw);
+        const e=Math.max(va.distanceTo(vb),vb.distanceTo(vc),va.distanceTo(vc)); const s=Math.min(60,Math.max(1,Math.ceil(e/CELL*1.5)));
+        for(let p=0;p<=s;p++) for(let q=0;q<=s-p;q++){ const u=p/s, w=q/s, r=1-u-w; add(va.x*r+vb.x*u+vc.x*w, va.y*r+vb.y*u+vc.y*w, va.z*r+vb.z*u+vc.z*w); } } }); }
+  else { const mw=scan.matrixWorld; scan.forEachSplat((i,c,sc,q,op)=>{ if(op<0.25) return; v.copy(c).applyMatrix4(mw); add(v.x,v.y,v.z); }); }
+  if(n<200) return null;
+  // bucket by cell
+  const cnt=new Int32Array(N+1); for(let i=0;i<n;i++) cnt[cid[i]+1]++; for(let i=0;i<N;i++) cnt[i+1]+=cnt[i];
+  const fill=cnt.slice(), ys=new Float32Array(n); for(let i=0;i<n;i++) ys[fill[cid[i]]++]=cy[i];
+  const pct=kind==='mesh'?0.04:0.12, minPts=kind==='mesh'?1:3;
+  const g=new Float32Array(N).fill(NaN), band=new Float32Array(N), bandMax=new Float32Array(N), overMin=new Float32Array(N).fill(NaN), tot=new Int32Array(N), bandN=new Int32Array(N), overN=new Int32Array(N);
+  for(let c=0;c<N;c++){ const a=cnt[c], b=cnt[c+1]; tot[c]=b-a; if(b-a<minPts) continue; const s=ys.subarray(a,b); s.sort(); g[c]=s[Math.floor((b-a-1)*pct)]; }
+  // light clean-up of the ground: drop spikes, fill small gaps
+  const gs=new Float32Array(N).fill(NaN), filled=new Uint8Array(N);
+  for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const c=j*nx+i; const nb=[]; for(let dj=-1;dj<=1;dj++) for(let di=-1;di<=1;di++){ const ii=i+di,jj=j+dj; if(ii<0||jj<0||ii>=nx||jj>=nz) continue; const vv=g[jj*nx+ii]; if(!isNaN(vv)) nb.push(vv); }
+    if(nb.length>=3){ nb.sort((a,b)=>a-b); const med=nb[nb.length>>1]; gs[c]=isNaN(g[c])||Math.abs(g[c]-med)>0.4?med:(g[c]*2+med)/3; if(isNaN(g[c])) filled[c]=1; } }
+  for(let pass=0;pass<6;pass++){ const cp=gs.slice(); for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const c=j*nx+i; if(!isNaN(cp[c])) continue; let s=0,k=0; for(let dj=-1;dj<=1;dj++) for(let di=-1;di<=1;di++){ const ii=i+di,jj=j+dj; if(ii<0||jj<0||ii>=nx||jj>=nz) continue; const vv=cp[jj*nx+ii]; if(!isNaN(vv)){s+=vv;k++;} } if(k>=3){ gs[c]=s/k; filled[c]=1; } } }
+  // what stands above the ground in each cell
+  for(let c=0;c<N;c++){ if(isNaN(gs[c])) continue; for(let p=cnt[c];p<cnt[c+1];p++){ const h=ys[p]-gs[c]; if(h>0.6&&h<=7){ bandN[c]++; if(h>bandMax[c]) bandMax[c]=h; } else if(h>7&&h<60){ overN[c]++; if(isNaN(overMin[c])||h<overMin[c]) overMin[c]=h; } } }
+  return {nx,nz,minX,minZ,g:gs,raw:g,filled,tot,bandN,bandMax,overN,overMin};
+}
+function gAt(x,z){ if(!grid) return NaN; const i=Math.floor((x-grid.minX)/CELL), j=Math.floor((z-grid.minZ)/CELL); if(i<0||j<0||i>=grid.nx||j>=grid.nz) return NaN; return grid.g[j*grid.nx+i]; }
+function inPoly(x,y,poly){ let c=false; for(let i=0,j=poly.length-1;i<poly.length;j=i++){ const [xi,yi]=poly[i],[xj,yj]=poly[j]; if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
+// heights in inches against the datum (stake A ground, or M1 when the Moasure walk lines up)
+const H=(x,y)=>{ const w=P2W(x,y); const v=gAt(w.x,w.z); return isNaN(v)?NaN:v*12-datum; };
+function moasureCheck(){ if(!GR||!GR.walk||!grid) return null; const d=[]; for(const [x,y,h] of GR.walk){ const s=H(x,y); if(!isNaN(s)) d.push([s-h,x,y,h]); }
+  if(d.length<5) return null; const m=d.reduce((a,b)=>a+b[0],0)/d.length; const rms=Math.sqrt(d.reduce((a,b)=>a+(b[0]-m)**2,0)/d.length);
+  let worst=d.reduce((a,b)=>Math.abs(b[0]-m)>Math.abs(a[0]-m)?b:a); return {n:d.length,shift:m,rms,worst:Math.abs(worst[0]-m)}; }
+
+// ---------- per-hole checks ----------
+function holeCheck(h){ const T=SITE.types[h.t]||SITE.types.C; const w=P2W(h.x,h.y); const r=T.dia/24+2, r2=T.dia/24+3; const out={h,T,g:H(h.x,h.y),flags:[]};
+  if(!grid||isNaN(out.g)){ out.flags.push(['gray','No scan here']); out.lvl=1; return out; }
+  let near=null, over=null, cov=0, cells=0; const thrB=kind==='mesh'?2:6, thrO=kind==='mesh'?2:5;
+  for(let dz=-r2;dz<=r2;dz+=CELL) for(let dx=-r2;dx<=r2;dx+=CELL){ const dist=Math.hypot(dx,dz); if(dist>r2) continue; const i=Math.floor((w.x+dx-grid.minX)/CELL), j=Math.floor((w.z+dz-grid.minZ)/CELL); if(i<0||j<0||i>=grid.nx||j>=grid.nz) continue; const c=j*grid.nx+i;
+    if(dist<=r){ cells++; if(!grid.filled[c]) cov++; if(grid.bandN[c]>=thrB && grid.bandN[c]/Math.max(1,grid.tot[c])>0.12){ if(!near||dist<near.d) near={d:dist,ht:Math.max(near?near.ht:0,grid.bandMax[c])}; } }
+    if(grid.overN[c]>=thrO){ if(!over||grid.overMin[c]<over.ht) over={ht:grid.overMin[c],d:dist}; } }
+  if(near){ const gap=Math.max(0,near.d-T.dia/24)*12; out.flags.push(['bad',`${near.ht>=6.5?'Tree trunk or pole':'Something '+ftin(near.ht*12)+' tall'} ${gap<6?'right at the hole':'about '+ftin(gap)+' from the hole edge'}`]); }
+  if(over&&!(near&&near.ht>=6.5)) out.flags.push(['warn',`Overhead (branches?) about ${ftin(over.ht*12)} up`]);
+  if(cells&&cov/cells<0.5) out.flags.push(['gray','Thin scan here, check by eye']);
+  out.lvl=near?3:over?2:(cells&&cov/cells<0.5)?1:0; return out; }
+
+// ---------- overlays ----------
+function clearOver(){ while(over.children.length){ const o=over.children[0]; over.remove(o); o.traverse?.(m=>{m.geometry?.dispose?.(); m.material?.map?.dispose?.(); m.material?.dispose?.();}); } }
+const COLORS={3:0xe5484d,2:0xf5a524,1:0x9aa39a,0:0x86C53F};
+let checks=[], gstat=null;
+function drawOverlays(){ clearOver(); checks=SITE.holes.map(holeCheck); gstat=gradeStats();
+  // grade colors
+  if(grid){ const {nx,nz,minX,minZ,g}=grid; const pos=[], col=[], idx=[]; const vi=new Int32Array(nx*nz).fill(-1); const lo=gstat?gstat.cLo:-3, hi=gstat?gstat.cHi:3;
+    const inside=(i,j)=>{ const x=(minX+(i+.5)*CELL)*12, y=-(minZ+(j+.5)*CELL)*12; return inPoly(x,y,SITE.poly)||nearPoly(x,y,18); };
+    for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const c=j*nx+i; if(isNaN(g[c])) continue; vi[c]=pos.length/3; pos.push(minX+(i+.5)*CELL,g[c]+0.03,minZ+(j+.5)*CELL); const t=Math.max(0,Math.min(1,((g[c]*12-datum)-lo)/(hi-lo||1))); const cc=ramp(t); col.push(cc.r,cc.g,cc.b); }
+    for(let j=0;j<nz-1;j++) for(let i=0;i<nx-1;i++){ const a=vi[j*nx+i],b=vi[j*nx+i+1],c=vi[(j+1)*nx+i],d=vi[(j+1)*nx+i+1]; if(a<0||b<0||c<0||d<0||!inside(i,j)) continue; idx.push(a,c,b,b,c,d); }
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); geo.setIndex(idx);
+    const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide})); m.userData.layer='grade'; m.renderOrder=2; over.add(m); }
+  // border
+  { const pts=[]; const P=SITE.poly; for(let k=0;k<P.length;k++){ const [x1,y1]=P[k],[x2,y2]=P[(k+1)%P.length]; const L=Math.hypot(x2-x1,y2-y1)/12; const s=Math.max(1,Math.ceil(L/CELL)); for(let t=0;t<s;t++){ const x=x1+(x2-x1)*t/s, y=y1+(y2-y1)*t/s; const w=P2W(x,y); const gg=gAt(w.x,w.z); pts.push(w.x,(isNaN(gg)?0:gg)+0.12,w.z); } }
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3)); const ln=new THREE.LineLoop(geo,new THREE.LineBasicMaterial({color:0xE2E872,depthTest:false})); ln.renderOrder=5; ln.userData.layer='border'; over.add(ln);
+    // tube for visibility
+    const curve=[]; for(let i=0;i<pts.length;i+=3) curve.push(new THREE.Vector3(pts[i],pts[i+1],pts[i+2])); curve.push(curve[0].clone());
+    const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curve,false,'catmullrom',0),curve.length*2,0.09,6,false),new THREE.MeshBasicMaterial({color:0xE2E872,depthTest:false,transparent:true,opacity:.9})); tube.renderOrder=5; tube.userData.layer='border'; over.add(tube); }
+  // holes
+  for(const ck of checks){ const {h,T}=ck; const w=P2W(h.x,h.y); const gg=isNaN(ck.g)?0:(ck.g+datum)/12; const grp=new THREE.Group(); grp.position.set(w.x,gg,w.z); grp.userData.hole=h.h; grp.userData.layer='foot';
+    const col=ck.lvl>=2?COLORS[ck.lvl]:new THREE.Color(T.color).getHex(); const rr=Math.max(T.dia/24,0.45);
+    const disc=new THREE.Mesh(new THREE.CircleGeometry(rr,28),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.85,depthTest:false,side:THREE.DoubleSide})); disc.rotation.x=-Math.PI/2; disc.position.y=0.08; disc.renderOrder=6; grp.add(disc);
+    if(ck.lvl>=2){ const ring=new THREE.Mesh(new THREE.RingGeometry(rr+0.25,rr+0.5,32),new THREE.MeshBasicMaterial({color:COLORS[ck.lvl],depthTest:false,side:THREE.DoubleSide})); ring.rotation.x=-Math.PI/2; ring.position.y=0.09; ring.renderOrder=6; grp.add(ring); }
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,2.5,6),new THREE.MeshBasicMaterial({color:col})); post.position.y=1.25; grp.add(post);
+    const lab=textSprite(String(h.h),ck.lvl>=2?'#'+COLORS[ck.lvl].toString(16).padStart(6,'0'):'#ffffff','#14211B'); lab.position.y=3.0; lab.scale.multiplyScalar(0.8); grp.add(lab);
+    const hit=new THREE.Mesh(new THREE.CylinderGeometry(rr+0.4,rr+0.4,3.5,10),new THREE.MeshBasicMaterial({visible:false})); hit.position.y=1.5; grp.add(hit);
+    over.add(grp); }
+  // stakes
+  const pts=points(); for(const [n,p] of Object.entries(pts)){ const w=P2W(p.x,p.y); const gg=gAt(w.x,w.z); const g=new THREE.Group(); g.userData.layer='stake'; g.position.set(w.x,isNaN(gg)?0:gg,w.z);
+    const tied=tie&&(n===tie.a||n===tie.b); const cone=new THREE.Mesh(new THREE.ConeGeometry(0.3,1.2,12),new THREE.MeshBasicMaterial({color:tied?0xE2E872:0xff8a3d})); cone.position.y=0.6; g.add(cone);
+    const s=textSprite(n,tied?'#E2E872':'#ff8a3d'); s.position.y=1.9; s.scale.multiplyScalar(0.7); g.add(s); over.add(g); }
+  applyLayers(); }
+function nearPoly(x,y,d){ const P=SITE.poly; for(let k=0;k<P.length;k++){ const [x1,y1]=P[k],[x2,y2]=P[(k+1)%P.length]; const dx=x2-x1,dy=y2-y1; const t=Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy))); if(Math.hypot(x-x1-t*dx,y-y1-t*dy)<d) return true; } return false; }
+function ramp(t){ const st=[[0,'#2f6fd6'],[.2,'#39b7c9'],[.4,'#86c53f'],[.6,'#e2e872'],[.8,'#f08c2a'],[1,'#d63b2f']]; for(let i=1;i<st.length;i++) if(t<=st[i][0]){ const a=new THREE.Color(st[i-1][1]),b=new THREE.Color(st[i][1]); return a.lerp(b,(t-st[i-1][0])/(st[i][0]-st[i-1][0])); } return new THREE.Color(st[st.length-1][1]); }
+function applyLayers(){ for(const o of over.children) o.visible=!!layers[o.userData.layer]; LS.set('scanLayers',layers); }
+function gradeStats(){ if(!grid) return null; const {nx,nz,minX,minZ,g}=grid; const S=[]; let sx=0,sy=0,sz=0,sxx=0,syy=0,sxy=0,sxz=0,syz=0,n=0;
+  for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const c=j*nx+i; if(isNaN(g[c])) continue; const x=(minX+(i+.5)*CELL)*12, y=-(minZ+(j+.5)*CELL)*12; if(!inPoly(x,y,SITE.poly)) continue; const h=g[c]*12-datum; S.push(h);
+    const X=x/12,Y=y/12; sx+=X;sy+=Y;sz+=h;sxx+=X*X;syy+=Y*Y;sxy+=X*Y;sxz+=X*h;syz+=Y*h;n++; }
+  if(n<20) return null; S.sort((a,b)=>a-b); const q=p=>S[Math.min(S.length-1,Math.floor(p*(S.length-1)))];
+  // plane fit h = a*X + b*Y + c (X,Y ft)
+  const mx=sx/n,my=sy/n,mz=sz/n; const cxx=sxx/n-mx*mx, cyy=syy/n-my*my, cxy=sxy/n-mx*my, cxz=sxz/n-mx*mz, cyz=syz/n-my*mz; const det=cxx*cyy-cxy*cxy; const a=(cxz*cyy-cyz*cxy)/det, b=(cyz*cxx-cxz*cxy)/det;
+  const slope=Math.hypot(a,b)/12*100; // percent
+  const dirX=-a, dirY=-b; let toward; if(Math.abs(dirX)>Math.abs(dirY)*1.7) toward=dirX<0?'the building':'the parking lot'; else if(Math.abs(dirY)>Math.abs(dirX)*1.7) toward=dirY>0?'the top line':'the bottom line'; else toward=(dirY>0?'the top':'the bottom')+(dirX<0?'-left (building) corner':'-right corner');
+  const lo=q(0.02), hi=q(0.98); const mid=q(0.5); const span=Math.max(3,hi-lo); return {lo,hi,mid,fall:hi-lo,slope,toward,cLo:mid-span/2-0.5,cHi:mid+span/2+0.5,n}; }
+
+// ---------- views ----------
+function view(v){ const P=SITE.poly; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const [x,y] of P){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  const c=P2W((x0+x1)/2,(y0+y1)/2); const g0=gstat?(gstat.mid+datum)/12:0; c.y=g0; const R=Math.max(x1-x0,y1-y0)/12;
+  ctl.maxDistance=R*5; ctl.minDistance=0.5; cam.near=0.05; cam.far=R*60; cam.updateProjectionMatrix();
+  const sh=$('sheet').offsetHeight||0, bh=document.querySelector('.bar').offsetHeight||0, frac=Math.max(0.25,(innerHeight-sh-bh)/innerHeight), tv=Math.tan(cam.fov*Math.PI/360);
+  const ex=(x1-x0)/12+6, ez=(y1-y0)/12+6, dist=Math.max(ez/2/(tv*frac), ex/2/(tv*cam.aspect));
+  if(v==='top') fly(new THREE.Vector3(c.x,g0+dist,c.z+0.01),c);
+  else if(v==='walk') fly(new THREE.Vector3(c.x,g0+5.5,c.z+R*0.75),new THREE.Vector3(c.x,g0+2,c.z));
+  else if(v==='bldg') fly(new THREE.Vector3(c.x+R*0.8,g0+6,c.z),new THREE.Vector3(c.x-R*0.2,g0+1,c.z));
+  else fly(new THREE.Vector3(c.x-R*0.6,g0+R*0.6,c.z+R*0.6),c); }
+
+// ---------- main panel ----------
+let showMore=false;
+function renderView(){ tapCb=null; const s=gstat; const bad=checks.filter(c=>c.lvl===3), warn=checks.filter(c=>c.lvl===2), gray=checks.filter(c=>c.lvl===1);
+  const datumTxt=moa?'Heights vs M1 (your Moasure zero)':'Heights vs the ground at '+tie.a;
+  $('sheet').innerHTML=`
+  <div class="chips">${[['foot','Footings'],['border','Border'],['grade','Grade'],['stake','Stakes']].map(([k,t])=>`<button data-l="${k}" aria-pressed="${!!layers[k]}">${t}</button>`).join('')}
+    <span style="width:6px;flex:none"></span>${[['top','Top'],['walk','Walk-up'],['bldg','From lot'],['angle','Angle']].map(([k,t])=>`<button data-v="${k}">${t}</button>`).join('')}</div>
+  ${s?`<div class="stat"><div><b>${inch(s.fall).replace('+','')}</b><span>High to low</span></div><div><b>${s.slope.toFixed(1)}%</b><span>Avg slope</span></div><div id="flagTile" style="cursor:pointer;${bad.length?'background:rgba(229,72,77,.25)':''}"><b>${bad.length+warn.length}</b><span>${showMore?'Hide list ▴':'Holes flagged ▾'}</span></div></div>
+  <p style="margin-bottom:4px">Falls toward ${s.toward}. ${datumTxt}: ${inch(s.lo)} to ${inch(s.hi)}.</p>
+  <div class="legend"></div><div class="lgn"><span>${inch(s.cLo)}</span><span>${inch((s.cLo+s.cHi)/2)}</span><span>${inch(s.cHi)}</span></div>`:'<p>Couldn\'t read the ground inside the border. Check the tie or rescan the play area.</p>'}
+  <div class="row" style="margin-top:10px"><button id="meas">📏 Measure</button><button id="chk">🎯 Check a stake</button></div>
+  <div class="row" style="margin-top:8px"><button class="lime" id="rep">Site walk report</button><button id="retie">Re-tie</button></div>
+  <div id="more" style="display:${showMore?'block':'none'};margin-top:10px">
+  ${moa?`<p class="muted" style="margin-top:6px">Checked against your Moasure walk: ${moa.n} shots, scan agrees within ±${moa.rms.toFixed(1)}" (worst ${moa.worst.toFixed(1)}").</p>`:''}
+  ${tie.check?`<p class="muted">Stake check: ${tie.check.n} lands ${tie.check.err.toFixed(1)}" from where the plan puts it.</p>`:''}
+  ${bad.length||warn.length?`<div style="margin-top:6px">${[...bad,...warn].map(c=>`<div class="flag" data-h="${c.h.h}"><i style="background:#${COLORS[c.lvl].toString(16).padStart(6,'0')}"></i><div><b>${c.h.h}</b> · ${c.flags.filter(f=>f[0]!=='gray').map(f=>f[1]).join(' · ')}</div></div>`).join('')}</div>`:(grid?'<p style="margin-top:6px">✓ Nothing in the way of any footing that the scan can see.</p>':'')}
+  ${gray.length?`<p class="muted">${gray.length} hole${gray.length>1?'s':''} with thin or no scan: ${gray.map(c=>c.h.h).join(', ')}.</p>`:''}</div>`;
+  const ft=$('flagTile'); if(ft) ft.onclick=()=>{ showMore=!showMore; $('more').style.display=showMore?'block':'none'; ft.querySelector('span').textContent=showMore?'Hide list ▴':'Holes flagged ▾'; };
+  $('sheet').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ layers[b.dataset.l]=!layers[b.dataset.l]; b.setAttribute('aria-pressed',layers[b.dataset.l]); applyLayers(); });
+  $('sheet').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>view(b.dataset.v));
+  $('sheet').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>showHole(b.dataset.h,true));
+  $('meas').onclick=measure; $('chk').onclick=checkStake; $('rep').onclick=report; $('retie').onclick=()=>{ tie={a:tie.a,b:tie.b,tape:tie.tape,flip:tie.flip,up:tie.up}; startTie(); }; }
+function showHole(id,fly2){ const c=checks.find(k=>String(k.h.h)===String(id)); if(!c) return; const h=c.h;
+  $('popc').innerHTML=`<b>${h.h}</b> <span style="color:#5d6b62;font-size:13px">${c.T.big} footing</span><p>${h.d}</p><p><b style="font-size:14px">Ground:</b> ${isNaN(c.g)?'no scan':inch(c.g)+(moa?' vs M1':' vs '+tie.a)}${gstat&&!isNaN(c.g)?` (${inch(c.g-gstat.mid)} vs the middle of the area)`:''}</p>${c.flags.length?c.flags.map(f=>`<p style="color:${f[0]==='bad'?'#c4222a':f[0]==='warn'?'#a86500':'#5d6b62'}">● ${f[1]}</p>`).join(''):'<p style="color:#2f7a2a">● Clear in the scan</p>'}`;
+  $('pop').classList.add('on'); if(fly2){ const w=P2W(h.x,h.y); const g=isNaN(c.g)?0:(c.g+datum)/12; w.y=g; fly(new THREE.Vector3(w.x+6,g+9,w.z+10),w); } }
+$('popx').onclick=()=>$('pop').classList.remove('on');
+
+// ---------- measure ----------
+let mA=null;
+function measure(){ clearTaps(); mA=null; $('pop').classList.remove('on'); hint('Tap the first spot'); $('sheet').innerHTML=`<h2>Measure</h2><p>Tap two spots on the scan. You get the tape (level distance), the height change and the slope.</p><div id="mres"></div><div class="row"><button id="mdone" class="lime">Done</button><button id="magain">Again</button></div>`;
+  $('mdone').onclick=()=>{ clearTaps(); hint(''); renderView(); }; $('magain').onclick=measure;
+  tapCb=p=>{ if(!mA){ mA=p; pin(p,0xE2E872,'1',0.8); hint('Now the second spot'); return; }
+    const b=p; pin(b,0xE2E872,'2',0.8); const dh=Math.hypot(b.x-mA.x,b.z-mA.z)*12, dv=(b.y-mA.y)*12;
+    const geo=new THREE.BufferGeometry().setFromPoints([mA.clone().setY(mA.y+0.3),b.clone().setY(b.y+0.3)]); const ln=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xE2E872,depthTest:false})); ln.renderOrder=12; tapG.add(ln);
+    $('mres').innerHTML=`<div class="big">${ftin(dh)}</div><p>Height ${inch(dv)} from 1 to 2 · slope ${(dh?Math.abs(dv)/dh*100:0).toFixed(1)}%</p>`;
+    hint(''); tapCb=null; mA=null; }; }
+// ---------- third stake check ----------
+function checkStake(){ const others=Object.keys(points()).filter(n=>n!==tie.a&&n!==tie.b); $('pop').classList.remove('on');
+  $('sheet').innerHTML=`<h2>Check a stake</h2><p>Tap a third stake you set on site. The app shows how far it lands from the plan, which tells you how good the tie is.</p><label class="f">Stake</label><select id="cs">${others.map(n=>`<option>${n}</option>`).join('')}</select><div id="cres" style="margin-top:8px"></div><div class="row" style="margin-top:8px"><button class="lime" id="cdone">Done</button></div>`;
+  $('cdone').onclick=()=>{ clearTaps(); hint(''); renderView(); };
+  const arm=()=>{ hint('Tap stake '+$('cs').value+' in the scan'); tapCb=p=>{ const n=$('cs').value, S=points()[n]; const w=P2W(S.x,S.y); const err=Math.hypot(p.x-w.x,p.z-w.z)*12; clearTaps(); pin(p,0xff8a3d,n,0.8);
+      tie.check={n,err}; LS.set('scanTie',tie); $('cres').innerHTML=`<div class="big">${err.toFixed(1)}"</div><p>${err<=4?'Good tie. Readings off the scan are close.':err<=10?'Fair. Fine for planning; tape anything that matters.':'Off by a lot. Re-tie with stakes farther apart, or check the stake really sits where the plan says.'}</p>`; hint(''); tapCb=null; }; };
+  $('cs').onchange=arm; arm(); }
+
+// ---------- report ----------
+function topShot(){ const prev={p:cam.position.clone(),t:ctl.target.clone(),a:cam.aspect}; const W=1200,Hh=1200; const P=SITE.poly; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const [x,y] of P){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  const c=P2W((x0+x1)/2,(y0+y1)/2); const g0=gstat?(gstat.mid+datum)/12:0; const R=Math.max(x1-x0,y1-y0)/12/2+8;
+  const oc=new THREE.OrthographicCamera(-R,R,R,-R,0.1,1000); oc.position.set(c.x,g0+200,c.z); oc.up.set(0,0,-1); oc.lookAt(c.x,g0,c.z);
+  const rt=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setSize(W,Hh,false); renderer.render(scene,oc); const url=renderer.domElement.toDataURL('image/jpeg',0.85);
+  renderer.setPixelRatio(pr); renderer.setSize(rt.x,rt.y,false); renderer.domElement.style.width='100vw'; renderer.domElement.style.height='100vh'; cam.position.copy(prev.p); ctl.target.copy(prev.t); return url; }
+function reportText(){ const s=gstat, L=[]; const d=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  L.push('Dryden Street School — site scan, '+d); L.push('Scan: '+fileName+'. Tied on '+tie.a+' + '+tie.b+(tie.tape?' (tape '+ftin(tie.tape)+')':' (plan distance)')+'.');
+  if(tie.check) L.push('Stake check: '+tie.check.n+' lands '+tie.check.err.toFixed(1)+'" from the plan.');
+  if(moa) L.push('Grade agrees with the Moasure walk within ±'+moa.rms.toFixed(1)+'" ('+moa.n+' shots). Heights are vs M1.');
+  if(s) L.push('Grade inside the border: '+inch(s.fall).replace('+','')+' high to low, average slope '+s.slope.toFixed(1)+'%, falls toward '+s.toward+'.');
+  const f=checks.filter(c=>c.lvl>=2).sort((a,b)=>b.lvl-a.lvl); L.push(f.length?'Footings to look at:':'No footing has anything in the way that the scan can see.');
+  for(const c of f) L.push('• '+c.h.h+' ('+c.T.big+'): '+c.flags.filter(x=>x[0]!=='gray').map(x=>x[1]).join('; '));
+  const g=checks.filter(c=>c.lvl===1); if(g.length) L.push('Thin or no scan at: '+g.map(c=>c.h.h).join(', ')+'.');
+  L.push('Phone scan, not a survey. Expect a few inches either way; tape and shoot anything that matters.'); return L; }
+function report(){ $('pop').classList.remove('on'); const lay={...layers}; layers={foot:true,border:true,grade:true,stake:true}; applyLayers(); const img=topShot(); layers=lay; applyLayers();
+  const L=reportText(); LS.set('scanReport',{at:Date.now(),text:L});
+  const s=gstat; const f=checks.filter(c=>c.lvl>=2).sort((a,b)=>b.lvl-a.lvl);
+  $('report').innerHTML=`<div class="row" style="justify-content:space-between"><button id="rx" style="flex:none">‹ Back to scan</button><button id="rs" style="flex:none;background:#86C53F;color:#14211B">Share</button></div>
+  <h2>Dryden site scan</h2><div class="rl muted">${L[0].split(', ').slice(1).join(', ')} · ${L[1]}</div>
+  <img src="${img}" alt="Top view of the scan with the border, footings and grade colors">
+  <div class="lgn" style="color:#5d6b62;margin-top:6px"><span>Low ${s?inch(s.cLo):''}</span><span>Grade colors</span><span>High ${s?inch(s.cHi):''}</span></div><div class="legend"></div>
+  <h3>Grade</h3>${L.slice(2).filter(l=>/^(Grade|Stake check)/.test(l)).map(l=>`<p class="rl">${l}</p>`).join('')}
+  <h3>Footings</h3>${f.length?f.map(c=>`<div class="flag"><i style="background:#${COLORS[c.lvl].toString(16).padStart(6,'0')}"></i><div><b>${c.h.h}</b> (${c.T.big}) · ${c.flags.filter(x=>x[0]!=='gray').map(x=>x[1]).join(' · ')}</div></div>`).join(''):'<p class="rl">✓ Nothing in the way of any footing that the scan can see.</p>'}
+  ${L.filter(l=>/^Thin/.test(l)).map(l=>`<p class="rl muted">${l}</p>`).join('')}
+  <p class="rl muted" style="margin-top:14px">${L[L.length-1]}</p>
+  <div class="row" style="margin-top:12px"><button id="rc">Copy text</button><button id="rd">Save picture</button></div>`;
+  $('report').classList.add('on'); $('report').scrollTop=0;
+  $('rx').onclick=()=>$('report').classList.remove('on');
+  $('rc').onclick=async()=>{ try{ await navigator.clipboard.writeText(L.join('\n')); $('rc').textContent='Copied ✓'; }catch(e){ $('rc').textContent='Copy failed'; } };
+  const blob=()=>fetch(img).then(r=>r.blob());
+  $('rd').onclick=async()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(await blob()); a.download='Dryden-site-scan.jpg'; a.click(); };
+  $('rs').onclick=async()=>{ const file=new File([await blob()],'Dryden-site-scan.jpg',{type:'image/jpeg'}); const data={title:'Dryden site scan',text:L.join('\n'),files:[file]};
+    try{ if(navigator.canShare&&navigator.canShare(data)) await navigator.share(data); else if(navigator.share) await navigator.share({title:data.title,text:data.text}); else { await navigator.clipboard.writeText(data.text); $('rs').textContent='Text copied'; } }catch(e){} }; }
+
+// ---------- empty state ----------
+function showEmpty(msg){ mode='empty'; $('sheet').innerHTML=`<h2>Scan the site with your phone</h2>${msg?`<p style="color:#ffb4a8">${msg}</p>`:''}
+  <ol class="steps"><li>Put a bucket or cone on two stakes, <b>${LS.get('a',SITE.pair[0])}</b> and <b>${LS.get('b',SITE.pair[1])}</b> work best. Tape between them.</li>
+  <li>In <b>Polycam</b>, use <b>Space</b> mode (works on a regular iPhone). Walk slowly around the whole area, about 10' past the border, phone pointed down at the ground.</li>
+  <li>Export as <b>GLTF / GLB</b> (free) and save to Files. Scaniverse <b>SPZ</b> or <b>PLY</b> splats work too.</li>
+  <li>Tap <b>Load scan</b>, then tap your two stakes.</li></ol>
+  <div class="row"><button class="sun" id="ld2">Load scan</button></div>
+  <p class="muted" style="margin-top:8px">The scan stays on this phone, so it opens with no signal next time.</p>`;
+  $('ld2').onclick=()=>$('file').click(); }
+
+// ---------- start ----------
+window.__scan={get tie(){return tie}, set tie(v){tie=v}, applyTie, readSite, openScan, finishTie, P2W, get checks(){return checks}, get gstat(){return gstat}, get moa(){return moa}, get grid(){return grid}, scan:()=>scan, view, upG, offG, cam};
+(async()=>{ const s=await readScan();
+  if(s&&s.buf){ busy(true,'Opening your saved scan',s.name); try{ await openScan(s.name,s.buf); if(tie&&tie.sa&&tie.sb&&applyTie()) await readSite(); else startTie(); }catch(e){ busy(false); showEmpty('Your saved scan didn\'t open. Load it again.'); } }
+  else showEmpty(); })();
+</script>
+</body></html>
