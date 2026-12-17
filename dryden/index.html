@@ -3872,7 +3872,81 @@ details.sigrp[open]>summary{padding-bottom:4px}
 })();</script>
 <style id="scanbtncss">.scanbtn{background:var(--forest2)!important;color:var(--sun)!important;border:0!important;border-radius:99px!important;min-height:36px;padding:0 12px!important;font-weight:700}</style>
 <script id="scanbtn">(function(){ document.head.appendChild(document.getElementById('scanbtncss')); const h=document.querySelector('.hpbar h2'); if(!h) return;
-  const sc=document.createElement('a'); sc.className='scanbtn btn'; sc.href='scan/'; sc.textContent='📡 Site scan'; sc.style.cssText='display:inline-flex;align-items:center;text-decoration:none;font-size:14px'; h.after(sc); const g=document.createElement('a'); g.className='scanbtn btn'; g.href='grade/'; g.textContent='⛰ 3D grade'; g.style.cssText=sc.style.cssText; sc.after(g); const w=document.createElement('a'); w.className='scanbtn btn'; w.href='walk/'; w.textContent='🛝 3D walkthrough'; w.style.cssText=g.style.cssText; g.after(w); })();</script><script>
+  const sc=document.createElement('a'); sc.className='scanbtn btn'; sc.href='scan/'; sc.textContent='📡 Site scan'; sc.style.cssText='display:inline-flex;align-items:center;text-decoration:none;font-size:14px'; h.after(sc); const g=document.createElement('a'); g.className='scanbtn btn'; g.href='grade/'; g.textContent='⛰ 3D grade'; g.style.cssText=sc.style.cssText; sc.after(g); const w=document.createElement('a'); w.className='scanbtn btn'; w.href='walk/'; w.textContent='🛝 3D walkthrough'; w.style.cssText=g.style.cssText; g.after(w); })();</script><style id="turfcss">.tbar{display:grid;gap:6px;margin-top:8px;font-size:13px;color:var(--muted)}.tbar .eseg{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.tbar .eseg button{min-height:38px;padding:6px 12px;font-weight:700}.tbar .eseg button[aria-pressed="true"]{background:var(--forest2,#1f3a2c);color:var(--sun,#f2c300);border-color:transparent}.tbar .tl{font-weight:700;color:var(--ink);min-width:74px}.tbar table{border-collapse:collapse;width:100%;font-size:13px;color:var(--ink)}.tbar td,.tbar th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}.tbar .tsum{color:var(--ink);line-height:1.45}.tbar .tchk{background:var(--green-l,#e6f2e6);border-radius:10px;padding:8px 10px;color:var(--ink)}</style>
+<script id="turflayout">/* Turf layout: roll plan worked out from the playground border. Rolls, seams, cut lengths, seam footage. Overlay on the Layout map. */
+(function(){
+  document.head.appendChild(document.getElementById('turfcss'));
+  const PLAN={sf:3071,tape:300,nailScope:250,nailMat:150}; // Turf Tek job planner EST6767454
+  const TRIM=12; // inches added to each cut (6" each end)
+  const TF=Object.assign({on:false,w:15,dir:'ns',from:'lo',shift:0},store.get('turf',{})||{});
+  const save=()=>store.set('turf',TF);
+  const poly=()=> (typeof FPOLY!=='undefined'&&FPOLY)?FPOLY:[[FP.L,FP.T],[FP.L,FP.B],[FP.R,FP.B],[FP.R,FP.T]];
+  const area=P=>{let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1]}return Math.abs(a)/2};
+  function clip(P,ax,v,keepGE){const out=[];const ins=p=>keepGE?p[ax]>=v:p[ax]<=v;
+    for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],ia=ins(a),ib=ins(b);
+      if(ia)out.push(a); if(ia!==ib){const t=(v-a[ax])/(b[ax]-a[ax]);out.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])])}}
+    return out}
+  function seamRuns(P,ax,v){const o=1-ax,ys=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];
+      if((a[ax]<v)!==(b[ax]<v)){const t=(v-a[ax])/(b[ax]-a[ax]);ys.push(a[o]+t*(b[o]-a[o]))}}
+    ys.sort((a,b)=>a-b);const r=[];for(let i=0;i+1<ys.length;i+=2)r.push([ys[i],ys[i+1]]);return r}
+  const ft=i=>{const t=Math.round(i);return Math.floor(t/12)+"'"+(t%12?'-'+(t%12)+'"':'')};
+  function calc(){const P=poly(),ax=TF.dir==='ns'?0:1,o=1-ax,W=TF.w*12;
+    const us=P.map(p=>p[ax]),u0=Math.min(...us),u1=Math.max(...us);
+    const cuts=[];const s=((TF.shift%TF.w)+TF.w)%TF.w*12;
+    if(TF.from==='lo'){for(let u=u0+(s||W);u<u1-0.5;u+=W)cuts.push(u)}else{for(let u=u1-(s||W);u>u0+0.5;u-=W)cuts.push(u);cuts.reverse()}
+    const b=[u0,...cuts,u1],rolls=[];
+    for(let i=0;i+1<b.length;i++){let Q=clip(clip(P,ax,b[i],true),ax,b[i+1],false);if(Q.length<3)continue;const a=area(Q);if(a<144)continue;
+      const vs=Q.map(p=>p[o]),lo=Math.min(...vs),hi=Math.max(...vs);
+      rolls.push({a:b[i],b:b[i+1],lo,hi,wid:b[i+1]-b[i],len:hi-lo,cut:Math.ceil((hi-lo+TRIM)/12),sf:a/144,Q})}
+    const ord=TF.from==='lo'?rolls:rolls.slice().reverse();ord.forEach((r,i)=>r.n=i+1);
+    const seams=cuts.map(u=>({u,runs:seamRuns(P,ax,u)})).filter(x=>x.runs.length);
+    seams.forEach(x=>{x.len=x.runs.reduce((t,r)=>t+r[1]-r[0],0);
+      x.near=(typeof HOLES!=='undefined'?HOLES:[]).filter(h=>Math.abs((ax?h.y:h.x)-x.u)<=9&&x.runs.some(r=>(ax?h.x:h.y)>=r[0]&&(ax?h.x:h.y)<=r[1])).map(h=>h.h)});
+    let per=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];per+=Math.hypot(q[0]-p[0],q[1]-p[1])}
+    return {ax,o,rolls,ord,seams,per,area:area(P)/144,seamLF:seams.reduce((t,x)=>t+x.len,0)/12,full:rolls.filter(r=>r.wid>W-1).reduce((t,r)=>t+r.cut,0),part:rolls.filter(r=>r.wid<=W-1).length,cutSF:rolls.reduce((t,r)=>t+r.cut*r.wid/12,0)}}
+  function draw(){ if(!TF.on) return; const R=calc(),F='Satoshi, sans-serif',P=poly();
+    const cid='turfClip'; const d=el('defs',{}); const cp=el('clipPath',{id:cid},d); el('polygon',{points:P.map(p=>mx(p[0])+','+my(p[1])).join(' ')},cp);
+    const g=el('g',{'pointer-events':'none','clip-path':`url(#${cid})`});
+    R.rolls.forEach(r=>{el('polygon',{points:r.Q.map(p=>mx(p[0])+','+my(p[1])).join(' '),fill:r.n%2?'#2e9e4f':'#8fd47a',opacity:0.3},g)});
+    svg.insertBefore(g,svg.children[1]||null); svg.insertBefore(d,svg.firstChild);
+    const top=el('g',{'pointer-events':'none'});
+    const pt=(u,v)=>R.ax===0?[mx(u),my(v)]:[mx(v),my(u)];
+    R.seams.forEach((x,i)=>{x.runs.forEach(r=>{const a=pt(x.u,r[0]),b=pt(x.u,r[1]);el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#0b5a2a','stroke-width':0.28,'stroke-dasharray':'1.1 0.6'},top)});
+      const r=x.runs[x.runs.length-1],e=R.ax===0?pt(x.u,r[1]):pt(x.u,r[0]);
+      const t=el('text',{x:e[0]+(R.ax?0.4:0),y:e[1]+(R.ax?-0.4:-0.5),'font-size':1.15,'text-anchor':R.ax?'start':'middle',fill:'#0b5a2a','font-weight':800,'font-family':F,stroke:'#fff','stroke-width':0.3,'paint-order':'stroke'},top);t.textContent='S'+(i+1)+' · '+ft(x.len)});
+    R.rolls.forEach(r=>{const c=pt((r.a+r.b)/2,(r.lo+r.hi)/2),thin=r.wid<60;
+      const t=el('text',{x:c[0],y:c[1],'font-size':thin?0.95:1.5,'text-anchor':'middle',fill:'#0b5a2a','font-weight':800,'font-family':F,stroke:'#fff','stroke-width':0.32,'paint-order':'stroke',opacity:0.95,transform:R.ax===0?`rotate(-90 ${c[0]} ${c[1]})`:''},top);
+      t.textContent=`R${r.n} · ${ft(r.wid)} × ${r.cut}'`});
+  }
+  const oldDraw=drawMap; drawMap=function(){ oldDraw.apply(this,arguments); try{ draw(); }catch(e){ console.error('turf',e); } };
+  /* ---- controls under the map ---- */
+  const bar=document.createElement('div'); bar.className='tbar'; bar.id='tBar'; bar.hidden=true;
+  const eb=document.getElementById('eBar'); eb.parentNode.insertBefore(bar,eb);
+  const btn=document.createElement('button'); btn.type='button'; btn.id='tBtn'; btn.className='mbtn'; btn.textContent='🟩 Turf'; btn.setAttribute('aria-pressed','false');
+  document.getElementById('eBtn').after(btn);
+  function render(){ btn.setAttribute('aria-pressed',String(!!TF.on)); bar.hidden=!TF.on; if(!TF.on){bar.innerHTML='';return}
+    const R=calc(),pr=(k,v)=>`aria-pressed="${String(TF[k]===v)}"`;
+    const sides=TF.dir==='ns'?['Building side','Parking lot side']:['Bottom of plan','Top of plan'];
+    const near=R.seams.map((x,i)=>x.near.length?`S${i+1} runs within 9" of ${x.near.join(', ')}`:'').filter(Boolean);
+    bar.innerHTML=`<div class="eseg"><span class="tl">Roll width</span><button data-tw="15" ${pr('w',15)}>15'</button><button data-tw="12" ${pr('w',12)}>12'</button></div>
+    <div class="eseg"><span class="tl">Rolls run</span><button data-td="ns" ${pr('dir','ns')}>Along the building</button><button data-td="ew" ${pr('dir','ew')}>Out to the parking lot</button></div>
+    <div class="eseg"><span class="tl">Start at</span><button data-tf="lo" ${pr('from','lo')}>${sides[0]}</button><button data-tf="hi" ${pr('from','hi')}>${sides[1]}</button></div>
+    <div class="eseg"><span class="tl">Move seams</span><button data-ts="-1">− 1'</button><button data-ts="1">+ 1'</button><span>${TF.shift?`first roll ${ft(((TF.shift%TF.w)+TF.w)%TF.w*12)} wide`:'full first roll'}</span></div>
+    <table><tr><th>Roll</th><th>Width</th><th>Cut length</th><th>Covers</th></tr>${R.ord.map(r=>`<tr><td><b>R${r.n}</b></td><td>${ft(r.wid)}</td><td><b>${r.cut}'</b> <span class="muted">(${ft(r.len)} + trim)</span></td><td>${Math.round(r.sf).toLocaleString()} sq ft</td></tr>`).join('')}</table>
+    <div class="tsum"><b>${R.rolls.length} pieces · ${R.full} LF of full ${TF.w}' roll</b>${R.part?`, plus ${R.part} narrow strip${R.part>1?'s':''} (rip from the offcuts if they're long enough)`:''}. About ${Math.round(R.cutSF).toLocaleString()} sq ft cut to cover the ${Math.round(R.area).toLocaleString()} sq ft border. Planner has ${PLAN.sf.toLocaleString()} sq ft of turf.<br>
+    <b>Seams: ${R.seams.length}, ${Math.ceil(R.seamLF)} LF.</b> Planner has ${PLAN.tape} LF of seam tape.<br>
+    <b>Edge: ${Math.ceil(R.per/12)} LF</b> around the border. Nailer board: scope says ${PLAN.nailScope} LF, materials list says ${PLAN.nailMat} LF.</div>
+    <div class="tchk"><b>Check:</b> Burke's packet has no turf drawing, so this roll plan is worked out from the drawn border (approximate). Confirm the roll width against the turf order. Cut lengths have 6" extra each end. Keep the grain running the same way on every roll. The PIP tie-in edge isn't on the plans.${near.length?'<br><b>Seams near posts:</b> '+near.join('; ')+'. Move seams to clear them if you want.':''}</div>`; }
+  function refresh(){ save(); render(); try{ if(!document.querySelector('[data-view=map]').hidden) drawMap(); }catch(e){} }
+  bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+    if(d.tw){TF.w=+d.tw;TF.shift=0}else if(d.td){TF.dir=d.td;TF.shift=0}else if(d.tf){TF.from=d.tf}else if(d.ts){TF.shift=((TF.shift+(+d.ts))%TF.w+TF.w)%TF.w}else return; refresh()});
+  btn.addEventListener('click',()=>{TF.on=!TF.on;refresh()});
+  /* button on the home Plan bar, next to Site scan / 3D grade / 3D walkthrough */
+  const hb=[...document.querySelectorAll('.hpbar .scanbtn')].pop();
+  if(hb){const t=document.createElement('button');t.type='button';t.className='scanbtn btn';t.id='turfHome';t.textContent='🟩 Turf layout';t.style.cssText=hb.style.cssText;hb.after(t);
+    t.addEventListener('click',()=>{TF.on=true;save();location.hash='map';try{route()}catch(e){}render();try{drawMap()}catch(e){};try{document.getElementById('zfit').click()}catch(e){}})}
+  render(); try{ if(!document.querySelector('[data-view=map]').hidden) drawMap(); }catch(e){}
+})();</script><script>
 {
 const SITE={lat:40.7596,lon:-73.5826,name:'Westbury'};
 const KEY='wx_'+'dryden';
