@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contractor Sign-Up — Turf Tek</title>
+<meta name="description" content="Long Island contractors can buy synthetic turf direct from Turf Tek. Apply for a contractor account.">
+<meta name="theme-color" content="#22372B">
+<style>
+@font-face{font-family:'Satoshi';src:url('../assets/fonts/Satoshi-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Satoshi';src:url('../assets/fonts/Satoshi-Medium.woff2') format('woff2');font-weight:500 600;font-display:swap}
+@font-face{font-family:'Satoshi';src:url('../assets/fonts/Satoshi-Bold.woff2') format('woff2');font-weight:700 900;font-display:swap}
+@font-face{font-family:'Giften';src:url('../assets/fonts/Giften.woff') format('woff');font-weight:400;font-display:swap}
+:root{--ds:#22372B;--ds2:#14211B;--vf:#86C53F;--fb:#E2E872;--mist:#CFE4B1;--ink:#22372B;--mute:#4E6357;--line:#E1E8D6;--tint:#F4F8EE;--red:#c63b2d;--head:'Giften',Georgia,serif;--body:'Satoshi',system-ui,-apple-system,'Segoe UI',sans-serif;--ease:cubic-bezier(.22,.8,.24,1)}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--body);color:var(--ink);background:var(--ds);line-height:1.5;font-size:16px;min-height:100vh}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--head);font-weight:400;line-height:1.12}
+:focus-visible{outline:3px solid var(--vf);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.page{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);min-height:100vh;color:#fff;position:relative;overflow:hidden}
+.l{padding:clamp(28px,6vw,80px);display:flex;flex-direction:column;justify-content:center;position:relative;z-index:1}
+.l img{height:62px;width:auto;align-self:flex-start;margin-bottom:40px}
+.eye{font-size:.74rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--vf);margin-bottom:12px}
+.l h1{font-size:clamp(2.3rem,4.6vw,3.7rem)}
+.l h1 span{color:var(--fb);display:block}
+.l p{color:var(--mist);max-width:460px;margin-top:16px;font-size:1.08rem}
+.perks{list-style:none;display:grid;gap:10px;margin-top:26px}
+.perks li{display:flex;gap:10px}
+.perks li::before{content:"✓";color:var(--vf);font-weight:900;flex:none}
+.steps{margin-top:30px;border-top:1px solid #ffffff22;padding-top:20px;display:grid;gap:8px;color:var(--mist);font-size:.95rem;max-width:460px}
+.steps b{color:#fff}
+.r{display:grid;place-items:center;padding:28px;position:relative;z-index:1}
+.card{background:#fff;color:var(--ink);border-radius:22px;padding:clamp(22px,3vw,34px);width:min(560px,100%);box-shadow:0 40px 80px -30px rgba(0,0,0,.6);animation:rise .8s var(--ease) both .15s}
+.card h2{font-size:1.9rem}
+.card>p{color:var(--mute);margin:6px 0 18px}
+form{display:grid;gap:14px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.field{display:grid;gap:6px}
+.field label,.field legend{font-size:.84rem;font-weight:700;color:var(--mute)}
+.field label i{font-style:normal;font-weight:500}
+.inp{width:100%;padding:.8em 1em;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:1rem;min-height:48px;transition:border-color .2s,box-shadow .2s}
+.inp:focus{outline:none;border-color:var(--vf);box-shadow:0 0 0 4px rgba(134,197,63,.18)}
+.inp.bad{border-color:var(--red)}
+textarea.inp{min-height:84px;resize:vertical}
+fieldset{border:0}
+.checks{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.checks label{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:22px;padding:8px 14px;font-size:.95rem;font-weight:600;color:var(--ink);cursor:pointer;min-height:42px}
+.checks input{accent-color:var(--ds);width:18px;height:18px}
+.checks label:has(input:checked){background:var(--tint);border-color:var(--vf)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;font-weight:700;padding:.9em 1.3em;border-radius:13px;min-height:52px;transition:transform .3s var(--ease),opacity .2s;text-decoration:none}
+.btn:hover{transform:translateY(-2px)}
+.btn:disabled{opacity:.5;pointer-events:none}
+.btn-v{background:var(--vf);color:var(--ds);box-shadow:0 8px 22px -10px rgba(134,197,63,.75)}
+.btn-d{background:var(--ds);color:#fff}
+.msg{color:var(--red);font-size:.92rem;min-height:1.3em}
+.fine{font-size:.84rem;color:var(--mute)}
+.done{display:none;text-align:center;padding:18px 0}
+.done .tick{width:72px;height:72px;border-radius:50%;background:var(--vf);display:grid;place-items:center;margin:0 auto 16px;font-size:36px;font-weight:900;color:var(--ds)}
+.done p{color:var(--mute);margin-top:10px}
+.done .fallback{display:none;margin-top:18px;background:var(--tint);border-radius:14px;padding:16px}
+.card.sent form,.card.sent .intro{display:none}.card.sent .done{display:block}
+.grass{position:absolute;left:0;right:0;bottom:-1px;height:70px;width:100%;object-fit:cover;object-position:top;pointer-events:none;opacity:.9}
+@keyframes rise{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+@media(max-width:900px){.page{grid-template-columns:minmax(0,1fr)}.l{padding-bottom:6px}.l img{margin-bottom:24px;height:52px}.r{padding:20px 14px 90px}.steps{display:none}}
+@media(max-width:480px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="l">
+    <img src="../assets/logo-white-fresh-blade.png" alt="Turf Tek">
+    <div class="eye">For Long Island contractors</div>
+    <h1>Buy turf direct. <span>Get contractor pricing.</span></h1>
+    <p>Landscapers, masons, pool builders, fence crews and general contractors can buy synthetic turf straight from Turf Tek. Tell us about your company and we'll set up your account.</p>
+    <ul class="perks">
+      <li>Contractor pricing from your first order</li>
+      <li>Your own login to see prices and place orders</li>
+      <li>A turf calculator that works out rolls, infill, seam tape and glue</li>
+      <li>Samples and help choosing the right turf for the job</li>
+    </ul>
+    <div class="steps">
+      <div><b>1.</b> Send this form. It takes about two minutes.</div>
+      <div><b>2.</b> We review it and set up your contractor account.</div>
+      <div><b>3.</b> We send your login and pricing.</div>
+    </div>
+  </div>
+  <div class="r">
+    <div class="card" id="card">
+      <div class="intro"><h2>Apply for a contractor account</h2><p>We'll reply with your login and pricing.</p></div>
+      <form id="f" novalidate>
+        <input class="hp" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="field"><label for="company">Company name</label><input class="inp" id="company" autocomplete="organization" required></div>
+        <div class="two">
+          <div class="field"><label for="name">Your name</label><input class="inp" id="name" autocomplete="name" required></div>
+          <div class="field"><label for="role">Your role <i>(optional)</i></label><input class="inp" id="role" autocomplete="organization-title" placeholder="Owner, estimator, office"></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="phone">Phone</label><input class="inp" id="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
+          <div class="field"><label for="email">Email</label><input class="inp" id="email" type="email" inputmode="email" autocomplete="email" required></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="trade">Your trade</label><select class="inp" id="trade" required>
+            <option value="">Choose one</option><option>Landscape design and construction</option><option>Landscaping and lawn care</option><option>Synthetic turf installer</option><option>Masonry and pavers</option><option>Pools and outdoor living</option><option>Fence and courts</option><option>Playground and sport surfaces</option><option>Site work and excavation</option><option>General contractor</option><option>Other</option></select></div>
+          <div class="field"><label for="area">Towns you work in</label><input class="inp" id="area" placeholder="Huntington, Smithtown, all of Nassau" required></div>
+        </div>
+        <div class="field"><label for="addr">Business address <i>(optional)</i></label><input class="inp" id="addr" autocomplete="street-address"></div>
+        <fieldset class="field"><legend>What you'd use turf for <i style="font-style:normal;font-weight:500">(pick any)</i></legend>
+          <div class="checks" id="uses">
+            <label><input type="checkbox" value="Lawns and yards">Lawns and yards</label>
+            <label><input type="checkbox" value="Pool surrounds">Pool surrounds</label>
+            <label><input type="checkbox" value="Pet areas and dog runs">Pet areas</label>
+            <label><input type="checkbox" value="Play areas">Play areas</label>
+            <label><input type="checkbox" value="Putting greens">Putting greens</label>
+            <label><input type="checkbox" value="Rooftops and patios">Rooftops and patios</label>
+            <label><input type="checkbox" value="Sports and fields">Sports and fields</label>
+          </div></fieldset>
+        <div class="two">
+          <div class="field"><label for="volume">Turf you install in a year <i>(optional)</i></label><select class="inp" id="volume">
+            <option value="">Choose one</option><option>None yet</option><option>Under 5,000 sq ft</option><option>5,000 to 20,000 sq ft</option><option>20,000 to 50,000 sq ft</option><option>Over 50,000 sq ft</option></select></div>
+          <div class="field"><label for="lic">Home improvement license no. <i>(optional)</i></label><input class="inp" id="lic" autocomplete="off" placeholder="Nassau or Suffolk"></div>
+        </div>
+        <div class="field"><label for="notes">Anything else <i>(optional)</i></label><textarea class="inp" id="notes" placeholder="A job coming up, samples you'd like to see, the best time to call"></textarea></div>
+        <div class="msg" id="msg" role="alert"></div>
+        <button class="btn btn-v" id="send" type="submit">Send my application →</button>
+        <p class="fine">We use this only to set up your account and get in touch. Questions? Email <a href="mailto:quote@turftekusa.com">quote@turftekusa.com</a>.</p>
+      </form>
+      <div class="done" id="done" tabindex="-1">
+        <div class="tick">✓</div>
+        <h2 id="dHead">Thank you</h2>
+        <p id="dText">Your application is with the Turf Tek team. We'll be in touch with your login and contractor pricing.</p>
+        <div class="fallback" id="fb"><p style="margin:0 0 12px;color:var(--ink)">It didn't send from this page. Tap below to send it from your own email instead.</p><a class="btn btn-d" id="fbBtn" href="#">Email my application</a></div>
+      </div>
+    </div>
+  </div>
+  <img class="grass" src="../assets/grass-dark.png" alt="">
+</div>
+<script>
+/* ================= SETTINGS (Turf Tek can adjust these) ================= */
+const C = {
+  SALES_EMAIL: "quote@turftekusa.com",   // where applications go
+  FORMSUBMIT_ID: "",                     // optional: the random ID FormSubmit gives after activation, hides the email address
+  ENDPOINT: "",                          // optional: a URL that accepts a JSON POST. If set, applications go there instead of email.
+  DEMO: false                            // true = shows the thank-you screen without sending anything
+};
+const $ = s => document.querySelector(s);
+const v = id => $('#' + id).value.trim();
+$('#f').addEventListener('submit', e => {
+  e.preventDefault();
+  if ($('[name=_honey]').value) return;
+  const need = ['company','name','phone','email','trade','area'];
+  let bad = need.filter(id => !v(id));
+  if (v('email') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) bad.push('email');
+  if (v('phone') && v('phone').replace(/\D/g,'').length < 10) bad.push('phone');
+  document.querySelectorAll('.inp').forEach(i => i.classList.toggle('bad', bad.includes(i.id)));
+  if (bad.length){ $('#msg').textContent = bad.includes('email') && v('email') ? 'Please check the email address.' : bad.includes('phone') && v('phone') ? 'Please enter a 10-digit phone number.' : 'Please fill in the boxes marked in red.'; $('#' + bad[0]).focus(); return; }
+  $('#msg').textContent = '';
+  const uses = [...document.querySelectorAll('#uses input:checked')].map(i => i.value).join(', ') || '-';
+  const d = {Company:v('company'), Name:v('name'), Role:v('role')||'-', Phone:v('phone'), Email:v('email'), Trade:v('trade'), 'Towns served':v('area'), 'Business address':v('addr')||'-', 'Would use turf for':uses, 'Turf installed per year':v('volume')||'-', 'License no.':v('lic')||'-', Notes:v('notes')||'-', 'Came from':new URLSearchParams(location.search).get('ref')||'-'};
+  const subj = 'Contractor account application: ' + d.Company;
+  const body = Object.entries(d).map(([k,x]) => k + ': ' + x).join('\n');
+  const mail = 'mailto:' + C.SALES_EMAIL + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body);
+  const btn = $('#send'); btn.disabled = true; btn.textContent = 'Sending…';
+  const done = ok => { $('#card').classList.add('sent');
+    if (!ok){ $('#dHead').textContent = 'One more step'; $('#dText').textContent = 'Your application is ready to go.'; $('#fb').style.display = 'block'; $('#fbBtn').href = mail; }
+    $('#done').focus(); $('#card').scrollIntoView({behavior:'smooth', block:'start'}); };
+  if (C.DEMO) return done(true);
+  let url, payload;
+  if (C.ENDPOINT){ url = C.ENDPOINT; payload = {subject:subj, application:d}; }
+  else { url = 'https://formsubmit.co/ajax/' + (C.FORMSUBMIT_ID || C.SALES_EMAIL); payload = {_subject:subj, _template:'table', _captcha:'false', _replyto:d.Email, ...d}; }
+  fetch(url, {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body:JSON.stringify(payload)})
+    .then(r => r.ok ? r.json().catch(() => ({})) : Promise.reject())
+    .then(j => done(!(j && (j.success === false || j.success === 'false'))))
+    .catch(() => done(false));
+});
+</script>
+</body>
+</html>
