@@ -103,11 +103,8 @@ fieldset{border:0}
           <div class="field"><label for="phone">Phone</label><input class="inp" id="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
           <div class="field"><label for="email">Email</label><input class="inp" id="email" type="email" inputmode="email" autocomplete="email" required></div>
         </div>
-        <div class="two">
-          <div class="field"><label for="trade">Your trade</label><select class="inp" id="trade" required>
+        <div class="field"><label for="trade">Your trade</label><select class="inp" id="trade" required>
             <option value="">Choose one</option><option>Landscape design and construction</option><option>Landscaping and lawn care</option><option>Synthetic turf installer</option><option>Masonry and pavers</option><option>Pools and outdoor living</option><option>Fence and courts</option><option>Playground and sport surfaces</option><option>Site work and excavation</option><option>General contractor</option><option>Other</option></select></div>
-          <div class="field"><label for="area">Towns you work in</label><input class="inp" id="area" placeholder="Huntington, Smithtown, all of Nassau" required></div>
-        </div>
         <div class="field"><label for="addr">Business address <i>(optional)</i></label><input class="inp" id="addr" autocomplete="street-address"></div>
         <fieldset class="field"><legend>What you'd use turf for <i style="font-style:normal;font-weight:500">(pick any)</i></legend>
           <div class="checks" id="uses">
@@ -152,7 +149,7 @@ const v = id => $('#' + id).value.trim();
 $('#f').addEventListener('submit', e => {
   e.preventDefault();
   if ($('[name=_honey]').value) return;
-  const need = ['company','name','phone','email','trade','area'];
+  const need = ['company','name','phone','email','trade'];
   let bad = need.filter(id => !v(id));
   if (v('email') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) bad.push('email');
   if (v('phone') && v('phone').replace(/\D/g,'').length < 10) bad.push('phone');
@@ -160,7 +157,7 @@ $('#f').addEventListener('submit', e => {
   if (bad.length){ $('#msg').textContent = bad.includes('email') && v('email') ? 'Please check the email address.' : bad.includes('phone') && v('phone') ? 'Please enter a 10-digit phone number.' : 'Please fill in the boxes marked in red.'; $('#' + bad[0]).focus(); return; }
   $('#msg').textContent = '';
   const uses = [...document.querySelectorAll('#uses input:checked')].map(i => i.value).join(', ') || '-';
-  const d = {Company:v('company'), Name:v('name'), Role:v('role')||'-', Phone:v('phone'), Email:v('email'), Trade:v('trade'), 'Towns served':v('area'), 'Business address':v('addr')||'-', 'Would use turf for':uses, 'Turf installed per year':v('volume')||'-', 'License no.':v('lic')||'-', Notes:v('notes')||'-', 'Came from':new URLSearchParams(location.search).get('ref')||'-'};
+  const d = {Company:v('company'), Name:v('name'), Role:v('role')||'-', Phone:v('phone'), Email:v('email'), Trade:v('trade'), 'Business address':v('addr')||'-', 'Would use turf for':uses, 'Turf installed per year':v('volume')||'-', 'License no.':v('lic')||'-', Notes:v('notes')||'-', 'Came from':new URLSearchParams(location.search).get('ref')||'-'};
   const subj = 'Contractor account application: ' + d.Company;
   const body = Object.entries(d).map(([k,x]) => k + ': ' + x).join('\n');
   const mail = 'mailto:' + C.SALES_EMAIL + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body);
