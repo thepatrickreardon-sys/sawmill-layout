@@ -1505,8 +1505,10 @@ const BD=(function(){
   // which plan keys are the ground parts
   const byHole={};Object.entries(NAMES).forEach(([k,v])=>{if(v.t==='comp')(v.hs||[]).forEach(h=>byHole[h]=k);});
   units.forEach(u=>{if(u.holes)u.keys=[...new Set(u.holes.map(h=>byHole[h]).filter(Boolean))];});
+  // shades, panels, enclosures and climbers that got their own day in the app
+  {const XS=Object.entries(NAMES).filter(([k,v])=>v&&v.g&&v.x!=null);units.forEach(u=>{if(!u.on)return;u.keys=null;let best=null,bd=1e9;XS.forEach(([k,v])=>{if(v.g!==u.gk)return;const d=Math.hypot(v.x/IN-u.cx,-v.y/IN-u.cz);if(d<bd){bd=d;best=k;}});if(best)u.keys=[best];});}
   units.forEach(u=>{u.day=null;u.mine=false;
-   if(u.on){let m=-1;for(const k of u.on){const d=dayOf[k];if(d==null){if(k[0]==='p'){m=null;break;}continue;}m=Math.max(m,d);}u.day=m===-1?null:m;return;}
+   if(u.on&&!(u.keys&&u.keys.some(k=>dayOf[k]!=null))){let m=-1;for(const k of u.on){const d=dayOf[k];if(d==null){if(k[0]==='p'){m=null;break;}continue;}m=Math.max(m,d);}u.day=m===-1?null:m;return;}
    const ds=(u.keys||[]).map(k=>dayOf[k]).filter(d=>d!=null);if(ds.length){u.day=Math.min(...ds);u.mine=true;}});
   if(st.cur>=nDays())st.cur=Math.max(0,nDays()-1);}
  const nDays=()=>P?P.days.length:0;
