@@ -2911,7 +2911,7 @@ elevRefresh();
   </div>
   <div class="card" id="bdDayCard"></div>
   <div class="card"><h2 style="margin:0 0 8px">${T('All days')}</h2><div class="bdsum" id="bdSum"></div>
-    <div class="bdact"><button class="primary" id="bdShare">📤 ${T('Send plan to crew')}</button><button id="bdCopy">${T('Copy as text')}</button></div>
+    <div class="bdact"><button class="primary" id="bdWalk">🛝 ${T('See the days in 3D')}</button><button id="bdShare">📤 ${T('Send plan to crew')}</button><button id="bdCopy">${T('Copy as text')}</button></div>
     <p class="muted small" style="margin:8px 0 0">${T('The plan saves on this phone. Send it to the crew and they tap the link to load the same plan.')}</p></div>
 </section>`);
   GROUPS.notes.push('build'); if(typeof TABS!=='undefined'&&!TABS.includes('build')) TABS.push('build');
@@ -3128,6 +3128,7 @@ elevRefresh();
     try{ if(navigator.share){ await navigator.share({title:`${JOB.short||''} ${T('build plan')}`,text:text+'\n'+T('Open to load this plan:'),url}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
     try{ await navigator.clipboard.writeText(text+'\n'+url); toast(T('Copied. Paste it in a text.')); }catch(e){ prompt(T('Copy this link'),url); } }
   document.getElementById('bdShare').onclick=share;
+  document.getElementById('bdWalk').onclick=()=>{ location.href='walk/?day='+(P.view==='all'||!P.days[P.cur].items.length?'all':P.cur+1); };
   document.getElementById('bdCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(planText()); toast(T('Copied')); }catch(e){ prompt(T('Copy the plan'),planText()); } };
 
   // ---- load a plan someone sent ----
