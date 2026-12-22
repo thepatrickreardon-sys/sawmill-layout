@@ -52,7 +52,7 @@ button{font-family:inherit}
 @keyframes pulse{50%{box-shadow:0 6px 0 var(--brand-d),0 0 0 10px rgba(134,197,63,.25)}}
 /* walk controls: stick bottom left, jump and punch bottom right, riding above the Build days bar */
 #ctl{display:none}
-body.on #ctl{display:block}body.on:has(#sheetP.show) #ctl{display:none}
+body.on #ctl{display:block}body.on:has(#sheetP.show) #ctl,body.noguy #ctl{display:none}
 #joy{position:fixed;z-index:5;left:calc(var(--sl) + 6px);bottom:calc(var(--sb) + var(--bdh,50px) + 14px);width:124px;height:124px;border-radius:50%;background:rgba(20,33,27,.42);border:3px solid rgba(255,255,255,.8);box-shadow:0 4px 16px rgba(0,0,0,.22);touch-action:none;cursor:grab}
 #joy::before{content:'';position:absolute;inset:13px;border-radius:50%;background:conic-gradient(from -9deg,#fff 18deg,transparent 0 90deg,#fff 0 108deg,transparent 0 180deg,#fff 0 198deg,transparent 0 270deg,#fff 0 288deg,transparent 0);-webkit-mask:radial-gradient(circle,transparent 42px,#000 43px);mask:radial-gradient(circle,transparent 42px,#000 43px);opacity:.75}
 #joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--brand);border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35)}
@@ -172,6 +172,7 @@ body.walking #stopB{display:block}
   <button class="btn" id="allB">All sheets</button>
   <button class="btn" id="exB">Grade height ×3</button><button class="btn" id="shB">Hide shades</button><button class="btn" id="hwB">Show hardware spots</button>
   <button class="btn" id="lblB">Hide labels</button>
+  <button class="btn" id="guyB">Hide guy & joystick</button>
   <button class="btn" id="gateB">Reset view</button>
  </div>
 </div>
@@ -1499,7 +1500,7 @@ const HERO=(function(){
  const g=new THREE.Group(),b=new THREE.Group();g.add(b);S.add(g);g.visible=false;
  const seeM=new THREE.MeshBasicMaterial({color:0x5fd41c,toneMapped:false,depthFunc:THREE.GreaterDepth,depthWrite:false});
  // his face, bandana, shirt and pants are cut straight from the photo (guy/*.jpg) and wrapped onto him
- const TL=new THREE.TextureLoader();let pend=0;const got=()=>{if(!--pend)g.visible=true;};
+ const TL=new THREE.TextureLoader();let pend=0,loaded=false,hidden=false;const vis=()=>{g.visible=loaded&&!hidden;pshadow.visible=!hidden;},got=()=>{if(!--pend){loaded=true;vis();}};
  const tex=(f,fb,rep)=>{pend++;const t=TL.load('guy/'+f,got,undefined,()=>{const c=document.createElement('canvas');c.width=c.height=4;const q=c.getContext('2d');q.fillStyle=fb;q.fillRect(0,0,4,4);t.image=c;t.needsUpdate=true;got();});t.encoding=THREE.sRGBEncoding;t.anisotropy=ANISO;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;};
  // K: the photo is already lit by daylight, so its colours are turned down before the scene's sun lights them again
  const K=.5,SM=(c,o={},k=1)=>{const m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.86,metalness:0},o));m.color.convertSRGBToLinear().multiplyScalar(k);return m;};
@@ -1700,11 +1701,16 @@ const HERO=(function(){
  function refloor(){if(grid){gather(pos.x,pos.y,pos.z,1.6);const f=floor(pos.y+3);pos.y=f;visY=f;shY=f;}else{visY=null;shY=null;}}
  // tap him in the site view to start driving him
  function tapped(x,y){if(!g.visible)return false;pv.set(pos.x,visY+3,pos.z);const d=pv.distanceTo(cam.position);pv.project(cam);if(pv.z>1)return false;const sx=(pv.x+1)/2*innerWidth,sy=(1-pv.y)/2*innerHeight,r=Math.max(20,3.2*innerHeight/(2*d*Math.tan(cam.fov*Math.PI/360)));return Math.abs(sx-x)<r*.75&&Math.abs(sy-y)<r;}
- return {g,pos,step,jump,punch,home,refloor,tapped,get rot(){return rot;},get y(){return visY||0;},get speed(){return spd;},get ground(){return ground;},get tris(){return own?own.length:0;},ready,tp(x,y,z,r){pos.set(x,y,z);v.set(0,0,0);ground=false;if(r!=null)rot=r;}};
+ return {g,pos,step,jump,punch,home,refloor,tapped,show(v){hidden=!v;vis();},get rot(){return rot;},get y(){return visY||0;},get speed(){return spd;},get ground(){return ground;},get tris(){return own?own.length:0;},ready,tp(x,y,z,r){pos.set(x,y,z);v.set(0,0,0);ground=false;if(r!=null)rot=r;}};
 })();
-function startWalk(){if(!started||walkMode())return;if(panelOpen)closePanel();yaw=view==='plan'?0:godYaw;pitch=.36;dist=TOUCH?17:15;lastLook=performance.now()/1000;setView('walk');}
+function startWalk(){if(!started||walkMode()||guyOff)return;if(panelOpen)closePanel();yaw=view==='plan'?0:godYaw;pitch=.36;dist=TOUCH?17:15;lastLook=performance.now()/1000;setView('walk');}
 function stopWalk(){if(!walkMode())return;godT.set(HERO.pos.x,0,HERO.pos.z);godYaw=yaw;godPitch=.75;godDist=TOUCH?60:45;setView('god');}
 
+// Menu: hide the guy and his controls (remembered on this phone)
+let guyOff=ls.get('dry-walk-guy')==='off';
+function setGuy(off){guyOff=off;ls.set('dry-walk-guy',off?'off':'on');if(off)stopWalk();HERO.show(!off);document.body.classList.toggle('noguy',off);$('guyB').textContent=off?'Show guy & joystick':'Hide guy & joystick';}
+$('guyB').onclick=()=>{setGuy(!guyOff);$('menu').classList.remove('open');$('menuB').setAttribute('aria-expanded','false');toast(guyOff?'Guy and joystick hidden · bring them back in the Menu':'Guy and joystick are back');};
+setGuy(guyOff);
 // ---------- main loop ----------
 let started=false,last=performance.now(),mapT=0;
 const vel=new THREE.Vector2(),v3=new THREE.Vector3(),look=new THREE.Vector3(1,0,-5);
@@ -1784,7 +1790,7 @@ function drawMap(t){
 holes.forEach(o=>{if(o.g==='o'||state.fibar)return;mg.fillStyle=o.dug?'#3a2a1c':'#ff6a00';mg.beginPath();mg.arc(X(o.x),Z(o.z),o.dug?2.5:4,0,7);mg.fill();});
  const gt=guideTarget();if(gt){mg.strokeStyle='#d6ff9a';mg.lineWidth=3;mg.beginPath();mg.arc(X(gt.x),Z(gt.z),7+Math.sin(t*5)*2,0,7);mg.stroke();}
  Object.entries(ITEMS).forEach(([k,it])=>{if(!it.box||['struct','tri','hex','shade','vhalfhex','splitsq'].includes(k))return;const b=it.box;mg.fillStyle=k===selItem?'rgba(184,255,106,.85)':'rgba(255,255,255,.5)';mg.fillRect(X(b.min.x),Z(b.min.z),Math.max(2,(b.max.x-b.min.x)*sc),Math.max(2,(b.max.z-b.min.z)*sc));});
- if(!walkMode()){mg.fillStyle='#7dff2e';mg.strokeStyle='#14211B';mg.lineWidth=2.5;mg.beginPath();mg.arc(X(HERO.pos.x),Z(HERO.pos.z),6,0,7);mg.fill();mg.stroke();}
+ if(!walkMode()&&!guyOff){mg.fillStyle='#7dff2e';mg.strokeStyle='#14211B';mg.lineWidth=2.5;mg.beginPath();mg.arc(X(HERO.pos.x),Z(HERO.pos.z),6,0,7);mg.fill();mg.stroke();}
  const p=walkMode()?HERO.pos:godT,r=walkMode()?HERO.rot:view==='plan'?Math.PI:godYaw+Math.PI;mg.save();mg.translate(X(p.x),Z(p.z));mg.rotate(-r+Math.PI);mg.fillStyle='#fff';mg.strokeStyle='#14211B';mg.lineWidth=2.5;mg.beginPath();mg.moveTo(0,-9);mg.lineTo(7,7);mg.lineTo(-7,7);mg.closePath();mg.fill();mg.stroke();mg.restore();
 }
 
@@ -1796,7 +1802,7 @@ function restore(sv){
  if(sv.fibar)doAction({key:'fibar'},true);Object.assign(state,{time:sv.time||0,me:sv.me||0,crew:sv.crew||0});refresh();checkDone(true);
 }
 function begin(){ac();started=true;document.body.classList.add('on');gl.visible=false;$('title').hidden=true;refresh();setTimeout(()=>{$('hint').style.opacity=0;},16000);
- setTimeout(()=>toast(TOUCH?'Drag to move · pinch to zoom · twist to turn · two fingers up or down to tilt · use the stick to walk the guy':'Drag to move · scroll to zoom · right-drag to turn and tilt · click a piece for its sheets'),600);}
+ setTimeout(()=>toast(TOUCH?'Drag to move · pinch to zoom · twist to turn · two fingers up or down to tilt'+(guyOff?'':' · use the stick to walk the guy'):'Drag to move · scroll to zoom · right-drag to turn and tilt · click a piece for its sheets'),600);}
 let sv=null;try{sv=JSON.parse(ls.get(KEY)||'null');}catch(e){}
 if(sv&&((sv.dug||[]).length||sv.orbit)){$('contB').hidden=false;$('startB').textContent='Start a fresh job';}
 const best=+ls.get(BEST)||0;if(best)$('bestL').textContent='Best time '+fmt(best);
