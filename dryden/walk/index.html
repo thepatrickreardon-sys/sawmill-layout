@@ -190,6 +190,7 @@ button{font-family:inherit}
 
 <div id="win" hidden><span id="wT"></span><span id="wY"></span><span id="wC"></span><span id="wB"></span><button id="lapB"></button><button id="againB"></button><button id="contB"></button><button id="doneB"></button><button id="sndB"></button><button id="skipB"></button><button id="resetB"></button><div id="bestL"></div></div>
 
+<script src="art.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
 <script>
@@ -822,23 +823,35 @@ function buildGrade(){
 
 // ---- the drawing: white paper faces, black outline, black crease lines ----
 const PAPER=new THREE.MeshLambertMaterial({color:0xffffff,emissive:new THREE.Color(0xb2b2b2),toneMapped:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
-const perfTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,128,128);g.fillStyle='#6a6a6a';for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.beginPath();g.arc(x*16+8+(y%2)*8,y*16+8,3.2,0,7);g.fill();}
+const perfTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,128,128);g.fillStyle='#1c1c1c';for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.beginPath();g.arc(x*16+8+(y%2)*8,y*16+8,4.1,0,7);g.fill();}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=ANISO;return t;})();
-const PERF=PAPER.clone();PERF.map=perfTex;
+const PERF=PAPER.clone();PERF.map=perfTex;PERF.emissiveMap=perfTex;
 const LINEM=new THREE.LineBasicMaterial({color:0x141414,toneMapped:false});
 const INKM=new THREE.ShaderMaterial({side:THREE.BackSide,
  vertexShader:'attribute vec3 hn;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*hn);mv.xyz+=n*(.011+.0019*(-mv.z));gl_Position=projectionMatrix*mv;}',
  fragmentShader:'void main(){gl_FragColor=vec4(.06,.06,.06,1.);}'});
 const noRay=function(){};
+// drop needle-thin triangles (cut-out bridges): they flip and draw as stray black lines
+function noSlivers(g){const p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count,at=i=>ix?ix.getX(i):i,keep=[];const A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3(),u=new THREE.Vector3(),v=new THREE.Vector3();
+ for(let i=0;i+2<n;i+=3){A.fromBufferAttribute(p,at(i));B.fromBufferAttribute(p,at(i+1));C.fromBufferAttribute(p,at(i+2));u.subVectors(B,A);v.subVectors(C,A);const m=Math.max(u.length(),v.length(),B.distanceTo(C)),l=u.cross(v).length();if(l>1e-10&&l/m>2.5e-4)keep.push(at(i),at(i+1),at(i+2));}
+ if(keep.length===n)return g;const q=g.clone();q.setIndex(keep);return q;}
+// crease lines: only where two real faces meet at an angle (flat plates with cut-outs stay clean)
+function creases(g,deg){const p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count,at=i=>ix?ix.getX(i):i,cd=Math.cos(deg*Math.PI/180),E=new Map(),out=[],Q=2000,ids=new Map(),pts=[];
+ const vid=i=>{const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=Math.round(x*Q)+'_'+Math.round(y*Q)+'_'+Math.round(z*Q);let v=ids.get(k);if(v===undefined){v=pts.length;ids.set(k,v);pts.push([x,y,z]);}return v;};
+ for(let i=0;i+2<n;i+=3){const a=vid(at(i)),b=vid(at(i+1)),c=vid(at(i+2));if(a===b||b===c||c===a)continue;const A=pts[a],B=pts[b],C=pts[c];const ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=C[0]-A[0],vy=C[1]-A[1],vz=C[2]-A[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz),m=Math.max(Math.hypot(ux,uy,uz),Math.hypot(vx,vy,vz));if(l<1e-10||l/m<6e-4)continue;const N=[nx/l,ny/l,nz/l];
+  [[a,b],[b,c],[c,a]].forEach(([u,v])=>{const k=u<v?u+'_'+v:v+'_'+u;const e=E.get(k);if(e)e.n.push(N);else E.set(k,{u,v,n:[N]});});}
+ const loose=[];E.forEach(e=>{if(e.n.length===1){loose.push(e);return;}let d=1;for(let i=1;i<e.n.length;i++)d=Math.min(d,Math.abs(e.n[0][0]*e.n[i][0]+e.n[0][1]*e.n[i][1]+e.n[0][2]*e.n[i][2])*(e.n[0][0]*e.n[i][0]+e.n[0][1]*e.n[i][1]+e.n[0][2]*e.n[i][2]<0?-1:1));if(d<=cd)out.push(...pts[e.u],...pts[e.v]);});
+ if(loose.length<900)loose.forEach(e=>{const A=pts[e.u],B=pts[e.v],d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],L=Math.hypot(...d),N=e.n[0];const M=[(A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2];const near=loose.some(f=>{if(f===e)return false;const O=f.n[0];if(N[0]*O[0]+N[1]*O[1]+N[2]*O[2]<cd)return false;const P=pts[f.u],R=pts[f.v],r=[R[0]-P[0],R[1]-P[1],R[2]-P[2]],K=Math.hypot(...r);if(Math.abs(d[0]*r[0]+d[1]*r[1]+d[2]*r[2])/(L*K)<.999)return false;const w=[M[0]-P[0],M[1]-P[1],M[2]-P[2]],t=(w[0]*r[0]+w[1]*r[1]+w[2]*r[2])/(K*K);if(t<-.6||t>1.6)return false;return Math.hypot(w[0]-r[0]*t,w[1]-r[1]*t,w[2]-r[2]*t)<.004;});if(!near)out.push(...A,...B);});
+ const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(out,3));return q;}
 function addHN(g){if(g.attributes.hn)return;if(!g.attributes.normal)g.computeVertexNormals();const p=g.attributes.position,nn=g.attributes.normal,map=new Map();
  const key=i=>Math.round(p.getX(i)*400)+','+Math.round(p.getY(i)*400)+','+Math.round(p.getZ(i)*400);
  for(let i=0;i<p.count;i++){const k=key(i);let a=map.get(k);if(!a){a=[0,0,0];map.set(k,a);}a[0]+=nn.getX(i);a[1]+=nn.getY(i);a[2]+=nn.getZ(i);}
  const hn=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const a=map.get(key(i)),l=Math.hypot(a[0],a[1],a[2])||1;hn[i*3]=a[0]/l;hn[i*3+1]=a[1]/l;hn[i*3+2]=a[2]/l;}
  g.setAttribute('hn',new THREE.BufferAttribute(hn,3));}
 function ink(root,angle=32){const ms=[];root.traverse(o=>{if(o.isMesh&&!o.userData.inked)ms.push(o);});
- ms.forEach(m=>{m.userData.inked=true;if(!m.userData.keep)m.material=m.userData.perf?PERF:PAPER;m.castShadow=true;m.receiveShadow=false;
+ ms.forEach(m=>{m.userData.inked=true;m.geometry=noSlivers(m.geometry);if(!m.userData.keep)m.material=m.userData.perf?PERF:PAPER;m.castShadow=true;m.receiveShadow=false;
   addHN(m.geometry);const h=new THREE.Mesh(m.geometry,INKM);h.raycast=noRay;h.userData.inked=true;m.add(h);
-  const l=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,angle),LINEM);l.raycast=noRay;m.add(l);});
+  const l=new THREE.LineSegments(creases(m.geometry,angle),LINEM);l.raycast=noRay;m.add(l);});
  return root;}
 const IN=12,V3=(x,y,h)=>new THREE.Vector3(x/IN,h/IN,-y/IN);
 const pm=(g,x=0,y=0,z=0)=>{const m=new THREE.Mesh(g,PAPER);m.position.set(x,y,z);return m;};
@@ -887,179 +900,314 @@ function buildDocs(){
  // a flat shape (x across, y along) laid on a slope from p0 to p1 (V3 points), thickness t below
  function slab(shape,p0,p1,t=1.5,mat){const g=new THREE.ExtrudeGeometry(shape,{depth:t/IN,bevelEnabled:false,curveSegments:16});g.rotateX(Math.PI/2);g.translate(0,0,0);
   const m=new THREE.Mesh(g,mat||PAPER);m.position.copy(p0);m.up.set(0,1,0);m.lookAt(p1);return m;}
+ // =====================================================================
+ // EQUIPMENT, drawn from Burke's install sheets. Sizes are inches read off
+ // the dimensioned views; panel faces carry Burke's own line art (art.js).
+ // =====================================================================
+ const inst=(k,bd)=>{const g=new THREE.Group();if(bd)g.userData.bd=bd;grp(k).add(g);return g;};
+ // merge everything in one piece into a single mesh (fewer draws on a phone)
+ function fuse(g){g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),ms=[];g.traverse(o=>{if(o.isMesh&&o.material===PAPER&&!o.userData.keep&&!o.userData.inked)ms.push(o);});if(ms.length<2)return g;
+  const P=[],N=[];ms.forEach(m=>{const q=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();if(!q.attributes.normal)q.computeVertexNormals();q.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld));P.push(q.attributes.position.array);N.push(q.attributes.normal.array);m.parent.remove(m);});
+  const n=P.reduce((s,a)=>s+a.length,0),p=new Float32Array(n),nn=new Float32Array(n);let o=0;P.forEach((a,i)=>{p.set(a,o);nn.set(N[i],o);o+=a.length;});
+  const G2=new THREE.BufferGeometry();G2.setAttribute('position',new THREE.BufferAttribute(p,3));G2.setAttribute('normal',new THREE.BufferAttribute(nn,3));const M2=new THREE.Mesh(G2,PAPER);if(g.userData.shade)M2.userData.shade=true;g.add(M2);return g;}
+ // round-cornered tube through points (inches radius r, corner radius fil)
+ function pipe(pts,r,fil=2.5,closed=false){const Q=[];const n=pts.length;for(let i=0;i<n;i++){const b=pts[i],a=pts[(i-1+n)%n],c=pts[(i+1)%n];if(!closed&&(i===0||i===n-1)){Q.push(b.clone());continue;}
+   const u=a.clone().sub(b),v=c.clone().sub(b),lu=u.length(),lv=v.length(),ang=u.angleTo(v);if(ang>3.05||fil<=0){Q.push(b.clone());continue;}const d=Math.min(fil/IN/Math.tan(ang/2),lu*.48,lv*.48);u.setLength(d);v.setLength(d);const p0=b.clone().add(u),p2=b.clone().add(v);for(let k=0;k<=5;k++){const t=k/5;Q.push(p0.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(b,2*t*(1-t)).addScaledVector(p2,t*t));}}
+  if(closed)Q.push(Q[0].clone());const S2=[Q[0]];for(let i=1;i<Q.length;i++)if(Q[i].distanceTo(S2[S2.length-1])>1e-4)S2.push(Q[i]);
+  const m=S2.length,K=12,T=S2.map((p,i)=>{const a=S2[Math.max(0,i-1)],b=S2[Math.min(m-1,i+1)];return b.clone().sub(a).normalize();});
+  let nrm=new THREE.Vector3(Math.abs(T[0].y)>.9?1:0,Math.abs(T[0].y)>.9?0:1,0);nrm.addScaledVector(T[0],-nrm.dot(T[0])).normalize();const pos=[],nor=[],idx=[];
+  for(let i=0;i<m;i++){if(i){nrm.addScaledVector(T[i],-nrm.dot(T[i])).normalize();}const bi=new THREE.Vector3().crossVectors(T[i],nrm);for(let k=0;k<K;k++){const a=k/K*Math.PI*2,d=nrm.clone().multiplyScalar(Math.cos(a)).addScaledVector(bi,Math.sin(a));pos.push(S2[i].x+d.x*r/IN,S2[i].y+d.y*r/IN,S2[i].z+d.z*r/IN);nor.push(d.x,d.y,d.z);}}
+  for(let i=0;i<m-1;i++)for(let k=0;k<K;k++){const a=i*K+k,b=i*K+(k+1)%K,c=a+K,d=b+K;idx.push(a,b,c,b,d,c);}
+  if(!closed)[[0,-1],[m-1,1]].forEach(([i,s])=>{const base=pos.length/3;for(let k=0;k<K;k++){pos.push(pos[(i*K+k)*3],pos[(i*K+k)*3+1],pos[(i*K+k)*3+2]);nor.push(T[i].x*s,T[i].y*s,T[i].z*s);}for(let k=1;k<K-1;k++)s>0?idx.push(base,base+k,base+k+1):idx.push(base,base+k+1,base+k);});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setIndex(idx);return new THREE.Mesh(g,PAPER);}
+ // skin between rings of points (each ring the same count); closed cross-sections, optional end caps
+ function loft(rings,{caps=true,flip=false,open=false,inward=false}={}){const m=rings[0].length,pos=[],idx=[];rings.forEach(r=>r.forEach(p=>pos.push(p.x,p.y,p.z)));const mm=open?m-1:m;
+  for(let i=0;i<rings.length-1;i++)for(let j=0;j<mm;j++){const a=i*m+j,b=i*m+(j+1)%m,c=a+m,d=b+m;idx.push(a,b,c,b,d,c);}
+  // faces must point outward or the ink outline fills them in
+  {const C=[0,0,0],np=pos.length/3;for(let i=0;i<pos.length;i++)C[i%3]+=pos[i]/np;let vol=0;for(let i=0;i<idx.length;i+=3){const g=k=>[pos[idx[i+k]*3]-C[0],pos[idx[i+k]*3+1]-C[1],pos[idx[i+k]*3+2]-C[2]],A=g(0),B=g(1),D=g(2);vol+=A[0]*(B[1]*D[2]-B[2]*D[1])-A[1]*(B[0]*D[2]-B[2]*D[0])+A[2]*(B[0]*D[1]-B[1]*D[0]);}if((vol<0)!==inward)for(let i=0;i<idx.length;i+=3){const t=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=t;}}
+  if(caps)(caps==='start'?[0]:[0,rings.length-1]).forEach((i,e)=>{const base=pos.length/3;rings[i].forEach(p=>pos.push(p.x,p.y,p.z));const v2=rings[i].map((p,k)=>p);const o=v2[0],nx=new THREE.Vector3();for(let k=1;k<m-1;k++)nx.add(new THREE.Vector3().crossVectors(v2[k].clone().sub(o),v2[k+1].clone().sub(o)));nx.normalize();const ax=Math.abs(nx.y)>.9?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0);const X=new THREE.Vector3().crossVectors(ax,nx).normalize(),Y=new THREE.Vector3().crossVectors(nx,X);
+    const f2=THREE.ShapeUtils.triangulateShape(v2.map(p=>new THREE.Vector2(p.dot(X),p.dot(Y))),[]);const nb=rings[e?rings.length-2:1],cen=r=>r.reduce((s,p)=>s.add(p),new THREE.Vector3()).multiplyScalar(1/r.length),away=cen(rings[i]).sub(cen(nb));f2.forEach(([a,b,c])=>{const fn=new THREE.Vector3().crossVectors(v2[b].clone().sub(v2[a]),v2[c].clone().sub(v2[a]));if(fn.dot(away)<0)idx.push(base+a,base+c,base+b);else idx.push(base+a,base+b,base+c);});});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return new THREE.Mesh(g,PAPER);}
+ // Burke line art on a face
+ const artM={};function artMat(n){if(artM[n])return artM[n];const im=new Image();const t=new THREE.Texture(im);im.onload=()=>{t.needsUpdate=true;};im.src=ART[n].src;t.anisotropy=ANISO;
+  return artM[n]=new THREE.MeshBasicMaterial({color:0x141414,alphaMap:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3});}
+ function artGrid(g,n,fn,nx=1,ny=1){const a=ART[n],pos=[],uv=[],idx=[];for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const s=i/nx,t=j/ny,p=fn(a.u+a.w*s,a.h+a.t*t);pos.push(p.x,p.y,p.z);uv.push(s,t);}
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=j*(nx+1)+i;idx.push(q,q+1,q+nx+1,q+1,q+nx+2,q+nx+1);}const G2=new THREE.BufferGeometry();G2.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G2.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G2.setIndex(idx);
+  const m=new THREE.Mesh(G2,artMat(n));m.userData.inked=true;m.userData.keep=true;m.raycast=noRay;m.renderOrder=2;g.add(m);return m;}
+ // side 1 = seen from outside the platform, -1 = seen from on the platform
+ const art=(g,f,n,h0,zo,side=1)=>artGrid(g,n,(u,h)=>f.lp((side>0?u*f.L/48:(48-u)*f.L/48),zo,h0+h));
+ const el=(x,y,rx,ry,rot=0)=>({e:[x,y,rx,ry,rot*Math.PI/180]});
+ // flat perforated area on a deck: polygon in plan inches
+ function perf(g,poly,hfn){const s=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0],p[1])));const q=new THREE.ShapeGeometry(s),p=q.attributes.position,uv=[];const pos=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),v=V3(x,y,hfn(x,y));pos.set([v.x,v.y,v.z],i*3);uv.push(x/7,y/7);}
+  const G2=new THREE.BufferGeometry();G2.setAttribute('position',new THREE.BufferAttribute(pos,3));G2.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));if(q.index)G2.setIndex(q.index);const nn=new Float32Array(p.count*3);for(let i=0;i<p.count;i++)nn[i*3+1]=1;G2.setAttribute('normal',new THREE.BufferAttribute(nn,3));const m=new THREE.Mesh(G2,PERF);m.userData.keep=true;m.userData.inked=true;m.renderOrder=1;g.add(m);return m;}
+ const inset=(P,d)=>{const c=[P.reduce((s,p)=>s+p[0],0)/P.length,P.reduce((s,p)=>s+p[1],0)/P.length];return P.map((p,i)=>{const a=P[(i-1+P.length)%P.length],b=P[(i+1)%P.length];const e=(u,v)=>{let nx=-(v[1]-u[1]),ny=v[0]-u[0];const l=Math.hypot(nx,ny);nx/=l;ny/=l;if((c[0]-u[0])*nx+(c[1]-u[1])*ny<0){nx=-nx;ny=-ny;}return [nx,ny,(nx*u[0]+ny*u[1])+d];};const A=e(a,p),B=e(p,b),D=A[0]*B[1]-A[1]*B[0];return [(A[2]*B[1]-A[1]*B[2])/D,(A[0]*B[2]-A[2]*B[0])/D];});};
+ const seg=(a,b)=>{const p=[];for(let i=0;i<=b;i++)p.push(i/b);return p;};
+ const key=(K,x)=>{// smooth curve through keyframes [[x,y],…]
+  if(x<=K[0][0])return K[0][1];for(let i=0;i<K.length-1;i++){const [x0,y0]=K[i],[x1,y1]=K[i+1];if(x<=x1){const m=(j)=>{if(j<=0)return (K[1][1]-K[0][1])/(K[1][0]-K[0][0]);if(j>=K.length-1)return (K[j][1]-K[j-1][1])/(K[j][0]-K[j-1][0]);return (K[j+1][1]-K[j-1][1])/(K[j+1][0]-K[j-1][0]);};const h=x1-x0,t=(x-x0)/h,t2=t*t,t3=t2*t;return (2*t3-3*t2+1)*y0+(t3-2*t2+t)*h*m(i)+(-2*t3+3*t2)*y1+(t3-t2)*h*m(i+1);}}return K[K.length-1][1];};
  // ---------------- posts ----------------
- const post5=(x,y,top,bot=-18)=>{const r=2.5;const m=pm(new THREE.CylinderGeometry(r/IN,r/IN,(top-bot)/IN,20),x/IN,(top+bot)/2/IN,-y/IN);m.add(pm(new THREE.SphereGeometry(r*1.12/IN,18,8,0,Math.PI*2,0,Math.PI/2),0,(top-bot)/2/IN,0));addCol(x/IN,-y/IN,.35);return m;};
- const TOPS={'124C1':91,'124C2':91,'124C3':91,'124C4':91,'124C5':91,'124C6':91,'MB1':45,'212S1':152,'212S2':152,'212S3':152,'220S1':175,'220S2':175,'220S3':175,'108C1':75,'108C2':75,'112C1':79,'112C2':79,'92C1':59,'92C2':59,'84C1':51,'84C2':51,'84C3':51,'84C4':51,'88C1':55,'76C1':43,'76C2':43};
- Object.entries(TOPS).forEach(([h,t])=>{const [x,y]=HP(h);const pmh=cm(post5(x,y,t),C_POST);pmh.userData.bd=['p'+h];grp(/^2[12][02]S/.test(h)?'shade':h==='MB1'?'stubby':'struct',C_POST).add(pmh);});
- {const [x,y]=HP('36S1');const g=grp('postcap',C_POST);g.add(pm(new THREE.CylinderGeometry(2.5/IN,2.5/IN,26/IN,18),x/IN,-5/IN,-y/IN));g.add(cm(pm(new THREE.CylinderGeometry(2.45/IN,2.45/IN,.3/IN,18),x/IN,8.15/IN,-y/IN),C_DECK));}
- // ---------------- S5 platforms: perforated deck + 3" flanged skirt ----------------
+ const post5=(x,y,top,bot=-18)=>{const r=2.5;const m=pm(new THREE.CylinderGeometry(r/IN,r/IN,(top-bot)/IN,20),x/IN,(top+bot)/2/IN,-y/IN);m.add(pm(new THREE.SphereGeometry(r*1.06/IN,18,6,0,Math.PI*2,0,Math.PI/2),0,(top-bot)/2/IN,0));m.children[0].scale.y=.45;addCol(x/IN,-y/IN,.35);return m;};
+ // top of post above grade = post length less bury (33"). Shade posts per the elevation view: 45" bury + 15" extension
+ const TOPS={'124C1':91,'124C2':91,'124C3':91,'124C4':91,'124C5':91,'124C6':91,'MB1':44.5,'212S1':167,'212S2':167,'212S3':167,'220S1':175,'220S2':175,'220S3':175,'108C1':75,'108C2':75,'112C1':79,'112C2':79,'92C1':59,'92C2':59,'84C1':51,'84C2':51,'84C3':51,'84C4':51,'88C1':55,'76C1':43,'76C2':43};
+ Object.entries(TOPS).forEach(([h,t])=>{const [x,y]=HP(h);const pmh=post5(x,y,t);pmh.userData.bd=['p'+h];grp(/^2[12][02]S/.test(h)?'shade':h==='MB1'?'stubby':'struct').add(pmh);});
+ {const [x,y]=HP('36S1');const g=grp('postcap');g.add(pm(new THREE.CylinderGeometry(2.5/IN,2.5/IN,26/IN,18),x/IN,-5/IN,-y/IN));g.add(pm(new THREE.CylinderGeometry(2.44/IN,2.44/IN,.25/IN,24),x/IN,8.13/IN,-y/IN));}
+ {const [x,y]=HP('MB1');grp('stubby').add(pm(new THREE.CylinderGeometry(2.44/IN,2.44/IN,.4/IN,18),x/IN,44.7/IN,-y/IN));}
+ // ---------------- S5 platforms: 24" perforated triangles between solid ribs, 3" flanged skirt ----------------
  let deckN=0;const BD_DECK=[['d0','a0'],['d1','a1_1'],['d2','a1_1'],['d3','a2'],['d3','a2'],['d3','a2'],['d4','a3'],['d5','a3'],['d6','a1'],['d6','a1'],['d7','a1']];
- const deck=(ids,h,key)=>{const g=grp(key,C_DECK);const n0=g.children.length;const sh=new THREE.Shape();ids.forEach((id,i)=>{const [x,y]=HP(id);i?sh.lineTo(x/IN,-y/IN):sh.moveTo(x/IN,-y/IN);});
-  const geo=new THREE.ExtrudeGeometry(sh,{depth:.6/IN,bevelEnabled:false});geo.rotateX(Math.PI/2);const m=new THREE.Mesh(geo,PCOL(C_DECK));m.userData.keep=true;m.position.y=h/IN;g.add(m);
-  const c=ctr(ids);ids.forEach((id,i)=>{const a=HP(id),b=HP(ids[(i+1)%ids.length]);const f=frame(a,b,c);const L=f.L;cm(plate(f,[[2.5,h-3],[L-2.5,h-3],[L-2.5,h],[2.5,h]],[],.4,-.2),C_DECK);g.add(f.g);});
-  // triangle pattern on the deck (S5P: perforated triangles with solid ribs, 24" triangles)
-  {const poly=ids.map(HP),o=poly[0],sp=24*Math.sqrt(3)/2,pts=[];
-   [0,60,120].forEach(ad=>{const a=ad*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a),nx=-dy,ny=dx;const pr=poly.map(p=>(p[0]-o[0])*nx+(p[1]-o[1])*ny);
-    for(let k=Math.ceil(Math.min(...pr)/sp-1e-6);k<=Math.floor(Math.max(...pr)/sp+1e-6);k++){const c=k*sp,ox=o[0]+nx*c,oy=o[1]+ny*c,ts=[];
-     poly.forEach((p,i)=>{const q=poly[(i+1)%poly.length];const ex=q[0]-p[0],ey=q[1]-p[1];const den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)return;const t=((p[0]-ox)*ey-(p[1]-oy)*ex)/den,u=((p[0]-ox)*dy-(p[1]-oy)*dx)/den;if(u>=-1e-6&&u<=1+1e-6)ts.push(t);});
-     ts.sort((a,b)=>a-b);for(let j=0;j+1<ts.length;j+=2){const t0=ts[j]+1.5,t1=ts[j+1]-1.5;if(t1-t0<2)continue;pts.push(V3(ox+dx*t0,oy+dy*t0,h+.08),V3(ox+dx*t1,oy+dy*t1,h+.08));}}});
-   if(pts.length){const ls=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),LINEM);ls.raycast=noRay;ls.userData.inked=true;g.add(ls);}}
-  {const bk=BD_DECK[deckN++];if(bk)g.children.slice(n0).forEach(o=>o.userData.bd=bk);}
-  return m;};
+ const inP=(P,x,y)=>{let a=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)a=!a;}return a;};
+ const deck=(ids,h,k,split)=>{const bd=BD_DECK[deckN++],g=grp(k),n0=g.children.length,poly=ids.map(HP),c=ctr(ids);
+  const w=inst(k,bd);{const s=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0]/IN,p[1]/IN)));const q=new THREE.ExtrudeGeometry(s,{depth:.5/IN,bevelEnabled:false});q.rotateX(-Math.PI/2);q.translate(0,(h-.5)/IN,0);w.add(new THREE.Mesh(q,PAPER));}
+  ids.forEach((id,i)=>{const f=frame(HP(id),HP(ids[(i+1)%ids.length]),c),L=f.L;const hs=[];[.12,.16,.2,.36,.5,.64,.8,.84,.88].forEach(t=>hs.push(el(L*t,h-1.5,.55,.24)));plate(f,[[2.6,h-3],[L-2.6,h-3],[L-2.6,h],[2.6,h]],L>40?hs:[],.35,-.2);w.add(f.g);});fuse(w);
+  const T=[];if(split){const R=HP(split),oth=ids.filter(i=>i!==split).map(HP),ax=dir2(R,oth[0]),ay=dir2(R,oth[1]),q=(a,b)=>[R[0]+ax[0]*a+ay[0]*b,R[1]+ax[1]*a+ay[1]*b];
+    [[[14,14],[32.5,14],[23,23.3]],[[14,14],[23,23.3],[14,32.5]],[[13.5,2.2],[37.5,2.2],[34,11.5],[13.5,11.5]],[[2.2,13.5],[11.5,13.5],[11.5,34],[2.2,37.5]],[[4.5,4.5],[11.5,2.6],[11.5,11.5],[2.6,11.5]],[[38.5,4],[43,2.6],[36,9.5]],[[4,38.5],[2.6,43],[9.5,36]]].forEach(t=>T.push(t.map(p=>q(...p))));}
+  else{const o=poly[0];const e=dir2(poly[0],poly[1]);const a1=[e[0]*24,e[1]*24],a2=[(e[0]*.5-e[1]*.8660254)*24,(e[1]*.5+e[0]*.8660254)*24];for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const p=[o[0]+a1[0]*i+a2[0]*j,o[1]+a1[1]*i+a2[1]*j],q=[p[0]+a1[0],p[1]+a1[1]],r=[p[0]+a2[0],p[1]+a2[1]],s=[q[0]+a2[0],q[1]+a2[1]];[[p,q,r],[q,s,r]].forEach(t=>{if(inP(poly,(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3))T.push(inset(t,1.35));});}}
+  T.forEach(t=>{const m=perf(w,t,()=>h+.1);});
+  return w;};
  deck(['124C1','MB1','124C4','124C3','124C2'],48,'vhalfhex');
  deck(['212S1','212S3','212S2'],24,'tri');deck(['212S3','92C1','212S2'],16,'tri');
- deck(['84C1','212S2','92C1','36S1','84C3','84C2'],8,'hex');deck(['92C1','92C2','88C1','84C4'],8,'halfhex');deck(['84C4','84C3','36S1'],8,'tri');
- deck(['92C2','108C1','88C1'],16,'splitsq');deck(['108C1','108C2','88C1'],24,'splitsq');
+ {const w=deck(['84C1','212S2','92C1','36S1','84C3','84C2'],8,'hex');const a=HP('84C1'),b=HP('36S1');const ls=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([V3(a[0]+3,a[1],8.12),V3(b[0]-3,b[1],8.12)]),LINEM);ls.raycast=noRay;ls.userData.inked=true;w.add(ls);}
+ deck(['92C1','92C2','88C1','84C4'].map((x,i)=>['36S1','92C1','92C2','88C1'][i]).concat(['84C4']),8,'halfhex');deck(['84C4','84C3','36S1'],8,'tri');
+ deck(['92C2','108C1','88C1'],16,'splitsq','92C2');deck(['108C1','108C2','88C1'],24,'splitsq','108C2');
  deck(['220S1','220S3','220S2'],48,'tri');deck(['124C5','220S1','220S2'],48,'tri');deck(['124C5','220S2','124C6'],40,'tri');
- // 8" closure plates (ellipse) between decks at different heights
- [['212S3','212S2',16,24],['92C1','212S2',8,16],['108C1','88C1',16,24],['92C2','88C1',8,16],['124C5','220S2',40,48]].forEach(([a,b,lo,hi])=>{const f=frame(HP(a),HP(b));const L=f.L,hs=[];for(let u=8;u<L-6;u+=6.5)hs.push({e:[u,(lo+hi)/2+((u|0)%2?1:-1),2.2,1.4]});plate(f,[[3,lo],[L-3,lo],[L-3,hi],[3,hi]],hs,.4);grp('closure',C_LIME).add(f.g);});
  const C48=ctr(['124C1','124C4','124C3','124C2']),C24=ctr(['212S1','212S3','212S2']),C16=ctr(['212S3','92C1','212S2']),CHX=[-90,-66],CSQ=ctr(['92C2','108C1','108C2','88C1']),CR48=ctr(['220S1','220S3','220S2']),CR48b=ctr(['124C5','220S1','220S2']),CR40=ctr(['124C5','220S2','124C6']);
- // ---------------- 37 9/16" activity panels on the decks ----------------
- function fullPanel(a,b,c,h,key,kind){const f=frame(HP(a),HP(b),c),L=f.L,g=grp(key,C_LIME);const top=h+38;const pts=[[3,h+1]];pts.push([L-3,h+1]);for(let k=10;k>=0;k--){const u=3+(L-6)*k/10;pts.push([u,top+3*Math.sin(Math.PI*k/10)-(kind==='bee'?3*Math.sin(2*Math.PI*k/10):0)]);}
-  let holes=[];
-  if(kind==='collision')holes=[{e:[L/2,h+21,13,13]}];
-  if(kind==='gear')holes=[{e:[L/2,h+20,10,10]},{e:[L*.2,h+30,5,5]},{e:[L*.8,h+10,5,5]}];
-  if(kind==='bee'){for(let r=0;r<3;r++)for(let k=0;k<4;k++)holes.push({e:[10+k*9+(r%2)*4.5,h+8+r*7,3,3]});}
-  if(kind==='piston')holes=[{e:[L/2-6,h+19,3,3]},{e:[L/2,h+22,3,3]},{e:[L/2+6,h+19,3,3]}];
-  plate(f,pts,holes,.75);g.add(f.g);
-  if(kind==='collision'){const d=pm(new THREE.CylinderGeometry(12/IN,12/IN,1.2/IN,32));d.position.copy(f.lp(L/2,1,h+21));d.rotation.copy(new THREE.Euler(Math.PI/2,0,0));d.rotateOnWorldAxis(new THREE.Vector3(0,1,0),f.g.rotation.y);g.add(cm(d,C_GOLD));}
-  if(kind==='gear'){[[L/2,h+20,9],[L*.2,h+30,4.5],[L*.8,h+10,4.5]].forEach(([u,hh,r])=>{const d=pm(new THREE.CylinderGeometry(r/IN,r/IN,1.2/IN,12));d.position.copy(f.lp(u,1,hh));d.rotation.set(Math.PI/2,0,0);d.rotateOnWorldAxis(new THREE.Vector3(0,1,0),f.g.rotation.y);g.add(cm(d,C_GOLD));});}
-  if(kind==='piston'){const d=pm(new THREE.CylinderGeometry(4/IN,4/IN,1.2/IN,16));d.position.copy(f.lp(L/2+4,1,h+13));d.rotation.set(Math.PI/2,0,0);d.rotateOnWorldAxis(new THREE.Vector3(0,1,0),f.g.rotation.y);g.add(cm(d,C_GOLD));}}
- // 48" x 12" accessible reach panels
- function reachPanel(a,b,c,h0,key){const f=frame(HP(a),HP(b),c),L=f.L;const g=grp(key,C_LIME);plate(f,rrect(4,h0,L-4,h0+12,3),[{e:[L*.55,h0+6,3.5,3.5]},rrect(L*.75,h0+3,L*.82,h0+9,1)],.75,1.5);g.add(f.g);
-  [6,L-6].forEach(u=>g.add(cm(bar(f.lp(u,0,h0+6),f.lp(u,1.6,h0+6),.6),C_GOLD)));}
- // Evolution unitary enclosure: two tube-framed panels with a 14" opening between
- function unitary(a,b,c,h,key='unitary'){const f=frame(HP(a),HP(b),c),L=f.L,g=grp(key,C_GOLD);const w=(L-14)/2;
-  [[2.5,2.5+w-3],[L-2.5-w+3,L-2.5]].forEach(([u0,u1],i)=>{g.add(bent([f.lp(u0,0,h+1),f.lp(u0,0,h+37.5),f.lp(i?u0+2:u0,0,h+38),f.lp(u1,0,h+38),f.lp(u1,0,h+2),f.lp(u0,0,h+1)],.75,30));
-   const pf=frame(HP(a),HP(b),c);const p=plate(pf,[[u0+2,h+4],[u1-2,h+4],[u1-2,h+35],[u0+2,h+35]],[{e:[(u0+u1)/2,h+24,3,4.5]}],.5);g.add(cm(p,C_LIME)&&pf.g);});}
- function evoBarrier(a,b,c,h){const f=frame(HP(a),HP(b),c),L=f.L,g=grp('evobar',C_GOLD);const top=u=>h+38+3*Math.sin(Math.PI*u/L);
-  const tp=[];for(let k=0;k<=12;k++){const u=3+(L-6)*k/12;tp.push(f.lp(u,0,top(u)));}g.add(bent(tp,.75,30));g.add(bar(f.lp(3,0,h+2),f.lp(L-3,0,h+2),.75));
-  for(let u=9;u<L-5;u+=4.5)g.add(bar(f.lp(u,0,h+2),f.lp(u,0,top(u)),.4));}
- fullPanel('84C1','212S2',CHX,8,'piston','piston');fullPanel('84C3','84C4',[-66,-66],8,'bee','bee');fullPanel('92C1','92C2',[-66,-66],8,'collision','collision');fullPanel('124C5','220S1',CR48b,48,'gear','gear');
- reachPanel('84C1','84C2',CHX,31,'car');reachPanel('84C4','88C1',[-66,-66],31,'maze');reachPanel('124C5','220S1',CR48b,22,'beereach');
- evoBarrier('92C2','108C1',CSQ,16);
- [['124C1','124C2',C48,48],['124C4','124C3',C48,48],['212S1','212S2',C24,24],['220S1','220S3',CR48,48],['124C6','220S2',CR40,40]].forEach(([a,b,c,h])=>unitary(a,b,c,h));
- unitary('212S3','92C1',C16,16,'offset');
- // ---------------- 16" crescent platform (hillside slide entrance) ----------------
- {const g=grp('cresc',C_DECK);const f=frame(HP('88C1'),HP('108C2'),CSQ);const L=f.L,uc=L/2,R=24,h=16;
-  const sh=new THREE.Shape();sh.moveTo((uc-R)/IN,0);sh.absarc(uc/IN,0,R/IN,Math.PI,0,true);sh.lineTo((uc-R)/IN,0);
-  const g2=new THREE.ExtrudeGeometry(sh,{depth:1/IN,bevelEnabled:false,curveSegments:32});g2.rotateX(Math.PI/2);const pl=new THREE.Mesh(g2,PCOL(C_DECK));pl.userData.keep=true;pl.position.y=h/IN;f.g.add(pl);g.add(f.g);
-  // tube frame: under the rim, rising at each end to a bracket on the post
-  const rim=[f.lp(2,0,h+14),f.lp(1,1.5,h+9)];for(let k=0;k<=24;k++){const a=Math.PI-Math.PI*k/24;rim.push(f.lp(uc+Math.cos(a)*(R+.5),Math.sin(a)*(R+.5),h-2));}rim.push(f.lp(L-1,1.5,h+9),f.lp(L-2,0,h+14));
-  g.add(cm(bent(rim,1,60),C_GOLD));}
- // ---------------- Lil Novo bean step (8") ----------------
- {const [x,y]=HP(24);const sh=new THREE.Shape();sh.moveTo(-9/IN,0);sh.bezierCurveTo(-9/IN,6/IN,-2/IN,7/IN,0,4/IN);sh.bezierCurveTo(2/IN,7/IN,9/IN,6/IN,9/IN,0);sh.bezierCurveTo(9/IN,-6.5/IN,-9/IN,-6.5/IN,-9/IN,0);
-  const g=new THREE.ExtrudeGeometry(sh,{depth:1.5/IN,bevelEnabled:false,curveSegments:16});g.rotateX(Math.PI/2);const b=grp('bean',C_LIME);const m=pm(g,x/IN,8/IN,-y/IN);m.rotation.y=.5;b.add(m);b.add(cm(bar(V3(x,y,-14),V3(x,y,6.5),1.2),C_POST));}
- // ---------------- Viper III RL 48 triple slide ----------------
- {const g=grp('viper',C_LIME);const ex=[8,6,3],sup=[7,5,4],sx=[-162,-138,-114];
-  ex.forEach((e,i)=>{const end=HP(e),st=[sx[i],158];const s=slideOn(st,end,14,f=>48+(7-48)*ease((f-.06)/.78),9.75,9);g.add(s.m);
-   const d=Math.hypot(end[0]-st[0],end[1]-st[1]);g.add(cm(bar(V3(end[0],end[1],-14),V3(end[0],end[1],s.hAt(d)-1.2),.66),C_POST));
-   const sp=HP(sup[i]);const ds=Math.hypot(sp[0]-st[0],sp[1]-st[1]);g.add(cm(bar(V3(sp[0],sp[1],-14),V3(sp[0],sp[1],s.hAt(ds)-1.2),.66),C_POST));g.children.slice(-3).forEach(o=>o.userData.bd=[['c3','c2','c1'][i]]);});
-  // triple slide hood: one molded hood over all three entrances
-  const f=frame(HP('124C1'),HP('124C4'),C48),L=f.L;const top=[];for(let k=0;k<=16;k++){const u=2+(L-4)*k/16;top.push([u,48+30+4*Math.sin(Math.PI*k/16)]);}
-  const hl=sx.map(x=>{const u=f.uOf(x,155);const o=[[u-9.5,49],[u+9.5,49],[u+9.5,64]];for(let k=0;k<=8;k++){const a=Math.PI*k/8;o.push([u+Math.cos(a)*9.5,64+Math.sin(a)*7]);}return o;});
-  const hood=plate(f,[[2,48]].concat([[L-2,48]],top.reverse()),hl,2,1);cm(hood,C_HOOD);g.add(f.g);
-  const roof=sweep(top.map(([u,h])=>f.lp(u,4,h-1)),[[-.8,0],[.8,0],[.8,10],[-.8,10]]);roof.rotation.set(0,0,0);g.add(cm(roof,C_HOOD));}
- // ---------------- Luge slide (double) ----------------
- {const g=grp('luge',C_LIME);const a=HP('220S3'),b=HP('220S2');const ends=[HP(21),HP(19)];
-  [.25,.75].forEach((t,i)=>{const st=lerp2(a,b,t),end=ends[i];const s=slideOn(st,end,14,f=>48+(7-48)*ease((f-.06)/.78),11.5,9);g.add(s.m);const d=Math.hypot(end[0]-st[0],end[1]-st[1]);g.add(cm(bar(V3(end[0],end[1],-14),V3(end[0],end[1],s.hAt(d)-1.2),1.2),C_POST));});
-  const sp=HP(20),st=lerp2(a,b,.5),ds=Math.hypot(sp[0]-st[0],sp[1]-st[1]);g.add(cm(bar(V3(sp[0],sp[1],-14),V3(sp[0],sp[1],48-41*ease(ds/80)-2),1.2),C_POST));
-  const f=frame(a,b,CR48),L=f.L;const top=[];for(let k=0;k<=12;k++){const u=2+(L-4)*k/12;top.push([u,48+28+3*Math.sin(Math.PI*k/12)]);}
-  const hl=[.25,.75].map(t=>{const u=L*t;const o=[[u-10.5,49],[u+10.5,49],[u+10.5,62]];for(let k=0;k<=8;k++){const q=Math.PI*k/8;o.push([u+Math.cos(q)*10.5,62+Math.sin(q)*7]);}return o;});
-  cm(plate(f,[[2,48],[L-2,48]].concat(top.reverse()),hl,2,1),C_HOOD);g.add(f.g);}
- // ---------------- Manitou climber 48": molded oval shell with rock holds ----------------
- {const g=grp('manitou',C_LIME);const e1=HP('124C1'),e2=HP('124C2');const M0=lerp2(e1,e2,.5),h1=HP(1),h2=HP(2),A0=lerp2(h1,h2,.5);
-  const p0=V3(M0[0],M0[1],48),p1=V3(A0[0],A0[1],0);const sh=new THREE.Shape();sh.absellipse(0,-25.75/IN,12.5/IN,25.75/IN,0,Math.PI*2);
-  for(let k=0;k<14;k++){const q=Math.PI*2*k/14;const hp=new THREE.Path();hp.absellipse(Math.cos(q)*10/IN,(-25.75+Math.sin(q)*23)/IN,1.2/IN,2/IN,0,Math.PI*2,true);sh.holes.push(hp);}
-  const geo=new THREE.ExtrudeGeometry(sh,{depth:1.5/IN,bevelEnabled:false,curveSegments:28});geo.rotateX(-Math.PI/2);const m=new THREE.Mesh(geo,PAPER);m.position.copy(p0);m.lookAt(p1);
-  const len=p0.distanceTo(p1)*IN;m.scale.z=len/51.5;g.add(m);
-  for(let k=0;k<7;k++){const r=pm(new THREE.DodecahedronGeometry((3.5+(k%3))/IN,0));r.position.set(((k%2?1:-1)*3)/IN,1.6/IN,(10+k*5.2)/IN);r.scale.y=.55;m.add(cm(r,C_GOLD));}
-  [h1,h2].forEach(([x,y])=>g.add(cm(bar(V3(x,y,-14),V3(x,y,5),.95),C_POST)));}
- // ---------------- Tree branch climber: wavy branches between 124C4 and 124C3 ----------------
- {const g=grp('branch',C_LIME);const f=frame(HP('124C4'),HP('124C3'),C48),L=f.L;
-  [10.3,25.5].forEach((h,j)=>{const pts=[];for(let k=0;k<=8;k++){const u=3+(L-6)*k/8;pts.push(f.lp(u,2+(k%2?5:0)+j,h+(k%2?3:-1)));}g.add(bent(pts,1,40));});
-  [3,L-3].forEach(u=>g.add(bar(f.lp(u,0,6),f.lp(u,1.5,6),.8)));}
- // ---------------- 8' Visio passage tunnel, 24" offset: hex-section rotomold ----------------
- {const g=grp('tunnel',C_LIME);const path=[];for(let k=0;k<=24;k++){const t=k/24;path.push(V3(-138,111-90*t,48-24*ease(t)));}
-  const prof=[[-14,0],[14,0],[18,13],[13,30],[-13,30],[-18,13]];const tm_=sweep(path,prof);tm_.material=PCOL(C_LIME);tm_.userData.keep=true;g.add(tm_);
-  const ring=k=>{const p=path.slice(k-1,k+2);const r=sweep(p,prof.map(([u,v])=>[u*1.12,v*1.08-1]));g.add(cm(r,C_LIME));};ring(12);
-  [[['124C2','124C3'],C48,48,[-138,114]],[['212S1','212S3'],C24,24,[-138,18]]].forEach(([[a,b],c,h,pt])=>{const f=frame(HP(a),HP(b),c),L=f.L,u=f.uOf(...pt);
-   plate(f,[[3,h+1],[L-3,h+1],[L-3,h+37.5],[3,h+37.5]],[prof.map(([pu,pv])=>[u+pu*.9,h+2+pv*.9])],1.5);g.add(f.g);});}
- // ---------------- Rung ladder 24" ----------------
- {const g=grp('rung',C_GOLD);const f=frame(HP('212S1'),HP('212S2'),C24);const rails=[9,10].map(h=>{const [x,y]=HP(h);const u=f.uOf(x,y);return [f.lp(u,2,-14),f.lp(u,2,25)];});
-  rails.forEach(([a,b])=>g.add(bar(a,b,.66)));[6,12,18].forEach(hh=>{const t=(hh+14)/39;g.add(bar(rails[0][0].clone().lerp(rails[0][1],t),rails[1][0].clone().lerp(rails[1][1],t),.66));});}
- // ---------------- Pathway link: belt with step plates out to post 112C1 ----------------
- {const g=grp('pathway',C_LIME);const e0=lerp2(HP('212S3'),HP('92C1'),.5),post=HP('112C1');const P=[[e0,16],[HP(12),14],[HP(11),12],[HP(13),10],[post,8]];
-  const belt=[];for(let i=0;i<P.length-1;i++){const [a,ha]=P[i],[b,hb]=P[i+1];for(let k=0;k<6;k++){const t=k/6;const p=lerp2(a,b,t);belt.push(V3(p[0],p[1],ha+(hb-ha)*t-3*Math.sin(Math.PI*t)-.5));}}belt.push(V3(post[0],post[1],7.5));
-  g.add(cm(sweep(belt,[[-5.5,0],[5.5,0],[5.5,.5],[-5.5,.5]]),0x2b2b2b));
-  P.slice(1,4).forEach(([p,h],i)=>{const sh=new THREE.Shape();const pts=[[-9.5,-5.7],[8,-5.7],[9.5,-2],[9.5,5.7],[-8,5.7],[-9.5,2]];pts.forEach(([x,z],k)=>k?sh.lineTo(x/IN,z/IN):sh.moveTo(x/IN,z/IN));
-   const geo=new THREE.ExtrudeGeometry(sh,{depth:1/IN,bevelEnabled:false});geo.rotateX(Math.PI/2);const m=new THREE.Mesh(geo,PAPER);m.position.copy(V3(p[0],p[1],h+.5));const [dx,dy]=dir2(P[i][0],P[i+2][0]);m.rotation.y=Math.atan2(dy,dx);g.add(m);
-   g.add(cm(bar(V3(p[0],p[1],-14),V3(p[0],p[1],h-.5),1.2),C_POST));});
-  {const sh=new THREE.Shape();sh.absellipse(0,0,10/IN,8/IN,0,Math.PI*2);const geo=new THREE.ExtrudeGeometry(sh,{depth:1/IN,bevelEnabled:false,curveSegments:20});geo.rotateX(Math.PI/2);const m=new THREE.Mesh(geo,PAPER);m.position.copy(V3(post[0]-6,post[1]-6,8.5));g.add(m);}
-  [HP('212S3'),HP('92C1')].forEach(a=>{const pts=[];for(let k=0;k<=12;k++){const t=k/12,p=lerp2(a,post,t);pts.push(V3(p[0],p[1],(16+21.75)+(8-16)*t-5*Math.sin(Math.PI*t)));}g.add(cm(bent(pts,.4,24),C_ROPE));});}
- // ---------------- Niche capsule hung between 112C1 and 112C2 ----------------
- {const g=grp('niche',C_LIME);const a=HP('112C1'),b=HP('112C2');const [dx,dy,L]=dir2(a,b),m0=lerp2(a,b,.5);
-  const arch=[];for(let k=0;k<=12;k++){const t=k/12,p=lerp2(a,b,t);arch.push(V3(p[0],p[1],68+12*Math.sin(Math.PI*t)));}g.add(cm(bent(arch,1.2,30),C_POST));
-  const ax=new THREE.Vector3(dx,0,-dy).normalize(),Q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),ax);
-  const cap=pm(new THREE.CylinderGeometry(15/IN,15/IN,58.5/IN,6,1,true));cap.userData.col=C_LIME;cap.material=PCOL(C_LIME);cap.userData.keep=true;cap.position.copy(V3(m0[0],m0[1],32));cap.quaternion.copy(Q);cap.rotateOnAxis(new THREE.Vector3(0,1,0),Math.PI/6);g.add(cap);
-  [-1,1].forEach(s=>{const e=pm(new THREE.CylinderGeometry(17/IN,17/IN,2/IN,6,1,true));e.position.copy(V3(m0[0]+dx*s*29,m0[1]+dy*s*29,32));e.quaternion.copy(cap.quaternion);g.add(cm(e,C_GOLD));
-   const tp=V3(m0[0]+dx*s*20,m0[1]+dy*s*20,47),hi=V3(m0[0]+dx*s*20,m0[1]+dy*s*20,68+12*Math.sin(Math.PI*(.5+s*20/L)));g.add(cm(bar(tp,hi,.35),0x8a8f92));});
-  [14,15].forEach(h=>{const [x,y]=HP(h);g.add(cm(bar(V3(x,y,-12),V3(x,y,2),.66),C_POST));g.add(cm(bar(V3(x,y,2),V3(m0[0]+(x-m0[0])*.4,m0[1]+(y-m0[1])*.4,18),.35),0x8a8f92));});}
- // ---------------- Terrex climber: inclined climber with side barriers, 24" up to 40" ----------------
- {const g=grp('terrex',C_DECK);const A1=HP('108C1'),A2=HP('108C2'),B1=HP('124C5'),B2=HP('124C6');
-  const at=(t,s,lift=0)=>{const a=lerp2(A1,A2,s),b=lerp2(B1,B2,s),p=lerp2(a,b,t);return V3(p[0],p[1],24+16*t+lift);};
-  const pos=[],uv=[];const q=[at(0,.05),at(1,.05),at(1,.95),at(0,.95)];
-  const sh=new THREE.BufferGeometry();[0,1,2,0,2,3].forEach(i=>pos.push(q[i].x,q[i].y,q[i].z));[0,0,1,0,1,1,0,0,1,1,0,1].forEach(v=>uv.push(v*4));sh.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sh.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));sh.computeVertexNormals();
-  const surf=new THREE.Mesh(sh,PCOL(C_DECK));surf.userData.keep=true;g.add(surf);
-  for(let k=0;k<6;k++){const t=.12+k*.15,s=k%2?.62:.38;const st=pm(new THREE.SphereGeometry(5/IN,12,6));st.position.copy(at(t,s,1));st.scale.set(1,.25,1);g.add(cm(st,C_LIME));}
-  [.05,.95].forEach(s=>{const rail=[];for(let k=0;k<=10;k++){const t=k/10;rail.push(at(t,s,40+6*Math.sin(Math.PI*t)));}g.add(cm(bent(rail,.8,30),C_GOLD));g.add(cm(bar(at(0,s,1),at(1,s,1),.8),C_GOLD));
-   for(let k=1;k<16;k++){const t=k/16;g.add(cm(bar(at(t,s,1),at(t,s,40+6*Math.sin(Math.PI*t)),.4),C_GOLD));}});
-  [.2,.8].forEach(s=>{const h0=at(0,s,0);g.add(cm(bent([at(0,s-.08,0),at(0,s-.08,44),at(-.02,s,47),at(0,s+.08,44),at(0,s+.08,0)],.75,24),C_GOLD));});}
- // ---------------- Leaf climber up to the 40" deck ----------------
- {const g=grp('leaf',C_LIME);const [x,y]=HP(18);const f=frame(HP('124C6'),HP('220S2'),CR40),u=f.uOf(x,y);
-  g.add(cm(bent([f.lp(u,0,-14),f.lp(u,0,6),f.lp(u,4,14),f.lp(u-1,1,24),f.lp(u+1,5,32),f.lp(u,1,40)],1.2,30),C_POST));
-  [[12,-6],[23,6],[33,-6]].forEach(([h,du])=>{const l=pm(new THREE.SphereGeometry(6/IN,16,8));l.position.copy(f.lp(u+du,5,h));l.scale.set(1.3,.22,.8);g.add(l);});}
- // ---------------- Formis ladder 48: two 3/4" HDPE panels on a slope ----------------
- {const g=grp('formis',C_LIME);const top=f0=>0;const e=frame(HP('220S1'),HP('220S3'),CR48);const h22=HP(22),h23=HP(23),mid=lerp2(h22,h23,.5);
-  const pTop=e.lp(e.uOf(...mid),1,47),pBot=V3(mid[0],mid[1]+4,4);
-  const s1=new THREE.Shape([[-14,0],[14,0],[15,-14],[10,-26],[-12,-24],[-15,-12]].map(([x,y])=>new THREE.Vector2(x/IN,y/IN)));[[0,-8,3],[-7,-16,2.5],[7,-18,2.2]].forEach(([x,y,r])=>{const p=new THREE.Path();p.absellipse(x/IN,y/IN,r/IN,r*1.3/IN,0,Math.PI*2,true);s1.holes.push(p);});
-  const s2=new THREE.Shape([[-12,-24],[10,-26],[14,-40],[8,-54],[-13,-52],[-15,-38]].map(([x,y])=>new THREE.Vector2(x/IN,y/IN)));[[0,-38,3],[-6,-46,2.4],[6,-31,2.2]].forEach(([x,y,r])=>{const p=new THREE.Path();p.absellipse(x/IN,y/IN,r/IN,r*1.3/IN,0,Math.PI*2,true);s2.holes.push(p);});
-  const len=pTop.distanceTo(pBot)*IN;[s1,s2].forEach((s,i)=>{const geo=new THREE.ExtrudeGeometry(s,{depth:.75/IN,bevelEnabled:false});geo.rotateX(-Math.PI/2);geo.scale(1,1,len/54);const m=new THREE.Mesh(geo,PAPER);m.position.copy(pTop);m.lookAt(pBot);m.userData.col=i?C_LIME:C_GOLD;g.add(m);});
-  [h22,h23].forEach(([x,y])=>g.add(cm(bent([V3(x,y,-14),V3(x,y,10),V3(x,y-6,30),pTop.clone().lerp(V3(x,y-26,47),.5)],1.2,20),C_POST)));}
- // ---------------- Single post activities (10" panels at 28"–44") ----------------
- [['spin','112C2'],['touch','76C1'],['ringpost','76C2'],['trace','84C1']].forEach(([k,h])=>{const [x,y]=HP(h);const g=grp(k,C_GOLD);const [dx,dy]=dir2([-66,-40],[x,y]);
-  const sh=new THREE.Shape();for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;const v=new THREE.Vector2(Math.cos(a)*5.8/IN,Math.sin(a)*5.8/IN);i?sh.lineTo(v.x,v.y):sh.moveTo(v.x,v.y);}
-  const geo=new THREE.ExtrudeGeometry(sh,{depth:1/IN,bevelEnabled:false});const m=new THREE.Mesh(geo,PAPER);m.position.copy(V3(x+dx*2.6,y+dy*2.6,36));m.lookAt(V3(x+dx*10,y+dy*10,36));g.add(m);
-  const d=pm(new THREE.CylinderGeometry(3/IN,3/IN,1.4/IN,20));d.rotation.x=Math.PI/2;d.position.z=1/IN;m.add(cm(d,C_LIME));});
+ // ---------------- 8" closure plates, ellipse (×5) and the split square's own closure plate ----------------
+ const OV=[[162,774],[173,773],[185,768],[159,789],[170,787],[190,785],[200,779],[213,776],[202,789],[211,790],[224,780],[222,791],[233,789],[238,776],[250,786],[255,773],[264,776],[268,784],[275,772],[284,771],[277,781],[289,781],[287,792],[298,779],[298,791],[314,787],[323,776],[326,789],[338,777],[335,790],[347,788],[368,771],[379,772],[368,786],[381,787]];
+ const CLOS=[['212S3','212S2',16,24],['92C1','212S2',8,16],['92C2','88C1',8,16],['124C5','220S2',40,48],['88C1','108C2',16,24]];
+ CLOS.forEach(([a,b,lo,hi])=>{const f=frame(HP(a),HP(b)),L=f.L,w=inst('closure');plate(f,[[4.3,lo-1.5],[L-4.3,lo-1.5],[L-4.3,hi-1],[4.3,hi-1]],OV.map(([x,y],i)=>el((x-124)/6.104,lo+(796-y)/6.1,i%3===2?.6:.72,i%3===2?.7:1.15,i%2?-24:18)),.25);w.add(f.g);fuse(w);});
+ {const f=frame(HP('108C1'),HP('88C1')),L=f.L,w=inst('splitsq');[[4.2,L/2-.7],[L/2+.7,L-4.2]].forEach(([u0,u1])=>plate(f,[[u0,14.6],[u1,14.6],[u1,23],[u0,23]],OV.slice(0,26).map(([x,y],i)=>el(u0+1.6+(x-159)/155*(u1-u0-3.2),16+(796-y)/6.1,i%3===2?.6:.75,1.1,i%2?-24:18)),.25));w.add(f.g);fuse(w);}
+ // ---------------- activity panels: 39 1/4" wide, arched top, bottom edge laps the platform ----------------
+ const CAST=[];// top castings on the posts, used by the hardware layer
+ function flatPanel(a,b,c,h,k,front,back){const f=frame(HP(a),HP(b),c),L=f.L,w=inst(k),z=.75;const top=[];for(let i=12;i>=0;i--){const t=i/12;top.push([4.3+(L-8.6)*t,h+38.3+2.1*4*t*(1-t)]);}
+  plate(f,[[4.3,h-2.7],[L-4.3,h-2.7]].concat(top),[],.75,z);w.add(f.g);
+  [3.4,L-3.4].forEach((u,i)=>w.add(bar(f.lp(i?L-2.3:2.3,-.2,h+37.56),f.lp(i?L-5.4:5.4,-.2,h+37.56),.62)));
+  if(front)art(w,f,front,h,z+.42,1);if(back)art(w,f,back,h,z-.42,-1);
+  const disc=(u,hh,r,zc,t)=>{const d=pm(new THREE.CylinderGeometry(r/IN,r/IN,t/IN,28));d.position.copy(f.lp(u,zc,hh));d.rotation.set(Math.PI/2,0,0);d.rotateOnWorldAxis(new THREE.Vector3(0,1,0),f.g.rotation.y);w.add(d);};
+  if(k==='gear')[1,-1].forEach(s=>{const R=[];for(let i=0;i<40;i++){const q=i/40*Math.PI*2;R.push(f.lp(24+Math.cos(q)*13.2,z+s*.75,h+16.8+Math.sin(q)*13.2));}w.add(pipe(R,.45,0,true));});
+  if(k==='piston'){disc(48-22.2,h+17.4,.9,z-1.6,1.6);disc(48-18.3,h+14.1,1,z-1.9,1.8);}
+  if(k==='bee')[[20.4,20],[35.1,26.2]].forEach(([u,hh])=>[1,-1].forEach(s=>{for(let i=0;i<4;i++){const q=i*Math.PI/2+.5;disc(u-.3+Math.cos(q)*.8,hh+h+Math.sin(q)*.8,.62,z+s*1.0,.75);}}));
+  fuse(w);return {f,w};}
+ flatPanel('84C1','212S2',CHX,8,'piston','pistonf','pistonb');flatPanel('84C3','84C4',[-66,-66],8,'bee','beef','beeb');flatPanel('124C5','220S1',CR48b,48,'gear','gear','gear');
+ // Collision: thick rotomolded panel, wheel in the window, mounting plate on the platform face, side fillers on the posts
+ {const f=frame(HP('92C1'),HP('92C2'),[-66,-66]),L=f.L,h=8,w=inst('collision'),X=x=>(x-216)/15,Y=y=>h+(1099-y)/15;
+  const P=[[312,1060],[316,1082],[332,1091],[822,1091],[837,1080],[841,1060],[834,800],[841,518],[760,507],[576,498],[392,507],[312,518],[320,800]].map(([x,y])=>[X(x),Y(y)]);
+  const sh=new THREE.Shape(P.map(([u,v])=>new THREE.Vector2(u/IN,v/IN)));const q=new THREE.ExtrudeGeometry(sh,{depth:2.4/IN,bevelEnabled:true,bevelThickness:.9/IN,bevelSize:.5/IN,bevelOffset:-.5/IN,bevelSegments:3});q.translate(0,0,(.4-1.2)/IN);f.g.add(new THREE.Mesh(q,PAPER));
+  plate(f,[[12,h-2.6],[36,h-2.6],[36,h+.5],[12,h+.5]],[el(18.6,h-1.5,.4,.4),el(29.4,h-1.5,.4,.4)],.2,.45);w.add(f.g);w.add(bar(f.lp(2.5,.4,h+37.69),f.lp(L-2.5,.4,h+37.69),.66));
+  [2.5,L-2.5].forEach((u,i)=>{const s=i?-1:1;const ff=[[u,h+1],[u+s*1.3,h+4.5],[u+s*1.3,h+30.5],[u,h+34]];plate(f,s>0?ff:ff.slice().reverse(),[],1.1,.4);});
+  art(w,f,'collision',h,2.56,1);artGrid(w,'collision',(u,v)=>f.lp(u,-1.76,h+v));
+  const d=(r,t,z)=>{const m=pm(new THREE.CylinderGeometry(r/IN,r/IN,t/IN,32));m.position.copy(f.lp(24,z,h+19.7));m.rotation.set(Math.PI/2,0,0);m.rotateOnWorldAxis(new THREE.Vector3(0,1,0),f.g.rotation.y);w.add(m);};d(3,.5,-3.6);d(1,1.8,-2.6);
+  {const R=[];for(let i=0;i<44;i++){const a=i/44*Math.PI*2;R.push(f.lp(24+Math.cos(a)*13,-1.9,h+19.7+Math.sin(a)*13));}w.add(pipe(R,.4,0,true));}fuse(w);}
+ // Accessible reach panels: 39 1/2" x 12 1/2", bottom edge 23" over the surface, on bent mounting brackets
+ function reachPanel(a,b,c,h0,k,sides){const f=frame(HP(a),HP(b),c),L=f.L,w=inst(k),P=[];for(let i=0;i<=5;i++){const q=Math.PI+i/5*Math.PI/2;P.push([4.3+1.5+Math.cos(q)*1.5,h0+1.5+Math.sin(q)*1.5]);}for(let i=0;i<=5;i++){const q=-Math.PI/2+i/5*Math.PI/2;P.push([L-4.3-1.5+Math.cos(q)*1.5,h0+1.5+Math.sin(q)*1.5]);}
+  P.push([L-4.3,h0+10.4]);for(let i=12;i>=0;i--){const t=i/12;P.push([5.2+(L-10.4)*t,h0+11+1.55*4*t*(1-t)]);}P.push([4.3,h0+10.4]);plate(f,P,[],.75,0);
+  [0,1].forEach(i=>{const u=x=>i?L-x:x;const q=[[u(2.4),h0+3.6],[u(6),h0+3.6],[u(6),h0+10.5],[u(2.4),h0+10.5]];plate(f,i?q.slice().reverse():q,[],.14,sides>0?-.5:.5);});w.add(f.g);
+  const D=(u,v,r,z0,z1)=>{const m=pm(new THREE.CylinderGeometry(r/IN,r/IN,Math.abs(z1-z0)/IN,24));m.position.copy(f.lp(u,(z0+z1)/2,h0+v));m.rotation.set(Math.PI/2,0,0);m.rotateOnWorldAxis(new THREE.Vector3(0,1,0),f.g.rotation.y);w.add(m);};
+  if(k==='car'){art(w,f,'car',h0,-.42,-1);D(L-24,5.8,.7,-.4,-2.6);const R=[],R2=[];for(let i=0;i<40;i++){const q=i/40*Math.PI*2;R.push(f.lp(L-24+Math.cos(q)*5.6,-3.4,h0+5.8+Math.sin(q)*5.6));}w.add(pipe(R,.42,0,true));[0,1,2].forEach(i=>{const q=Math.PI/2+i*2.094;w.add(bar(f.lp(L-24,-2.5,h0+5.8),f.lp(L-24+Math.cos(q)*5.6,-3.4,h0+5.8+Math.sin(q)*5.6),.28));});
+   {const q=[[L-10.6,h0+3.4],[L-12.4,h0+3.4],[L-12.4,h0+9.3],[L-10.6,h0+9.3]].reverse();const f2=frame(HP(a),HP(b),c);plate(f2,q,[],.7,-1);w.add(f2.g);}D(L-39.7,7.4,.8,-.4,-1.4);}
+  if(k==='maze')art(w,f,'maze',h0,-.42,-1);
+  if(k==='beereach'){art(w,f,'beereach',h0,.42,1);art(w,f,'beereach',h0,-.42,-1);[[11.7,8.3],[29.3,5.8]].forEach(([u,v])=>[1,-1].forEach(s=>D(s>0?u:L-u,v,1.1,s*.4,s*1.2)));}
+  fuse(w);}
+ reachPanel('84C1','84C2',CHX,31,'car',1);reachPanel('84C4','88C1',[-66,-66],31,'maze',1);reachPanel('124C5','220S1',CR48b,23,'beereach',1);
+ // ---------------- platform roll guards under the car and maze panels ----------------
+ [['84C1','84C2',CHX],['84C4','88C1',[-66,-66]]].forEach(([a,b,c])=>{const f=frame(HP(a),HP(b),c),L=f.L,w=inst('rollguard');plate(f,[[5,5.4],[L-5,5.4],[L-2.8,8.8],[L-3.2,10.2],[3.2,10.2],[2.8,8.8]],[],.75,.8);w.add(f.g);});
+ // ---------------- Evolution enclosures (coordinates off the front views, 6.875 px per inch) ----------------
+ const EF=(f,h,x0,y0,flip)=>{const s=f.L/48,U=x=>{const u=(x-x0)/6.875;return (flip?48-u:u)*s;};const p=(x,y,z=0)=>f.lp(U(x),z,h+(y0-y)/6.875);
+  const poly=(g,pts,hs,z)=>{let q=pts.map(([x,y])=>[U(x),h+(y0-y)/6.875]);if(THREE.ShapeUtils.area(q.map(v=>new THREE.Vector2(v[0],v[1])))<0)q=q.reverse();return plate(f,q,(hs||[]).map(([x,y,a,b,r=0])=>el(U(x),h+(y0-y)/6.875,a/6.875,b/6.875,flip?-r:r)),.75,z);};return {p,poly};};
+ function unitary(a,b,c,h,right){const f=frame(HP(a),HP(b),c),w=inst('unitary');
+  {const e=EF(f,h,163.5,455,right),t=(P,r,fil)=>w.add(pipe(P.map(([x,y])=>e.p(x,y)),r,fil));t([[183,197],[232,197],[277,257],[260,330],[273,455]],.66,2.6);t([[206,197],[206,441],[270,441]],.66,2.6);t([[216,441],[216,455]],.66,0);
+   e.poly(w,[[211,203],[231,203],[270,257],[254,331],[266,436],[221,436],[211,426]],[[224,230,3.6,7,-20],[231,259,8,15,-24],[233,391,11,16,-35],[234,419,9,6,-20]],.95);}
+  {const e=EF(f,h,163.5,455,right),t=(P,r,fil)=>w.add(pipe(P.map(([x,y])=>e.p(x,y)),r,fil));t([[474,197],[435,197],[383,255],[398,330],[385,455]],.66,2.6);t([[452,197],[452,441],[388,441]],.66,2.6);t([[441,441],[441,455]],.66,0);t([[414,221],[414,441]],.5,0);t([[433,200],[433,441]],.5,0);}
+  w.add(f.g);fuse(w);}
+ unitary('124C1','124C2',C48,48,true);unitary('124C4','124C3',C48,48,true);unitary('212S1','212S2',C24,24,true);unitary('220S1','220S3',CR48,48,false);unitary('124C6','220S2',CR40,40,false);
+ {const f=frame(HP('212S3'),HP('92C1'),C16),w=inst('offset'),e=EF(f,16,103.3,455,true),t=(P,r,fil)=>w.add(pipe(P.map(([x,y])=>e.p(x,y)),r,fil));// casting on 92C1, open toward the pathway at 212S3
+  t([[414,197],[281,197],[225,255],[238,318],[213,455]],.66,2.6);t([[391,197],[391,441],[217,441]],.66,2.6);t([[382,441],[382,455]],.66,0);t([[370,197],[370,441]],.5,0);t([[352,200],[338,280],[347,370],[339,441]],.5,1);
+  e.poly(w,[[284,204],[346,204],[332,280],[341,370],[333,435],[222,435],[246,318],[232,257]],[[270,270,14,21,-14],[245,265,5,10],[254,292,6,9,-20],[255,371,5,10,-16],[273,383,6,10,-20],[256,408,20,15,-32]],.95);w.add(f.g);fuse(w);}
+ {const f=frame(HP('92C2'),HP('108C1'),CSQ),w=inst('evobar'),e=EF(f,16,146,447,false),t=(P,r,fil)=>w.add(pipe(P.map(([x,y])=>e.p(x,y)),r,fil));const K=[[165,187],[190,187],[240,171],[312,163],[385,171],[432,187],[457,187]],top=x=>key(K,x);
+  const q=[];for(let i=0;i<=24;i++){const x=165+292*i/24;q.push([x,top(x)]);}t(q,.66,0);t([[188,188],[188,434],[438,434],[438,188]],.66,2.4);t([[198,434],[198,447]],.66,0);t([[424,434],[424,447]],.66,0);[296,326,356,385,412].forEach(x=>t([[x,top(x)],[x,434]],.5,0));t([[268,top(268)],[281,245],[268,368],[281,434]],.55,1);
+  e.poly(w,[[194,192],[214,185],[240,177],[262,173],[273,245],[262,369],[274,428],[200,428],[194,420]],[[223,224,20,14,-35],[228,199,6,4],[243,206,6,10,20],[208,403,4,6,-20],[225,414,10,6]],.95);w.add(f.g);fuse(w);}
+ // ---------------- Crescent (hillside slide entrance) platform at 16" ----------------
+ {const w=inst('cresc'),f=frame(HP('88C1'),HP('108C2'),CSQ),L=f.L,uc=L/2,h=16,sh=new THREE.Shape(),R=20.6;sh.moveTo((uc-20.4)/IN,.3/IN);const N=30,pt=[];for(let i=0;i<=N;i++){const a=Math.PI*(1-i/N);pt.push([uc+Math.cos(a)*20.6,.3+Math.sin(a)*19.6]);}
+  const s2=new THREE.Shape(pt.map(([u,z])=>new THREE.Vector2(u/IN,-z/IN)));const q=new THREE.ExtrudeGeometry(s2,{depth:.75/IN,bevelEnabled:false});q.rotateX(-Math.PI/2);q.translate(0,(h-.75)/IN,0);f.g.add(new THREE.Mesh(q,PAPER));w.add(f.g);
+  const ring=[f.lp(2.6,.6,h-1.2)];for(let i=0;i<=28;i++){const a=Math.PI*(1-i/28)*.9+Math.PI*.05;ring.push(f.lp(uc+Math.cos(a)*22.4,Math.max(1,Math.sin(a)*22.2-.8),h-1.2));}ring.push(f.lp(L-2.6,.6,h-1.2));w.add(pipe(ring,1.19,0));w.add(bar(f.lp(3,.2,h-1.8),f.lp(L-3,.2,h-1.8),.66));
+  [0,1].forEach(i=>{const u=x=>i?L-x:x;w.add(pipe([f.lp(u(1.5),2.2,h+11.8),f.lp(u(2.6),6.5,h+11),f.lp(u(4),11,h+7),f.lp(u(5),13.6,h+.5)],.66,5));const b=pm(new THREE.BoxGeometry(1.5/IN,3.6/IN,.3/IN));b.position.copy(f.lp(u(1.6),2.3,h+12.4));b.rotation.y=f.g.rotation.y;w.add(b);
+   const b2=pm(new THREE.BoxGeometry(3.4/IN,6/IN,.3/IN));b2.position.copy(f.lp(u(1.4),2.45,h-1.2));b2.rotation.y=f.g.rotation.y;w.add(b2);});
+  artGrid(w,'cresc',(u,z)=>f.lp(u*L/48,-z,h+.06));fuse(w);}
+ // ---------------- Lil Novo bean step at 8" ----------------
+ {const [x,y]=HP(24),w=inst('bean'),P=[];for(let i=0;i<48;i++){const a=i/48*Math.PI*2;let px=Math.cos(a)*8.1,py=Math.sin(a)*5.6;if(py>4.4&&Math.abs(px)<3.4)py=5-.35*Math.cos(px/3.4*Math.PI/2);P.push([px,py]);}
+  const s=new THREE.Shape(P.map(([a,b])=>new THREE.Vector2(a/IN,b/IN)));const q=new THREE.ExtrudeGeometry(s,{depth:.75/IN,bevelEnabled:false});q.rotateX(-Math.PI/2);w.add(pm(q,x/IN,7.25/IN,-y/IN));const s3=new THREE.Shape(P.map(([a,b])=>new THREE.Vector2(a*.86/IN,b*.86/IN)));const q3=new THREE.ExtrudeGeometry(s3,{depth:.25/IN,bevelEnabled:false});q3.rotateX(-Math.PI/2);w.add(pm(q3,x/IN,7/IN,-y/IN));
+  w.add(bar(V3(x,y,-14),V3(x,y,7),1.75));artGrid(w,'bean',(u,v)=>V3(x+u,y+v,8.07));fuse(w);}
+ // ---------------- Viper III RL 48: three chutes, sections in Burke's order ----------------
+ const VB=[[0,47.6],[4,46.8],[9,43.4],[25,32],[46,16.6],[56,10.6],[66,7.8],[76,7.1],[88,7]],vbed=d=>key(VB,d);
+ const VX=(i,d)=>{const s=[-1,0,1][i];const t=Math.max(0,Math.min(1,(d-30)/47));return s*(28.6+8.2*t*t*(3-2*t)+(d>77?(d-77)*.08:0));};
+ const VP=(i,d)=>[-137.8+VX(i,d),155.3+d],VP3=(i,d,lift=0)=>{const p=VP(i,d);return V3(p[0],p[1],vbed(d)+lift);};
+ const chuteRing=(i,d,wk=1,wall=10.6,grow=0)=>{const a=VP3(i,Math.max(0,d-1)),b=VP3(i,d+1),T=b.clone().sub(a).normalize(),L=new THREE.Vector3().crossVectors(T,new THREE.Vector3(0,1,0)).normalize(),U=new THREE.Vector3().crossVectors(L,T),c=VP3(i,d);
+  const w=wall,pr=[[-13,w-1.6],[-12.5,w-.3],[-11.6,w],[-10.4,w-.4],[-9.7,w-1.6],[-8.9,Math.min(4,w-1)],[-7.4,Math.min(1.5,w-1)],[-4.5,.3],[0,0],[4.5,.3],[7.4,Math.min(1.5,w-1)],[8.9,Math.min(4,w-1)],[9.7,w-1.6],[10.4,w-.4],[11.6,w],[12.5,w-.3],[13,w-1.6],[12.4,Math.min(2.6,w-1.8)],[10,-1],[5,-1.9],[-5,-1.9],[-10,-1],[-12.4,Math.min(2.6,w-1.8)]];
+  return pr.map(([u,v])=>{const g=1+grow/13;return c.clone().addScaledVector(L,u*wk*g/IN).addScaledVector(U,(v<0?v-grow:v>w-2?v+grow*.7:v)/IN);});};
+ const VJ=[[8,29,49],[8,49.5],[8,29,49]],VSUP=[[7,25.2,8],[5,46.3,6],[4,25.2,3]];
+ [0,1,2].forEach(i=>{const w=inst('viper',[['c3','c2','c1'][i]]);const R=[];for(let d=0;d<=78;d+=2.6)R.push(chuteRing(i,d,1,d<3?9.6+d*.35:10.6));[[80,.985,9.6],[82.5,.95,7.6],[84.8,.88,5],[86.4,.78,2.8],[87.5,.64,1.2]].forEach(([d,k,wl])=>R.push(chuteRing(i,d,k,wl)));w.add(loft(R));
+  VJ[i].forEach(j=>{[-1.05,.15].forEach(o=>w.add(loft([chuteRing(i,j+o,1,10.6,.75),chuteRing(i,j+o+.9,1,10.6,.75)])));});
+  // the entrance drops a flange down the face of the platform
+  {const q=[-9.5,9.5].map(u=>[u,45.4]).concat([9.5,-9.5].map(u=>[u,47.8]));const f=frame(HP('124C1'),HP('124C4'),C48),uc=f.uOf(VP(i,0)[0],155.3);plate(f,q.map(([u,h])=>[uc+u,h]),[],.4,.4);w.add(f.g);}
+  const s=VSUP[i],a=HP(s[0]),b=HP(s[2]);w.add(bar(V3(a[0],a[1],-14),V3(a[0],a[1],vbed(s[1])-2),1));w.add(bar(V3(b[0],b[1],-14),V3(b[0],b[1],4.6),1.19));const tp=pm(new THREE.CylinderGeometry(4.6/IN,4.6/IN,.25/IN,3),b[0]/IN,4.8/IN,-b[1]/IN);w.add(tp);fuse(w);});
+ {const f=frame(HP('124C1'),HP('124C4'),C48),L=f.L,w=inst('viper'),h=48;const top=t=>h+34.4+4.4*Math.sin(Math.PI*t),bot=t=>h+26.6+2.2*Math.sin(Math.PI*t)-(Math.sin(Math.PI*3*t)*.0);const R=[];
+  for(let i=0;i<=28;i++){const t=i/28,u=L/2+(t-.5)*80.2,e=Math.min(1,Math.sin(Math.PI*Math.min(t,1-t)*2.2+.35)),dp=1.2+4.4*e;R.push([[.9,bot(t)],[.9,top(t)-.8],[1.5,top(t)],[dp+.6,top(t)-.2],[dp+.9,top(t)-1.6],[dp*.72+.6,top(t)-6],[1.6,bot(t)-.2]].map(([z,v])=>f.lp(u,z,v)));}
+  w.add(loft(R));w.add(bar(f.lp(2.5,.6,h+36.6),f.lp(L-2.5,.6,h+36.6),.66));
+  [3.9,L-3.9].forEach(u=>{w.add(bar(f.lp(u,.9,h-1.5),f.lp(u,.9,h+37.5),.66));w.add(bar(f.lp(u,.9,h+28.3),f.lp(u+(u<L/2?4.2:-4.2),.9,h+28.3),.6));});
+  // double viper brackets between the chutes
+  [L/2-14.3,L/2+14.3].forEach(u=>{w.add(pipe([f.lp(u,-5.4,h+.3),f.lp(u,-4.6,h+9.5),f.lp(u,-1.5,h+12.4),f.lp(u,2.4,h+10),f.lp(u,3.4,h+1)],.66,3));const p=pm(new THREE.BoxGeometry(4.6/IN,.25/IN,5.4/IN));p.position.copy(f.lp(u,-5.6,h+.25));p.rotation.y=f.g.rotation.y;w.add(p);});fuse(w);}
+ // ---------------- Luge slide: one wide double slide with a grip ridge down the middle ----------------
+ const LF=frame(HP('220S3'),HP('220S2'),CR48),LGB=[[1,-3.3],[5,-4.6],[10,-9.4],[19.4,-18.6],[28,-26.6],[36,-33],[51,-40],[65,-43.4],[76,-44],[85,-44.1]],LGR=[[1,3],[4,4.6],[8,5.6],[13,2.6],[22,-6.6],[31,-15.6],[40,-23.7],[55,-30.8],[66,-32.4],[72,-33],[76,-36],[80,-39.8],[85,-41.6]],LGW=[[1,25],[8,28],[24,28.9],[36,29.2],[55,25.6],[72,24.2],[79,23],[85,20.5]];
+ const LBED=d=>key(LGB,d)+2.6,LRIM=d=>Math.max(LBED(d)+.4,key(LGR,d)),LRW=d=>key([[1,2.5],[10,4],[17,5.4],[34,7.4],[50,5],[64,2.6],[73,1],[85,.6]],d),LRH=d=>{const b=LBED(d),k=d<9?Math.max(0,(d-3)/6):d<40?1:Math.max(0,1-(d-40)/33);return b+(LRIM(d)-1-b)*k+.15;};
+ {const w=inst('luge'),uc=LF.L/2,h=48,R=[];const D=[1,2.5,4,6,8,10.5,13];for(let d=16;d<=70;d+=3)D.push(d);D.push(72,74,76,78,80,82,84);
+  D.forEach((d,n)=>{const W=key(LGW,d),r=LRIM(d),b=LBED(d),rw=LRW(d),rh=LRH(d),un=key(LGB,d),wl=r-b;const half=[[-W,r-Math.min(1.6,wl*.3)],[-W+.7,r-.3],[-W+2,r],[-W+3.4,r-.5],[-W+4.6,r-Math.min(3,wl*.45)],[-W+6,b+Math.min(1.6,wl*.2)],[-W+9,b],[-rw-3.5,b],[-rw,b+(rh-b)*.35],[-rw*.72,b+(rh-b)*.86],[-rw*.4,rh]];
+   const ring=half.concat(half.slice().reverse().map(([u,v])=>[-u,v])).concat([[W-1.2,b-.4],[W-5,un+.6],[6,un],[-6,un],[-W+5,un+.6],[-W+1.2,b-.4]]);
+   const end=n===D.length-1;R.push(ring.map(([u,v])=>{const a=Math.abs(u),E=a<10?77+a*.7:a>16?84-(a-16)*1.1:84,dd=d>66?Math.min(d,E-(84-d)*.6):d;return LF.lp(uc+u,dd,h+v);}));if(end)R.push(ring.map(([u,v])=>{const a=Math.abs(u),dd=(a<10?d-7+a*.7:a>16?d-(a-16)*1.1:d)+.5;return LF.lp(uc+u,dd,h+un+.2+(v-un)*.04);}));});
+  w.add(loft(R,{caps:'start'}));
+  [[22,4.5],[28.8,4.6],[36,4.3],[43.9,3.7],[52.8,2.9],[62.8,2],[72,1.4]].forEach(([d,a])=>{const s=pm(new THREE.SphereGeometry(1/IN,16,8));s.scale.set(a,.55,1.25);s.position.copy(LF.lp(uc,d,h+LRH(d)+.1));const sl=Math.atan2(LRH(d+1)-LRH(d-1),2);s.rotation.set(0,LF.g.rotation.y,0);s.rotateX(-sl);w.add(s);});
+  [[21,75],[19,75]].forEach(([n])=>{const e=HP(n);w.add(bar(V3(e[0],e[1],-14),V3(e[0],e[1],4),1.19));w.add(pm(new THREE.CylinderGeometry(4.6/IN,4.6/IN,.25/IN,3),e[0]/IN,4/IN,-e[1]/IN));});const m=HP(20);w.add(bar(V3(m[0],m[1],-14),V3(m[0],m[1],h+key(LGB,37)+.5),1.19));
+  // hood: visor section off the side view, faired out to each post
+  const HS=[[3.2,40.8],[7,38.6],[12.4,34],[16.8,29.6],[16.8,27.3],[15.3,26.9],[13,28.4],[8.3,27.3],[6.5,25],[3.2,24.7]],HR=[];for(let i=0;i<=22;i++){const t=i/22,u=uc+(t-.5)*41.8,k=Math.sin(Math.PI*t),s=.22+.78*Math.pow(k,.8),up=1.3*k-1.3;HR.push(HS.map(([z,v],j)=>LF.lp(u,3.2+(z-3.2)*s,h+v+(j<4?up:0)+(j>6?3.7*Math.min(1,k*1.25)*(j===7?.5:1):j>2?1.1*Math.cos((t-.5)*Math.PI*4)*k:0))));}w.add(loft(HR,{flip:true}));
+  w.add(bar(LF.lp(2.5,3.6,h+37.56),LF.lp(LF.L-2.5,3.6,h+37.56),.66));[0,1].forEach(i=>w.add(bar(LF.lp(i?LF.L-2.5:2.5,3.6,h+27.19),LF.lp(i?LF.L-7:7,3.6,h+27.19),.66)));fuse(w);}
+ // ---------------- Manitou climber 48": domed shell, oval holds, faceted rock ----------------
+ const MF=frame(HP('124C1'),HP('124C2'),C48),MH=d=>key([[0,47.4],[2,46.8],[8,44.8],[14.8,41.6],[26.5,35.4],[38,27.6],[46.8,17.2],[51,10],[54.6,2.6]],d);
+ const MXY=(x,y)=>[(x-22)/17.19*MF.L/48,(y-98)/17.19];// top view pixels -> inches from the left post, out from the deck
+ const MW=[[0,6.4],[2.7,10.6],[7.7,13.6],[17.6,16.5],[32,19.1],[45.5,21],[48.4,20.9],[51.9,18.4],[53.8,14],[54.8,7]];
+ {const w=inst('manitou'),uc=24.05*MF.L/48,R=[],D=[0,1.4,3,5,8,12,16,20,24,28,32,36,40,44,47,49.5,51.5,53,54.1,54.8];const dome=(d,s)=>MH(d)+3.2*(1-s*s*s*s)-3.2;
+  D.forEach(d=>{const W=key(MW,d),ring=[];const S=[-1,-.93,-.8,-.6,-.3,0,.3,.6,.8,.93,1];S.forEach(s=>ring.push(MF.lp(uc+W*s,d,dome(d,s))));const th=d<2?1.5:Math.min(5.6,1.5+d*.35,1.2+(55-d)*.7);[.86,.45,0,-.45,-.86].forEach(s=>ring.push(MF.lp(uc+W*s,Math.max(0,d-.6),dome(d,s)-th)));R.push(ring);});w.add(loft(R,{flip:true}));
+  const at=(x,y,up=0)=>{const [u,d]=MXY(x,y),W=key(MW,d);return MF.lp(u,d,dome(d,(u-uc)/W)+up);};
+  const V={A:[312,253,.5],B:[453,175,.5],C:[580,432,.5],D:[605,628,.6],E:[655,955,.4],F:[365,1030,.3],G:[245,782,.5],H:[272,592,.6],I:[370,400,3.6],J:[447,373,3.6],K:[515,473,4],L:[487,550,4],M:[375,545,4],N:[383,740,4.4],O:[520,755,4.4],P:[565,892,4],Q:[410,930,4],R:[335,803,4.2]};
+  const FC=['ABJI','BCKJ','CDLK','DHML','HAIM','IJKLM','HDON','DEPO','EFQP','FGRQ','GHNR','NOPQR'],pos=[];FC.forEach(q=>{const v=[...q].map(k=>at(...V[k]));for(let i=1;i<v.length-1;i++)[v[0],v[i+1],v[i]].forEach(p=>pos.push(p.x,p.y,p.z));});const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));q.computeVertexNormals();w.add(new THREE.Mesh(q,PAPER));
+  const LP=[];FC.forEach(q2=>{const v=[...q2].map(k=>at(V[k][0],V[k][1],V[k][2]+.08));v.forEach((p,i)=>LP.push(p,v[(i+1)%v.length]));});
+  [[252,337,25,12],[234,427,32,17],[217,516,37,18],[203,598,40,19],[191,679,40,18],[178,760,40,17],[166,838,36,15],[160,903,31,12]].forEach(([x,y,a,b],n)=>[0,1].forEach(m=>{const X=m?870-x:x;const o=[];for(let i=0;i<20;i++){const t=i/20*Math.PI*2;o.push(at(X+Math.cos(t)*a,y+Math.sin(t)*b,.12));}for(let i=0;i<20;i++)LP.push(o[i],o[(i+1)%20]);}));
+  const ls=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(LP),LINEM);ls.raycast=noRay;ls.userData.inked=true;w.add(ls);
+  {const f2=frame(HP('124C1'),HP('124C2'),C48);plate(f2,[[18.4,43.6],[30,43.6],[30,47.7],[27.6,47.7],[27.6,46.4],[20.8,46.4],[20.8,47.7],[18.4,47.7]],[],.2,-.6);w.add(f2.g);}
+  [1,2].forEach(n=>{const [x,y]=HP(n);w.add(bar(V3(x,y,-14),V3(x,y,4.6),.95));});fuse(w);}
+ // ---------------- Tree branch climber: two bent branches, each with a twig ----------------
+ {const w=inst('branch'),f=frame(HP('124C4'),HP('124C3'),C48),s=f.L/48,p=([x,y])=>{const u=(x-1085)/4.583*s;return f.lp(u,1.6*Math.sin(Math.PI*u/f.L),(785-y)/4.583);};
+  [[[1096,749],[1140,743],[1195,709],[1230,709],[1262,689],[1294,687]],[[1096,667],[1122,666],[1160,645],[1193,646],[1248,609],[1294,606]]].forEach(P=>w.add(pipe(P.map(p),.83,2.2)));[[[1232,705],[1256,742],[1294,748]],[[1152,645],[1132,613],[1096,606]]].forEach(P=>w.add(pipe(P.map(p),.66,2)));
+  [[1096,749],[1294,687],[1096,667],[1294,606],[1294,748],[1096,606]].forEach(q=>{const b=pm(new THREE.BoxGeometry(.3/IN,4/IN,1.8/IN));b.position.copy(p(q));b.rotation.y=f.g.rotation.y;w.add(b);});fuse(w);}
+ // ---------------- 8' Visio passage tunnel, 24" offset: two identical rotomolds, one turned over ----------------
+ const TC=-137.85,TY0=113.7,TA=a=>TY0-a,TR=[[2.2,[[9.8,81.6],[17.6,64],[18.2,61],[9.2,49.4]]],[22,[[9.6,80.2],[19.4,68.4],[19.6,54],[9.2,41.4]]],[48,[[9.2,78],[20.6,63],[20.6,45],[9.2,30]]],[74,[[9.2,66.6],[19.6,54],[19.4,39.6],[9.6,27.8]]],[93.8,[[9.2,58.6],[18.2,47],[17.6,44],[9.8,26.4]]]];
+ const tring=a=>{let i=0;while(i<TR.length-2&&a>TR[i+1][0])i++;const [a0,A]=TR[i],[a1,B]=TR[i+1],t=Math.max(0,Math.min(1,(a-a0)/(a1-a0)));return A.map((p,k)=>[p[0]+(B[k][0]-p[0])*t,p[1]+(B[k][1]-p[1])*t]);};
+ const tpts=(a,g=0)=>{const r=tring(a),c=(r[0][1]+r[3][1])/2;const q=r.map(([x,h])=>[x*(1+g/20),h+(h>c?g:-g)*(Math.abs(h-c)>12?1:.3)]);return q.concat(q.slice().reverse().map(([x,h])=>[-x,h])).map(([x,h])=>V3(TC+x,TA(a),h));};
+ {const w=inst('tunnel');w.add(loft([2.2,8,15,22,30,39,48].map(a=>tpts(a)),{caps:false}));w.add(loft([48,57,66,74,81,88,93.8].map(a=>tpts(a)),{caps:false}));w.add(loft([2.2,8,15,22,30,39,48,57,66,74,81,88,93.8].map(a=>tpts(a,-.45)),{caps:false,inward:true}));[-1.9,-.9,.1,1.1].forEach(o=>w.add(loft([tpts(48+o,1.5),tpts(48+o+.75,1.5)],{caps:false})));
+  [[['124C2','124C3'],C48,48,2],[['212S1','212S3'],C24,24,93.9]].forEach(([[a,b],c,h,al],n)=>{const f=frame(HP(a),HP(b),c),L=f.L,u0=f.uOf(TC,HP(a)[1]);const top=[];for(let i=10;i>=0;i--){const t=i/10;top.push([4.2+(L-8.4)*t,h+38.6+1.9*4*t*(1-t)]);}
+   const r=tring(al).map(([x,v])=>[x*.93,v]),op=r.concat(r.slice().reverse().map(([x,v])=>[-x,v])).map(([x,v])=>[u0+x,v]);plate(f,[[4.2,h+.2],[L-4.2,h+.2]].concat(top),[op],.75,1.6);w.add(f.g);[0,1].forEach(i=>w.add(bar(f.lp(i?L-2.3:2.3,1.6,h+37.56),f.lp(i?L-5:5,1.6,h+37.56),.62)));});
+  [9,20,31,42].forEach(a=>{const r=tring(a),sl=Math.atan2(tring(a+1)[3][1]-tring(a-1)[3][1],-2);const b=pm(new THREE.BoxGeometry(10/IN,1/IN,2.4/IN));b.position.copy(V3(TC,TA(a),r[3][1]+.8));b.rotation.x=sl;w.add(b);});
+  const hw=(a,h)=>{const r=tring(a);if(h>=r[0][1])return r[0][0];if(h<=r[3][1])return r[3][0];for(let i=0;i<3;i++)if(h<=r[i][1]&&h>=r[i+1][1]){const t=(r[i][1]-h)/((r[i][1]-r[i+1][1])||1);return r[i][0]+(r[i+1][0]-r[i][0])*t;}return r[1][0];};
+  [1,-1].forEach(s=>{artGrid(w,'tunwin',(a,v)=>{const A=96-a,h=24+v;return V3(TC+s*(hw(Math.min(93.8,A),h)+.3),TA(A),h);},14,14);artGrid(w,'tunwin',(a,v)=>{const h=84-v;return V3(TC+s*(hw(Math.max(2.2,a),h)+.3),TA(a),h);},14,14);});
+  artGrid(w,'tuntopw',(u,v)=>{const A=2.2+(1-v/ART.tuntopw.t)*43.6;return V3(TC+u,TA(A),tring(A)[0][1]+.12);},1,8);artGrid(w,'tuntopn',(u,v)=>{const A=52+(1-v/ART.tuntopn.t)*41;return V3(TC+u,TA(A),tring(A)[0][1]+.12);},1,8);fuse(w);}
+ // ---------------- Grab bar (one, on 212S2 beside the rung ladder) ----------------
+ const GRB={id:'212S2',h0:30,h1:46.3};
+ // ---------------- Rung ladder 24": two rails, one rung, plate on the deck face ----------------
+ {const w=inst('rung'),f=frame(HP('212S1'),HP('212S2'),C24);const us=[9,10].map(n=>{const q=HP(n);return f.uOf(q[0],q[1]);});us.forEach(u=>w.add(bar(f.lp(u,1.9,-14),f.lp(u,1.9,22.4),.66)));w.add(bar(f.lp(us[0],1.9,11.7),f.lp(us[1],1.9,11.7),.6));
+  const f2=frame(HP('212S1'),HP('212S2'),C24),L=f2.L;plate(f2,[[7,21.2],[L-7,21.2],[L-7,24.1],[7,24.1]],[.2,.4,.6,.8].map(t=>el(L*t,22.7,.4,.4)),.25,.5);w.add(f2.g);us.forEach(u=>w.add(bar(f.lp(u,.5,22.4),f.lp(u,2,22.4),.66)));fuse(w);}
+ // ---------------- Pathway link: belt off the 16" deck beside 212S3, down three steps to post 112C1, one rope ----------------
+ const PW={o:HP('212S3'),n:dir2(HP('212S3'),HP('112C1'))};PW.t=[PW.n[1],-PW.n[0]];const PWP=(s,o,h)=>V3(PW.o[0]+PW.n[0]*s+PW.t[0]*o,PW.o[1]+PW.n[1]*s+PW.t[1]*o,h);
+ const PST=[[0.8,8.3,16],[21.56,11.94,14],[48,14.06,12],[74.44,11.94,10],[95.5,9,8]];
+ {const w=inst('pathway'),R=[];const wd=[4,4.6,4.6,4.6,4.1];for(let i=0;i<4;i++){const [s0,o0,h0]=PST[i],[s1,o1,h1]=PST[i+1];const st=i?4.4:1.5,en=i<3?4.4:1;for(let k=0;k<=10;k++){const t=k/10,s=s0+st+(s1-en-s0-st)*t,o=o0+(o1-o0)*(t*t*(3-2*t)),h=h0+(h1-h0)*t-3.2*4*t*(1-t)*.62-1.1,W=wd[i]+(wd[i+1]-wd[i])*t;R.push([PWP(s,o-W,h),PWP(s,o+W,h),PWP(s,o+W,h-.4),PWP(s,o-W,h-.4)]);}}w.add(loft(R));
+  const SP=[[[-2.6,-5.6],[3.9,-4.5],[3.7,1.6],[1.9,5.6],[-4.6,2.8],[-5,-.4]],[[-3.8,-5],[1.6,-5.6],[4.7,-3.6],[4.8,3.6],[1,5.8],[-3.4,4.6],[-4.6,.4]],[[-3.8,-4.8],[2.6,-5.8],[4.2,-.8],[4.2,4.8],[-3.4,4.8],[-4.6,0]]];
+  const flat=(P,s,o,h,t)=>{const sh=new THREE.Shape();const n=P.length;P.forEach((p,i)=>{const a=P[(i-1+n)%n],b=P[(i+1)%n],r=1.1,d=(u,v)=>{const l=Math.hypot(v[0]-u[0],v[1]-u[1]);return [u[0]+(v[0]-u[0])/l*r,u[1]+(v[1]-u[1])/l*r];};const p0=d(p,a),p1=d(p,b);i?sh.lineTo(p0[0],p0[1]):sh.moveTo(p0[0],p0[1]);sh.quadraticCurveTo(p[0],p[1],p1[0],p1[1]);});const q=new THREE.ExtrudeGeometry(sh,{depth:t,bevelEnabled:false,curveSegments:4}),a=q.attributes.position;for(let i=0;i<a.count;i++){const v=PWP(s+a.getX(i),o+a.getY(i),h-t+a.getZ(i));a.setXYZ(i,v.x,v.y,v.z);}q.computeVertexNormals();w.add(new THREE.Mesh(q,PAPER));};
+  const gr=[];const arc=(s,o,h,cx,cy,r,a0,a1)=>{let p=null;for(let k=0;k<=10;k++){const a=a0+(a1-a0)*k/10,q=PWP(s+cx+Math.cos(a)*r,o+cy+Math.sin(a)*r,h+.07);if(p)gr.push(p,q);p=q;}};
+  PST.slice(1,4).forEach(([s,o,h],i)=>{flat(SP[i],s,o,h,.75);flat(SP[i].map(p=>[p[0]*.96,p[1]*.96]),s,o,h-1.5,.25);const c=PWP(s,o,0);w.add(pm(new THREE.CylinderGeometry(2.5/IN,2.5/IN,(h+12.3)/IN,18),c.x,(h-1.7-14)/2/IN,c.z));arc(s,o,h,-5,-5,5.4,.05,1.45);arc(s,o,h,5.6,-4,5,1.75,3.05);arc(s,o,h,3,6.4,5.4,3.5,5.1);});
+  const LP2=[[-3.5,5.4],[-3.5,12.4],[-1.7,13.7],[10.9,9.5],[13.4,.9],[12.3,-.7],[3.6,-1.7],[2.7,1.4],[0,2.9],[-2.4,2]];flat(LP2,96,0,8,.75);flat(LP2.map(p=>[p[0]*.98+.1,p[1]*.98+.1]),96,0,7.2,.25);arc(96,0,8,-3,3,9,.1,1.3);arc(96,0,8,13,11,8,3.2,4.6);arc(96,0,8,3,15,6,4,5.4);
+  w.add(bar(PWP(97.5,1.8,6.2),PWP(106,6,6.2),.66));w.add(bar(PWP(96,2.4,6.2),PWP(96,11,6.2),.66));
+  const rp=[];for(let k=0;k<=24;k++){const t=k/24;rp.push(PWP(3.4+89.2*t,0,37.75+(29.75-37.75)*t-6.4*4*t*(1-t)*.62));}w.add(pipe(rp,.4,0));[[2.5,37.75],[93.5,29.75]].forEach(([s,h],i)=>w.add(bar(PWP(s,0,h),PWP(s+(i?-4.4:4.4),0,h-(i?.7:1.7)),.66)));
+  {const b=PWP(1.2,8.3,15.6);const m=pm(new THREE.CylinderGeometry(1.9/IN,1.9/IN,8/IN,16,1,false,0,Math.PI*2),b.x,(13.4)/IN,b.z);m.rotation.set(Math.PI/2,0,0);m.rotateOnWorldAxis(new THREE.Vector3(0,1,0),Math.atan2(PW.t[0],-PW.t[1]));w.add(m);}
+  const ls=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gr),LINEM);ls.raycast=noRay;ls.userData.inked=true;w.add(ls);fuse(w);}
+ // ---------------- Niche capsule: hexagon faces the sides, wide end at 112C1 ----------------
+ const NF=frame(HP('112C2'),HP('112C1'),[200,60]),NHX=[[265,250],[590,247],[768,590],[595,885],[272,885],[97,545]],NU=x=>48+(x-435)/11.45,NH=y=>(1018-y)/11.45,ND=(u,h)=>10+2.95*(u-48)/29.4-2.5*(h-39.5)/27.8;
+ {const w=inst('niche'),f=NF;const beam=u=>71+11.4*Math.sin(Math.PI*(u-2.5)/91)*1;const b=[];for(let k=0;k<=24;k++){const u=2.5+91*k/24;b.push(f.lp(u,0,beam(u)));}w.add(pipe(b,1.19,0));
+  const O=NHX.map(([x,y])=>[NU(x),NH(y)]),I=inset(O,3.6);const rr=(P,r)=>{const o=[],n=P.length;P.forEach((p,i)=>{const a=P[(i-1+n)%n],c=P[(i+1)%n];const d=v=>{const l=Math.hypot(v[0]-p[0],v[1]-p[1]);return [p[0]+(v[0]-p[0])/l*r,p[1]+(v[1]-p[1])/l*r];};const p0=d(a),p1=d(c);for(let k=0;k<=5;k++){const t=k/5;o.push([(1-t)*(1-t)*p0[0]+2*t*(1-t)*p[0]+t*t*p1[0],(1-t)*(1-t)*p0[1]+2*t*(1-t)*p[1]+t*t*p1[1]]);}});return o;};
+  const Or=rr(O,3.4),Ir=rr(I,2.6);
+  [1,-1].forEach(s=>{const z=(u,h,o)=>f.lp(u,s*(ND(u,h)+o),h);const n=Or.length,R=[Or.map(([u,h])=>z(u,h,.4)),Ir.map(([u,h])=>z(u,h,.4)),Ir.map(([u,h])=>z(u,h,-.35)),Or.map(([u,h])=>z(u,h,-.35)),Or.map(([u,h])=>z(u,h,.4))];w.add(loft(R,{caps:false,flip:s<0}));
+   const dots=[];O.forEach((p,i)=>{const q=O[(i+1)%6],pi=I[i],qi=I[(i+1)%6];[.14,.38,.62,.86].forEach(t=>{const u=(p[0]+pi[0])/2+((q[0]+qi[0])/2-(p[0]+pi[0])/2)*t,h=(p[1]+pi[1])/2+((q[1]+qi[1])/2-(p[1]+pi[1])/2)*t;const b=pm(new THREE.SphereGeometry(.36/IN,8,6));b.position.copy(z(u,h,.45));w.add(b);});});});
+  // skin: top plate, pattern plate, window plate (8 ga, punched) and the rubber belt below
+  const M2=inset(O,1.8);const skin=(i,j,holes)=>{const a=M2[i],b2=M2[j],L=Math.hypot(b2[0]-a[0],b2[1]-a[1]),P=(t,s)=>{const u=a[0]+(b2[0]-a[0])*t,h=a[1]+(b2[1]-a[1])*t;return f.lp(u,s*(ND(u,h)-.4),h);};const q=[P(0,-1),P(1,-1),P(1,1),P(0,1)];{const n=new THREE.Vector3().crossVectors(q[1].clone().sub(q[0]),q[3].clone().sub(q[0])).normalize().multiplyScalar(.1/IN),R=(a,b)=>[a.clone().add(n),b.clone().add(n),b.clone().sub(n),a.clone().sub(n)];w.add(loft([R(q[0],q[3]),R(q[1],q[2])]));}
+   if(holes){const LP=[],nrm=new THREE.Vector3().crossVectors(q[1].clone().sub(q[0]),q[3].clone().sub(q[0])).normalize();const E=(t,s,ra,rb)=>{let p=null;for(let k=0;k<=14;k++){const an=k/14*Math.PI*2,v=P(t+Math.cos(an)*ra/L,s+Math.sin(an)*rb/10);[1,-1].forEach(sd=>{});if(p){[.014,-.014].forEach(o=>LP.push(p.clone().addScaledVector(nrm,o),v.clone().addScaledVector(nrm,o)));}p=v;}};holes(E);const ls=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(LP),LINEM);ls.raycast=noRay;ls.userData.inked=true;w.add(ls);}};
+  const dotted=n=>E=>{let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};for(let a=0;a<n;a++)for(let b=0;b<6;b++)E((a+.5+(b%2)*.4)/(n+.4)*.92+.03,-.82+b*.33,.62+rnd()*.5,.5+rnd()*.5);};
+  skin(0,1,dotted(10));skin(1,2,E=>{E(.2,0,3.4,3.4);E(.5,.1,3,2.4);E(.8,0,3.8,3.8);[[.08,.7],[.08,-.7],[.34,.72],[.34,-.72],[.38,.4],[.36,-.35],[.64,.75],[.65,-.72],[.94,.7],[.94,-.7]].forEach(([a,b])=>E(a,b,.8,.7));});skin(5,0,dotted(12));skin(2,3,E=>{E(.25,-.3,1.6,1.3);E(.14,.2,1.2,1);E(.4,.1,2.4,1.7);});skin(3,4);skin(4,5,E=>{E(.75,.3,1.6,1.3);E(.86,-.2,1.2,1);E(.6,-.1,2.4,1.7);});
+  const chain=(a,b)=>{const n=Math.max(3,Math.round(a.distanceTo(b)*IN/1.25)),ax=b.clone().sub(a).normalize();for(let k=0;k<n;k++){const t=new THREE.Mesh(new THREE.TorusGeometry(.42/IN,.13/IN,5,10),PAPER);t.scale.set(1,1.55,1);t.position.copy(a).lerp(b,(k+.5)/n);t.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),ax);t.rotateY(k%2?Math.PI/2:0);w.add(t);}};
+  [[265,285],[610,580]].forEach(([xt,xb])=>chain(f.lp(NU(xt),0,beam(NU(xt))-1.2),f.lp(NU(xb),0,NH(247)-.6)));
+  [14,15].forEach(n=>{const [x,y]=HP(n);const du=f.uOf(x,y);const hx=HP('112C2'),dd=dir2(HP('112C2'),HP('112C1'));const zo=((x-hx[0])*dd[1]-(y-hx[1])*dd[0]);const s=f.lp(du,1,0).distanceTo(V3(x,y,0))<f.lp(du,-1,0).distanceTo(V3(x,y,0))?1:-1;chain(f.lp(du,s*8.4,NH(885)+.4),V3(x,y,.6));w.add(bar(V3(x,y,-12),V3(x,y,.2),.66));});
+  plate(f,[[NU(300),NH(885)-2.4],[NU(570),NH(885)-2.4],[NU(570),NH(885)+.2],[NU(300),NH(885)+.2]],[],.2,8.6);plate(f,[[NU(300),NH(885)-2.4],[NU(570),NH(885)-2.4],[NU(570),NH(885)+.2],[NU(300),NH(885)+.2]],[],.2,-8.6);w.add(f.g);fuse(w);}
+ // ---------------- Terrex climber: 25 3/4" perforated surface, six long steps, arched side barriers ----------------
+ const TX4=[HP('108C1'),HP('108C2'),HP('124C5'),HP('124C6')],tat=(t,s,lift=0)=>{const a=lerp2(TX4[0],TX4[1],s),b=lerp2(TX4[2],TX4[3],s),p=lerp2(a,b,t);return V3(p[0],p[1],24+16*t+lift);},TS=[11.1/48,36.9/48];
+ {const w=inst('terrex'),L=72;const sl=(t0,t1,s0,s1,h0,h1)=>w.add(loft([[tat(t0,s0,h0),tat(t0,s1,h0),tat(t0,s1,h1),tat(t0,s0,h1)],[tat(t1,s0,h0),tat(t1,s1,h0),tat(t1,s1,h1),tat(t1,s0,h1)]]));
+  sl(.004,.996,TS[0],TS[1],-2.8,0);
+  for(let i=0;i<6;i++)for(let j=0;j<2;j++){const t0=(i+.07)/6,t1=(i+.93)/6,s0=TS[0]+(TS[1]-TS[0])*(j*.5+.04),s1=TS[0]+(TS[1]-TS[0])*(j*.5+.46);const q=[[t0,s0],[t1,s0],[t1,s1],[t0,s1]].map(([t,s])=>{const v=tat(t,s,0);return [v.x*IN,-v.z*IN];});perf(w,q,(x,y)=>{const d=[TX4[2][0]-TX4[0][0],TX4[2][1]-TX4[0][1]],l=d[0]*d[0]+d[1]*d[1];return 24+16*((x-TX4[0][0])*d[0]+(y-TX4[0][1])*d[1])/l+.12;});}
+  [[11,1],[21,-1],[31,1],[41.4,-1],[51.4,1],[61.8,-1]].forEach(([d,o])=>{const P=[];for(let i=0;i<20;i++){const a=i/20*Math.PI*2,c=Math.cos(a),s=Math.sin(a);P.push([c*(2-.35*s*o)+s*.4*o,(s>0?7.5:-7.5)*Math.sqrt(Math.abs(s))*1+s*2]);}const R=[[0,1],[.7,1],[1.1,.86]].map(([h,k])=>P.map(([a,b])=>tat(1-(d+a*k)/L,.5+(o*1.8+b*k)/48,h)));w.add(loft(R,{flip:true}));});
+  TS.forEach((s,j)=>{const o=j?1:-1,s0=s+o*.2/48,s1=s+o*.95/48;w.add(loft([[tat(.004,s0,-2.8),tat(.004,s1,-2.8),tat(.004,s1,3.6),tat(.004,s0,3.6)],[tat(.93,s0,-2.8),tat(.93,s1,-2.8),tat(.93,s1,2.6),tat(.93,s0,2.6)],[tat(.995,s0,-2.4),tat(.995,s1,-2.4),tat(.995,s1,1.4),tat(.995,s0,1.4)]]));
+   const sb=s+o*1.7/48,bt=t=>5+.6*t,bh=t=>key([[0,40.2-1],[.12,41.4],[.35,45.6],[.55,46.6],[.75,45],[.9,42.4],[1,40.6]],t);const rail=[],low=[];for(let k=0;k<=20;k++){const t=.05+.9*k/20;rail.push(tat(t,sb,bh(t)));low.push(tat(t,sb,bt(t)));}w.add(pipe([tat(.05,sb,bt(.05))].concat(rail).concat([tat(.95,sb,bt(.95))]),.66,1.5));w.add(pipe(low,.6,0));
+   for(let k=1;k<16;k++){const t=.05+.9*k/16;if(k===2||k===8||k===14){const p=[0,.25,.5,.75,1].map((v,i)=>tat(t+(i%2?.008:-.004)*(i===3?-1:1),sb,bt(t)+(bh(t)-bt(t))*v));w.add(pipe(p,.62,2));}else w.add(bar(tat(t,sb,bt(t)),tat(t,sb,bh(t)),.32));}
+   // barrier "0374" loops at each end, castings on the posts 44" up
+   [[0,24],[1,40]].forEach(([t,dh])=>{const u=x=>j?1-x/48:x/48,tt=t?.985:.015;const q=(x,h)=>tat(tt,u(x),h);w.add(pipe([q(2.6,44),q(8.4,44),q(8.4,2.4),q(3.4,1.4)],.66,3));w.add(bar(q(4,43.6),q(4,1.6),.5));const b=pm(new THREE.BoxGeometry(2/IN,3.6/IN,.25/IN));b.position.copy(q(3.8,-.2));b.rotation.y=Math.atan2(-(tat(0,1).z-tat(0,0).z),tat(0,1).x-tat(0,0).x);w.add(b);});});
+  fuse(w);}
+ // ---------------- Leaf climber: zigzag stem, four leaf steps alternating sides ----------------
+ const LEAF=[[38.8,1],[26.8,-1],[14.5,1],[2.5,-1]],LFR=frame(HP('124C6'),HP('220S2'),CR40),LFU=LFR.uOf(...HP(18));
+ {const w=inst('leaf'),f=LFR,z=1.06;const pts=[[0,41],[.7,33],[-1.3,25.4],[2.8,13.6],[-1.9,3.4],[2.2,-8.3],[.5,-17]].map(([u,h])=>f.lp(LFU+u,z,h-1.2));w.add(pipe(pts,.95,2.5));plate(f,[[LFU-6,36.6],[LFU+6,36.6],[LFU+6,39.6],[LFU-6,39.6]],[],.25,.4);w.add(f.g);
+  LEAF.forEach(([h,s])=>{const P=[[0,1],[1.6,.4],[5.6,1.2],[9.4,3.4],[10.8,6.6],[9.6,9.8],[6.4,11.4],[3.2,10.6],[.9,7.6],[-.3,4]];const sh=new THREE.Shape();const n=P.length;P.forEach((p,i)=>{const b=P[(i+1)%n],m=[(p[0]+b[0])/2,(p[1]+b[1])/2];if(!i){const a=P[n-1];sh.moveTo((a[0]+p[0])/2,(a[1]+p[1])/2);}sh.quadraticCurveTo(p[0],p[1],m[0],m[1]);});
+   [[[6.8,3.4],[8.9,5.6],[8.2,8.4],[6.8,7.4]],[[3,7.2],[5.4,8],[6,10],[3.6,9.4]]].forEach(H=>{const p=new THREE.Path();H.forEach((v,i)=>{const b=H[(i+1)%4],m=[(v[0]+b[0])/2,(v[1]+b[1])/2];if(!i)p.moveTo((H[3][0]+v[0])/2,(H[3][1]+v[1])/2);p.quadraticCurveTo(v[0],v[1],m[0],m[1]);});sh.holes.push(p);});
+   const q=new THREE.ExtrudeGeometry(sh,{depth:.9,bevelEnabled:true,bevelThickness:.35,bevelSize:.35,bevelOffset:-.35,bevelSegments:2,curveSegments:5}),a=q.attributes.position;for(let i=0;i<a.count;i++){const v=f.lp(LFU+s*a.getX(i),z+a.getY(i),h-.9+a.getZ(i));a.setXYZ(i,v.x,v.y,v.z);}if(s<0){for(let i=0;i<a.count;i+=3){const x=[a.getX(i+1),a.getY(i+1),a.getZ(i+1)];a.setXYZ(i+1,a.getX(i+2),a.getY(i+2),a.getZ(i+2));a.setXYZ(i+2,...x);}}q.computeVertexNormals();w.add(new THREE.Mesh(q,PAPER));w.add(bar(f.lp(LFU,z,h-1.6),f.lp(LFU+s*4.4,z+5,h-1.6),.66));});fuse(w);}
+ // ---------------- Formis ladder 48: two HDPE panels with cut-outs, three hand grips, bent supports ----------------
+ const FF=frame(HP('220S1'),HP('220S3'),CR48),FQ=(x,y,o=0)=>{const u=(x-204)/20*FF.L/48,h=(1010-y)/20;return FF.lp(u,2.4+.46*(40-h)+o*.908,h+o*.418);};
+ {const w=inst('formis');const pan=(P,H)=>{const s=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));H.forEach(([x,y,a,b,r])=>{const q=new THREE.Path();q.absellipse(x,-y,a,b,0,Math.PI*2,true,-r*Math.PI/180);s.holes.push(q);});const q=new THREE.ExtrudeGeometry(s,{depth:15,bevelEnabled:false,curveSegments:14}),a=q.attributes.position;for(let i=0;i<a.count;i++){const v=FQ(a.getX(i),-a.getY(i),a.getZ(i)/20);a.setXYZ(i,v.x,v.y,v.z);}q.computeVertexNormals();w.add(new THREE.Mesh(q,PAPER));};
+  pan([[560,135],[812,135],[856,347],[800,495],[780,517],[750,521],[460,372],[446,350]],[[627,240,38,24,-10],[617,346,64,44,42]]);
+  pan([[405,425],[420,414],[440,414],[762,580],[772,596],[818,885],[806,906],[790,912],[425,912],[402,900],[392,880],[288,622]],[[613,605,66,40,25],[468,694,37,26,28],[602,702,38,22,2],[490,790,70,38,16]]);
+  [[738,287],[440,553],[665,790]].forEach(([x,y])=>{const d=pm(new THREE.DodecahedronGeometry(2.6/IN,0));d.position.copy(FQ(x,y,1.5));w.add(d);});
+  const T=P=>w.add(pipe(P.map(([x,y])=>FQ(x,y,-1)),.95,3));T([[575,135],[470,355],[325,625],[425,930],[425,1290]]);T([[800,135],[838,345],[775,560],[803,900],[803,1290]]);
+  {const f2=frame(HP('220S1'),HP('220S3'),CR48);plate(f2,[[(555-204)/20,43.2],[(815-204)/20,43.2],[(815-204)/20,47.2],[(555-204)/20,47.2]],[],.2,.5);w.add(f2.g);}fuse(w);}
+ // ---------------- Single post activities at their own shapes, lower bolt 28"+ ----------------
+ const ACT=[['spin','112C2',[.42,.91]],['touch','76C1',[-1,0]],['ringpost','76C2',[1,0]],['trace','84C1',[-1,0]]],ACH={spin:30,touch:28,ringpost:28,trace:30};
+ ACT.forEach(([k,h,[dx,dy]])=>{const [x,y]=HP(h),w=inst(k),h0=ACH[k],lp=(u,z,v)=>V3(x+dx*z-dy*u,y+dy*z+dx*u,h0+v);const P=ART[k].poly;const mk=(Q,z0,z1)=>{const s=new THREE.Shape(Q.map(p=>new THREE.Vector2(p[0],p[1]))),q=new THREE.ExtrudeGeometry(s,{depth:z1-z0,bevelEnabled:false,curveSegments:20}),a=q.attributes.position;for(let i=0;i<a.count;i++){const v=lp(a.getX(i),z0+a.getZ(i),a.getY(i));a.setXYZ(i,v.x,v.y,v.z);}q.computeVertexNormals();w.add(new THREE.Mesh(q,PAPER));};
+  mk(THREE.ShapeUtils.area(P.map(p=>new THREE.Vector2(p[0],p[1])))<0?P.slice().reverse():P,2.55,3.3);const circ=(cx,cy,r,n=28)=>{const o=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;o.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}return o;};let z=3.36;
+  const kn=(c,r,zt)=>{const m=pm(new THREE.SphereGeometry(r/IN,18,10));m.position.copy(lp(c[0],zt,c[1]));w.add(m);};
+  if(k==='touch'){const R=[];for(let i=0;i<40;i++){const a=i/40*Math.PI*2;R.push(lp(0+Math.cos(a)*4.6,3.6,5.8+Math.sin(a)*4.6));}w.add(pipe(R,.45,0,true));}
+  if(k==='spin'){const o=[];for(let i=0;i<7;i++){const a=i/7*Math.PI*2+.3;o.push([-.95+Math.cos(a)*3.6,4.25+Math.sin(a)*3.6]);}mk(o,3.3,4.1);z=4.16;}
+  if(k==='ringpost')kn([1.7,6.1],2.5,3.6);
+  artGrid(w,k,(u,v)=>lp(u,k==='ringpost'?3.36:3.36,v));if(k==='spin'){w.add(bar(lp(-.95,4,4.25),lp(-.95,5,4.25),.7));}fuse(w);});
  // ---------------- Sensory rail 8" rise entrance ramp ----------------
- {const g=grp('ramp',C_DECK);const top=-107.6,bot=-203.3,xl=-138,xr=-90;const hAt=y=>8*(y-bot)/(top-bot);
-  const q=[V3(xl+2.5,top,8),V3(xr-2.5,top,8),V3(xr-2.5,bot,0.3),V3(xl+2.5,bot,0.3)];const geo=new THREE.BufferGeometry(),pos=[],uv=[];[0,1,2,0,2,3].forEach(i=>pos.push(q[i].x,q[i].y,q[i].z));[0,0,1,0,1,2,0,0,1,2,0,2].forEach(v=>uv.push(v*3));
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.computeVertexNormals();const rp=new THREE.Mesh(geo,PCOL(C_DECK));rp.userData.keep=true;g.add(rp);
-  [xl,xr].forEach((x,si)=>{const xi=x+(si?-2.5:2.5);
-   g.add(cm(sweep([V3(xi,top,8),V3(xi,bot,0)],[[-.2,-3],[.2,-3],[.2,3],[-.2,3]]),C_LIME));// roll guard
-   const rail=[];for(let k=0;k<=12;k++){const t=k/12,y=top+(bot-top)*t;rail.push(V3(x,y,hAt(y)+34+4*Math.sin(Math.PI*t)));}g.add(cm(bent(rail,.95,30),C_GOLD));
-   const low=[];for(let k=0;k<=12;k++){const t=k/12,y=top+(bot-top)*t;low.push(V3(x,y,hAt(y)+14+2*Math.sin(Math.PI*t)));}g.add(cm(bent(low,.75,30),C_GOLD));
-   const f=frame([x,top],[x,bot]);const L=f.L;[[.18,.42],[.58,.82]].forEach(([t0,t1],j)=>{const u0=L*t0,u1=L*t1,hh=u=>hAt(top-(u))+0;const pts=[[u0,hh(u0)+15],[u1,hh(u1)+15],[u1,hh(u1)+34+4*Math.sin(Math.PI*u1/L)],[u0,hh(u0)+34+4*Math.sin(Math.PI*u0/L)]];
-    const hs=[];for(let k=0;k<5;k++)hs.push({e:[u0+4+k*(u1-u0-8)/4,(hh(u0)+hh(u1))/2+24+(k%2?3:-3),2,2.8]});const p=plate(f,pts,hs,.5,0);cm(p,(si+j)%2?C_LIME:C_GOLD);});g.add(f.g);});
-  [16,17].forEach(h=>{const [x,y]=HP(h);g.add(cm(bar(V3(x,y,-14),V3(x,y,0),.66),C_POST));});
-  g.add(cm(pm(new THREE.BoxGeometry(48/IN,.3/IN,8/IN),(-114)/IN,.15/IN,203.3/IN+4/IN),0x8a8f92));}
- // ---------------- EZ Tension hex ShadePlay canopies on triangles ----------------
- [[['212S1','212S3','212S2'],152],[['220S1','220S3','220S2'],175]].forEach(([ids,top])=>{const g=grp('shade',C_POST);const [cx,cy]=ctr(ids),R=142,eave=top+4,peak=top+30,hub=V3(cx,cy,peak-6);
-  const ring=[];for(let i=0;i<6;i++){const a=Math.PI/2+i*Math.PI/3;ring.push([cx+Math.cos(a)*R,cy+Math.sin(a)*R]);}
-  // fabric: edges scalloped in toward the hub between the rafter tips
-  const pos=[];const N=8;for(let i=0;i<6;i++){const a=ring[i],b=ring[(i+1)%6];const edge=[];for(let k=0;k<=N;k++){const t=k/N,p=lerp2(a,b,t),sag=.03*Math.sin(Math.PI*t);const pp=lerp2(p,[cx,cy],sag);edge.push(V3(pp[0],pp[1],eave+10*sag));}
-   for(let k=0;k<N;k++){[edge[k],edge[k+1],V3(cx,cy,peak)].forEach(p=>pos.push(p.x,p.y,p.z));}}
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.computeVertexNormals();const fab=new THREE.Mesh(geo,PAPER);fab.userData.shade=true;fab.userData.col=C_FAB;g.add(fab);
-  ring.forEach(p=>{const r=bar(V3(p[0],p[1],eave-2),hub,1.2);r.userData.shade=true;g.add(cm(r,C_POST));});
-  ids.forEach(h=>{const p=HP(h);const s=bar(V3(p[0],p[1],top-2),V3(cx+(p[0]-cx)*.25,cy+(p[1]-cy)*.25,peak-7),1.2);s.userData.shade=true;g.add(cm(s,C_POST));});
-  const hb=pm(new THREE.CylinderGeometry(3/IN,3/IN,3/IN,12));hb.position.copy(hub);hb.userData.shade=true;g.add(cm(hb,C_POST));});
+ const RT=-107.2,RB=-203.3,RX=[-137.9,-89.7],RHA=y=>8*(y-RB)/(RT-RB);
+ // guardrail frames: u from the bottom (76C) post, both seen from outside
+ const RFR=[0,1].map(i=>{const f=i?frame(HP('76C2'),HP('84C3'),[-114,-155]):frame(HP('76C1'),HP('84C2'),[-114,-155]);const lo=f.uOf(RX[i],RB)<f.L/2;return {f,flip:!lo,p:(x,y,z=0)=>{const u=(x-57)/15*f.L/96;return f.lp(lo?u:f.L-u,z,(843-y)/15);},U:x=>{const u=(x-57)/15*f.L/96;return lo?u:f.L-u;}};});
+ {const w=inst('ramp');const xl=-114-19.6,xr=-114+19.6;const sl=(x0,x1,y0,y1,a,b)=>w.add(loft([[V3(x0,y0,RHA(y0)+a),V3(x1,y0,RHA(y0)+a),V3(x1,y0,RHA(y0)+b),V3(x0,y0,RHA(y0)+b)],[V3(x0,y1,RHA(y1)+a),V3(x1,y1,RHA(y1)+a),V3(x1,y1,RHA(y1)+b),V3(x0,y1,RHA(y1)+b)]]));
+  sl(xl,xr,RT-2.6,RB,-2.4,0);for(let i=0;i<4;i++)for(let j=0;j<3;j++){const y0=RB+(RT-2.6-RB)*(i+.04)/4,y1=RB+(RT-2.6-RB)*(i+.96)/4,x0=xl+39.2*(j+.05)/3,x1=xl+39.2*(j+.95)/3;perf(w,[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],(x,y)=>RHA(y)+.12);}
+  [xl-.5,xr+.5].forEach(x=>{const R=[];[[RB+.4,1.6],[RB+1.4,3.6],[RB+3.4,4],[RT-6,6],[RT-4,5.4],[RT-3,3.6]].forEach(([y,h],i)=>{const b=RHA(y)-2.2,t=RHA(y)+(i<3?h:3.9*(i===3?1:h/6));R.push([V3(x-.37,y,b),V3(x+.37,y,b),V3(x+.37,y,t),V3(x-.37,y,t)]);});w.add(loft(R));});
+  {const p=[[xl,RB,.25],[xr,RB,.25],[xr,RB-8,-.1],[xl,RB-8,-.1]];w.add(loft([[V3(p[0][0],p[0][1],.3),V3(p[1][0],p[1][1],.3),V3(p[1][0],p[1][1],.1),V3(p[0][0],p[0][1],.1)],[V3(p[3][0],p[3][1],.12),V3(p[2][0],p[2][1],.12),V3(p[2][0],p[2][1],0),V3(p[3][0],p[3][1],0)]]));}
+  [16,17].forEach(h=>{const [x,y]=HP(h);w.add(bar(V3(x,y,-14),V3(x,y,-.4),.66));});
+  RFR.forEach(r=>{const t=(P,rr,fil)=>w.add(pipe(P.map(([x,y])=>r.p(x,y)),rr,fil));const cv=K=>{const o=[];for(let i=0;i<=26;i++){const x=95+1340*i/26;o.push([x,key(K,x)]);}return o;};
+   const K1=[[95,263],[168,262],[330,220],[500,182],[720,152],[950,142],[1200,143],[1435,159]],K2=[[95,548],[165,547],[400,487],[690,440],[950,426],[1200,429],[1435,443]];t(cv(K1),.66,0);t(cv(K2),.66,0);r.top=x=>key(K1,x);r.bot=x=>key(K2,x);
+   t([[145,268],[145,543]],.6,0);t([[1412,158],[1412,440]],.6,0);[[[377,215],[410,330],[393,487]],[[600,176],[697,342],[688,440]],[[918,146],[900,215],[930,426]],[[1190,146],[1147,240],[1208,430]]].forEach(P=>t(P,.6,1.2));
+   [[[150,446],[400,428]],[[695,402],[925,386]],[[1190,360],[1412,342]]].forEach(P=>t(P,.5,0));
+   const pl=(P,zo,hs=[])=>{const f=r.i=r.i||frame(HP(r===RFR[0]?'76C1':'76C2'),HP(r===RFR[0]?'84C2':'84C3'),[-114,-155]);let q=P.map(([x,y])=>[r.U(x),(843-y)/15]);if(THREE.ShapeUtils.area(q.map(v=>new THREE.Vector2(...v)))<0)q=q.reverse();return plate(f,q,hs.map(([x,y,a,b,ro=0])=>el(r.U(x),(843-y)/15,a/15,b/15,r.flip?-ro:ro)),zo[1],zo[0]);};r.pl=pl;
+   pl([[386,224],[590,189],[692,344],[681,431],[402,475],[420,326]],[.1,.16]);pl([[934,157],[1176,157],[1137,240],[1192,411],[945,411],[913,216]],[.1,.16]);[[172,300],[172,512],[360,255],[368,448],[640,197],[718,412],[880,178],[898,398],[1200,205],[1222,378],[1386,196],[1386,406]].forEach(([x,y])=>pl(Array.from({length:12},(_,i)=>[x+Math.cos(i*Math.PI/6)*17,y+Math.sin(i*Math.PI/6)*17]),[-.45,.18]));w.add(r.i.g);r.i=null;
+   [['inflo'],['infhi']].forEach(([n])=>[.2,0].forEach(z=>artGrid(w,n,(u,h)=>r.f.lp((r.flip?96-u:u)*r.f.L/96,z,h),1,1)));});fuse(w);
+  // sensory panels, bottom to top. East rail: raindrops, middle, top. West rail: lower, middle, mirror.
+  const BL=[[158,286],[250,262],[377,232],[404,330],[388,474],[158,532]],BM=[[614,192],[740,172],[905,163],[888,215],[917,414],[702,428],[709,336]],BT=[[1198,163],[1400,173],[1400,430],[1217,416],[1160,240]];
+  const S3=(k,r,P,hs)=>{const g=inst(k);r.pl(P,[-1,.75],hs);g.add(r.i.g);r.i=null;return g;};
+  const HL=[[220,315,16,34,-20],[196,372,13,20],[250,366,12,22,-30]],HM=[[672,232,16,34,-28],[738,212,14,17,-30],[752,372,12,18],[818,352,18,40,-24]],HT=[[1290,215,11,20,-28],[1268,260,13,20],[1335,250,18,38,-4]];
+  fuse(S3('srlow',RFR[0],BL,HL));fuse(S3('srmid',RFR[0],BM,HM));fuse(S3('srmid',RFR[1],BM,HM));fuse(S3('srtop',RFR[1],BT,HT));
+  const ring=(g,r,cx,cy,rad,rr,z=-1.45)=>{const R=[];for(let i=0;i<32;i++){const a=i/32*Math.PI*2;R.push(r.p(cx+Math.cos(a)*rad,cy+Math.sin(a)*rad,z));}g.add(pipe(R,rr,0,true));},pent=(g,r,P,z=-1.45)=>g.add(pipe(P.map(([x,y])=>r.p(x,y,z)),.3,1.6,true));
+  {const r=RFR[1],g=S3('rain',r,BL,[[200,492,15,17],[238,488,8,14]]);[-1.45,-.55].forEach(z=>{pent(g,r,[[185,300],[300,268],[368,320],[350,430],[190,440]],z);ring(g,r,272,360,58,.3,z);ring(g,r,272,360,38,.25,z);});[[232,392],[312,340]].forEach(([x,y])=>{const b=pm(new THREE.IcosahedronGeometry(1/IN,0));b.position.copy(r.p(x,y,-2));g.add(b);});fuse(g);}
+  {const r=RFR[0],g=S3('mirror',r,BT,[[1345,385,13,26],[1375,360,8,9]]);[-1.45,-.55].forEach(z=>{pent(g,r,[[1230,180],[1370,190],[1390,300],[1290,350],[1195,265]],z);ring(g,r,1298,260,62,.25,z);});[[1254,216],[1342,216],[1254,304],[1342,304]].forEach(([x,y])=>{const b=pm(new THREE.SphereGeometry(.35/IN,8,6));b.position.copy(r.p(x,y,-1.45));g.add(b);});fuse(g);}}
+ // ---------------- EZ Tension hex ShadePlay canopies: six tensioning rafters, 3-leg support, fabric ----------------
+ const SHR=143.6,SHD=[[['212S1','212S3','212S2'],167,228],[['220S1','220S3','220S2'],175,237]];
+ SHD.forEach(([ids,top,hub])=>{const [cx,cy]=ctr(ids),w=inst('shade');w.userData.shade=true;const P2=(a,d,h)=>V3(cx+Math.cos(a)*d,cy+Math.sin(a)*d,h),rh=d=>hub-1.5-(d-5)*.4275;
+  for(let i=0;i<6;i++){const a=Math.PI/2+i*Math.PI/3;w.add(pipe([P2(a,2.4,hub-1),P2(a,6,hub-1),P2(a,SHR-1,rh(SHR-1))],.95,3));w.add(pipe([P2(a,i%2?34:46,rh(i%2?34:46)-.6),P2(a,i%2?36:48,rh(i%2?36:48)-3.8),P2(a,108,rh(108)-3.8),P2(a,112,rh(112)-.4)],.83,2));
+   const e=pm(new THREE.BoxGeometry(.4/IN,4/IN,3/IN));e.position.copy(P2(a,SHR,rh(SHR)));e.rotation.y=a;w.add(e);const e2=pm(new THREE.BoxGeometry(.4/IN,2.6/IN,2.4/IN));e2.position.copy(P2(a,SHR-9,rh(SHR-9)));e2.rotation.y=a;w.add(e2);}
+  w.add(pm(new THREE.CylinderGeometry(5.6/IN,5.6/IN,.2/IN,6),cx/IN,(hub-1.7)/IN,-cy/IN));
+  const sup=hub-51;ids.forEach((id,i)=>{const p=HP(id),q=HP(ids[(i+1)%3]),a=Math.atan2(p[1]-cy,p[0]-cx),d=Math.hypot(p[0]-cx,p[1]-cy);w.add(bar(V3(p[0],p[1],top-4),V3(p[0],p[1],rh(d)-1),2.62));
+   const e=dir2(p,q);w.add(bar(V3(p[0]+e[0]*2.6,p[1]+e[1]*2.6,sup),V3(q[0]-e[0]*2.6,q[1]-e[1]*2.6,sup),1.19));[[p,1],[q,-1]].forEach(([r,s])=>w.add(bar(V3(r[0]+e[0]*2.6*s,r[1]+e[1]*2.6*s,sup),V3(r[0]+e[0]*7*s,r[1]+e[1]*7*s,sup),1.55)));
+   const m=lerp2(p,q,.5),am=Math.atan2(m[1]-cy,m[0]-cx),dm=Math.hypot(m[0]-cx,m[1]-cy);w.add(bar(V3(m[0],m[1],sup),P2(am,46,rh(46)-1.4),1.19));w.add(bar(V3(m[0]-e[0]*2,m[1]-e[1]*2,sup),V3(m[0]+e[0]*2,m[1]+e[1]*2,sup),1.5));});
+  // canopy: straight ridges over the rafters, edges pulled in between the corners
+  const pos=[],N=10,C=[];for(let i=0;i<6;i++)C.push(Math.PI/2+i*Math.PI/3);for(let i=0;i<6;i++){const A=C[i],B=C[(i+1)%6],E=[],T2=[];for(let k=0;k<=N;k++){const t=k/N,p=lerp2([Math.cos(A)*SHR,Math.sin(A)*SHR],[Math.cos(B)*SHR,Math.sin(B)*SHR],t),pull=1-.055*4*t*(1-t);E.push(V3(cx+p[0]*pull,cy+p[1]*pull,rh(SHR)+1.6+3.2*4*t*(1-t)*.5));const q=lerp2([Math.cos(A)*9,Math.sin(A)*9],[Math.cos(B)*9,Math.sin(B)*9],t);T2.push(V3(cx+q[0],cy+q[1],hub+.4));}
+   for(let k=0;k<N;k++)[E[k],E[k+1],T2[k],E[k+1],T2[k+1],T2[k]].forEach(p=>pos.push(p.x,p.y,p.z));[V3(cx,cy,hub+.6),T2[0],T2[N]].forEach(p=>pos.push(p.x,p.y,p.z));}
+  const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));q.computeVertexNormals();w.add(new THREE.Mesh(q,PAPER));fuse(w);w.traverse(o=>{o.userData.shade=true;});});
  // =====================================================================
  // HARDWARE: every bolt set, casting, bracket and footing drawn in place.
  // Each one is a clickable spot that opens the Burke detail for that joint.
  // =====================================================================
  {
  const hwG=new THREE.Group();hwG.name='hardware';structG.add(hwG);
- const parts=[];// merged bolt / casting geometry
+ let parts=[];const partsMain=parts,partsShade=[];// merged bolt / casting geometry
  const UPV=new THREE.Vector3(0,1,0);
  const put=(geo,p,n)=>{const g=geo.index?geo.toNonIndexed():geo.clone();const Y=n.clone().normalize();const hint=Math.abs(Y.y)>.9?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0);
   const X=hint.addScaledVector(Y,-hint.dot(Y)).normalize(),Z=new THREE.Vector3().crossVectors(X,Y);g.applyMatrix4(new THREE.Matrix4().makeBasis(X,Y,Z).setPosition(p));parts.push(g);};
@@ -1085,128 +1233,109 @@ function buildDocs(){
  DECKS.forEach(([comp,name,ids,h])=>{const c=ctr(ids);ids.forEach(id=>{if(id==='36S1'||id==='MB1')return;const s=onPost(id,h,c);
   put(G_TAB,s.p.clone().addScaledVector(s.n,.15/IN).add(new THREE.Vector3(0,-1.6/IN,0)),s.n);bolt(s.p.clone().addScaledVector(s.n,.28/IN).add(new THREE.Vector3(0,-.9/IN,0)),s.n);bolt(s.p.clone().addScaledVector(s.n,.28/IN).add(new THREE.Vector3(0,-2.4/IN,0)),s.n,{washer:false});
   spot(comp,'A',name+' → post '+id,s.p.clone().add(new THREE.Vector3(0,-1.6/IN,0)).addScaledVector(s.n,.5/IN),{where:'Deck at '+h+'" · post '+id,tip:'Two screws per corner: the lower one goes in first with no washer and is left loose so the deck corner hangs on it, then the upper screw and washer go in. Tighten both after all corners are hung.'});});});
- {const c=ctr(['84C1','212S2','92C1','36S1','84C3','84C2']);const p=V3(c[0],c[1],8.1);for(let k=-2;k<=2;k++){bolt(V3(c[0]+k*9,c[1],8),UPV);}spot('hex','B','8" hex deck — center seam (Section B-B)',p,{st:[3],where:'Where the two half-hex pieces bolt together',tip:'Screw from the top, washer under the head, washer and nut underneath. 8 places on the seam.'});}
+ {const c=ctr(['84C1','212S2','92C1','36S1','84C3','84C2']);const p=V3(-113.7,-65.6,8.1);for(let k=0;k<8;k++)bolt(V3(-156+k*12.1,-65.2,6.4),new THREE.Vector3(0,0,-1));spot('hex','B','8" hex deck — center seam (Section B-B)',p,{st:[3],where:'Where the two half-hex pieces bolt together',tip:'Screw from the top, washer under the head, washer and nut underneath. 8 places on the seam.'});}
  // stubby & cap
  {const s=onPost('MB1',45,ctr(['124C1','124C4']));put(G_PLATE,s.p.clone().addScaledVector(s.n,.15/IN),s.n);bolt(s.p.clone().addScaledVector(s.n,.35/IN),s.n);
   spot('stubby','A','Monster post MB1 → formed plate',s.p,{where:'48" stubby post under the front of the 48" deck'});spot('stubby','B','Formed plate → 48" Monster deck',s.p.clone().add(new THREE.Vector3(0,3/IN,0)).addScaledVector(s.n,2/IN),{where:'Plate to deck'});}
  {const [x,y]=HP('36S1');bolt(V3(x,y,8.3),UPV);spot('postcap','A','Stubby post cap 36S1',V3(x,y,8.4),{where:'Center of the 8" hex deck — cap flush with the deck'});}
- // ---------- 2. closure plates (Section A-A) ----------
- [['212S3','212S2',16,24],['92C1','212S2',8,16],['108C1','88C1',16,24],['92C2','88C1',8,16],['124C5','220S2',40,48]].forEach(([a,b,lo,hi])=>{const f=frame(HP(a),HP(b));f.g.updateMatrixWorld(true);const L=f.L;
-  [lo,hi].forEach(hh=>[L*.3,L*.7].forEach(u=>bolt(f.lp(u,-1.5,hh+.05),UPV)));spot('closure','–','8" closure plate '+a+'–'+b+' ('+lo+'"→'+hi+'")',f.lp(L/2,0,(lo+hi)/2),{st:[0,1],where:'Between the '+lo+'" and '+hi+'" decks',tip:'Nuts go directly under the platforms.'});});
- // ---------- 3. enclosures & barriers on castings (Detail A posts, B platform, C panel) ----------
- const ENC=[['unitary','Unitary enclosure','124C1','124C2',C48,48],['unitary','Unitary enclosure','124C4','124C3',C48,48],['unitary','Unitary enclosure','212S1','212S2',C24,24],['unitary','Unitary enclosure','220S1','220S3',CR48,48],['unitary','Unitary enclosure','124C6','220S2',CR40,40],['offset','Offset enclosure','212S3','92C1',C16,16],['evobar','Evolution barrier','92C2','108C1',CSQ,16]];
- ENC.forEach(([comp,name,a,b,c,h])=>{const A=HP(a),B=HP(b);[[a,B],[b,A]].forEach(([id,to])=>{[h+4,h+35].forEach(hh=>{const s=onPost(id,hh,to);put(G_CAST,s.p.clone().addScaledVector(s.n,.55/IN),s.n);bolt(s.p.clone().addScaledVector(s.t,1.4/IN).addScaledVector(s.n,.2/IN),s.t);rivet(s.p.clone().addScaledVector(s.n,1.1/IN),s.n);});
-   const s=onPost(id,h+20,to);spot(comp,'A',name+' castings → post '+id,s.p.clone().addScaledVector(s.n,.8/IN).add(new THREE.Vector3(0,-16/IN,0)),{where:name+' at '+h+'" deck, '+a+'–'+b});spot(comp,'A',name+' top casting → post '+id,s.p.clone().addScaledVector(s.n,.8/IN).add(new THREE.Vector3(0,15/IN,0)),{where:name+' at '+h+'" deck, '+a+'–'+b});});
-  const f=frame(A,B,c);const L=f.L;[L*.3,L*.7].forEach(u=>bolt(f.lp(u,-.8,h+.05),UPV));spot(comp,'B',name+' → platform ('+a+'–'+b+')',f.lp(L/2,-.5,h+1.5),{where:'Bottom of the '+name.toLowerCase()+' to the '+h+'" deck'});
-  spot(comp,'C',name+' infill panel ('+a+'–'+b+')',f.lp(L/2,.4,h+24),{where:'Panel goes on the side away from the platform'});});
- // ---------- 4. activity panels on flat-panel castings ----------
- const PAN=[['piston','Piston panel','84C1','212S2',CHX,8,[['A','castings → posts',null,'post'],['–','panel → platform (Section B-B)',[2],'plat'],['–','cam spinner, knob & bronze bearing',[3,4],'face']]],
-  ['bee','Bee panel','84C3','84C4',[-66,-66],8,[['A','castings → posts',null,'post'],['–','panel → platform (Section B-B)',[1],'plat'],['–','bumble bees on standoffs (Section C-C)',[3],'face']]],
-  ['collision','Collision panel','92C1','92C2',[-66,-66],8,[['A','casting brackets & 1.315" tube',null,'post'],['C','side filler castings',null,'post2'],['–','mounting plate → platform (Section B-B)',[0,5],'plat']]],
-  ['gear','Gear panel','124C5','220S1',CR48b,48,[['A','castings → posts',null,'post'],['B','panel → platform',null,'plat']]]];
- PAN.forEach(([comp,name,a,b,c,h,dets])=>{const A=HP(a),B=HP(b);const f=frame(A,B,c);const L=f.L;const out=f.lp(0,1,0).sub(f.lp(0,0,0));
-  [[a,B],[b,A]].forEach(([id,to])=>[h+6,h+32].forEach(hh=>{const s=onPost(id,hh,to);put(G_CAST,s.p.clone().addScaledVector(s.n,.55/IN),s.n);bolt(s.p.clone().addScaledVector(s.t,1.4/IN).addScaledVector(s.n,.2/IN),s.t);bolt(s.p.clone().addScaledVector(s.n,1.4/IN),out);}));
-  [L*.3,L*.7].forEach(u=>bolt(f.lp(u,-.8,h+.05),UPV));
-  dets.forEach(([d,lab,st,w])=>{const p=w==='post'?onPost(a,h+19,B).p:w==='post2'?onPost(b,h+19,A).p:w==='plat'?f.lp(L/2,-.5,h+1.5):f.lp(L/2,1,h+22);spot(comp,d,name+' — '+lab,p,{st:st||undefined,where:name+' on the '+h+'" deck, '+a+'–'+b});});});
- // reach panels on panel mounting brackets
- [['car','Car reach panel','84C1','84C2',CHX,31],['maze','Maze reach panel','84C4','88C1',[-66,-66],31],['beereach','Bee reach panel','124C5','220S1',CR48b,22]].forEach(([comp,name,a,b,c,h0])=>{const A=HP(a),B=HP(b);
-  [[a,B],[b,A]].forEach(([id,to])=>{const s=onPost(id,h0+6,to);put(G_CAST,s.p.clone().addScaledVector(s.n,.55/IN),s.n);bolt(s.p.clone().addScaledVector(s.t,1.4/IN).addScaledVector(s.n,.2/IN),s.t);
-   spot(comp,'–',name+' mounting bracket → post '+id,s.p.clone().addScaledVector(s.n,1/IN),{st:comp==='maze'?[0,1]:[0,1],where:name+', '+a+'–'+b+', '+h0+'" up'});});
-  const f=frame(A,B,c);spot(comp,'–',name+' — knobs & parts on the panel',f.lp(f.L*.55,1.6,h0+6),{st:comp==='car'?[2,3,4]:comp==='beereach'?[2]:[2]});});
- // grab bars beside the rung ladder
- ['212S1','212S2'].forEach(id=>{const m2=lerp2(HP('212S1'),HP('212S2'),.5),s=onPost(id,30,[2*m2[0]-C24[0],2*m2[1]-C24[1]]);const o=s.p.clone().addScaledVector(s.n,3.2/IN);
-  grp('grab').add(bent([s.p.clone().add(new THREE.Vector3(0,0,0)),o.clone(),o.clone().add(new THREE.Vector3(0,20/IN,0)),s.p.clone().add(new THREE.Vector3(0,20/IN,0))],.66,24));
-  bolt(s.p.clone().addScaledVector(s.t,1/IN),s.t);bolt(s.p.clone().addScaledVector(s.t,1/IN).add(new THREE.Vector3(0,20/IN,0)),s.t);
-  spot('grab','–','Grab bar → post '+id,o.clone().add(new THREE.Vector3(0,10/IN,0)),{st:[0],where:'Beside the rung ladder',check:'Spot read off the component view (item 2) — check on the drawing.'});});
+ // straight-bracket / flat-panel casting: tall flange on the post, two cap screws, boss for the tube
+ const G_FL=new THREE.BoxGeometry(5.8/IN,.55/IN,1.9/IN),G_BOSS=new THREE.CylinderGeometry(.95/IN,1.15/IN,1.7/IN,14);
+ const castAt=(id,h,to,o={})=>{const s=onPost(id,h,to);const up=v=>new THREE.Vector3(0,v/IN,0);put(G_FL,s.p.clone().addScaledVector(s.n,.28/IN),s.n);if(!o.flat)put(G_BOSS,s.p.clone().addScaledVector(s.n,1.3/IN),s.n);[2.1,-2.1].forEach(v=>bolt(s.p.clone().addScaledVector(s.n,.56/IN).add(up(v)),s.n));if(o.rivet!==false&&!o.flat)rivet(s.p.clone().addScaledVector(s.n,1.5/IN).add(up(1.05)),new THREE.Vector3(0,1,0));return s.p.clone().addScaledVector(s.n,1/IN);};
+ const out=f=>f.lp(0,1,0).sub(f.lp(0,0,0));
+ // ---------- 2. closure plates (Section A-A): 4 bolts top, 4 bottom ----------
+ CLOS.forEach(([a,b,lo,hi])=>{const f=frame(HP(a),HP(b)),L=f.L,n=out(f);[.17,.39,.61,.83].forEach(t=>[lo-.9,hi-1.5].forEach(h=>bolt(f.lp(L*t,.15,h),n)));spot('closure','–','8" closure plate '+a+'–'+b+' ('+lo+'"→'+hi+'")',f.lp(L/2,.2,(lo+hi)/2),{st:[0,1],where:'Between the '+lo+'" and '+hi+'" decks'+(a==='88C1'&&b==='108C2'?' (crescent to 24" split square)':''),tip:'Four bolts along the top, four along the bottom. Nuts go directly under the platforms.'});});
+ {const f=frame(HP('108C1'),HP('88C1')),L=f.L,n=out(f);[.12,.28,.42,.58,.72,.88].forEach(t=>[15.2,22.5].forEach(h=>bolt(f.lp(L*t,.15,h),n)));spot('splitsq','B','8" closure plate, split square (108C1–88C1)',f.lp(L*.3,.2,19),{where:'Down the middle of the split square, 16" side to 24" side',tip:'This is its own part (007-1753), longer than the five ellipse closure plates.'});}
+ // ---------- 3. enclosures & barrier: one casting per post at 37 9/16", feet bolted from under the deck ----------
+ const ENC=[['unitary','Unitary enclosure','124C1','124C2',C48,48,1],['unitary','Unitary enclosure','124C4','124C3',C48,48,1],['unitary','Unitary enclosure','212S1','212S2',C24,24,1],['unitary','Unitary enclosure','220S1','220S3',CR48,48,0],['unitary','Unitary enclosure','124C6','220S2',CR40,40,0],['offset','Offset enclosure','212S3','92C1',C16,16,1],['evobar','Evolution barrier','92C2','108C1',CSQ,16,0]];
+ ENC.forEach(([comp,name,a,b,c,h,rt])=>{const A=HP(a),B=HP(b),f=frame(A,B,c),L=f.L;(comp==='offset'?[[b,A]]:[[a,B],[b,A]]).forEach(([id,to])=>spot(comp,'A',name+' casting → post '+id,castAt(id,h+37.56,to),{where:name+' at '+h+'" deck, '+a+'–'+b+' · casting 37 9/16" above the deck'}));
+  const X=x=>(rt?48-x:x)*L/48;const feet=comp==='unitary'?[7.6,15.9,32.2,40.4]:comp==='offset'?[16,40.5]:[7.6,40.4];feet.forEach((u,i)=>{const p=f.lp(X(u),0,h-3.05);bolt(p,new THREE.Vector3(0,-1,0));if(comp!=='unitary'||i===1||i===2)spot(comp,'B',name+' foot → platform ('+a+'–'+b+')',f.lp(X(u),0,h+.8),{where:'Screw and washer come up from under the '+h+'" deck into the foot'});});
+  const pb=comp==='unitary'?[[7.8,35.5],[13.8,25.6],[7.8,13.4],[11.8,3.8]]:comp==='offset'?[[27.6,35],[31.8,27],[21.2,20.6],[33.6,11.3],[20,3.8]]:[[7,31.4],[14.8,36.6],[15.6,20.5],[7.1,11.7],[16.4,5.2]];const n=out(f);pb.forEach(([u,v])=>bolt(f.lp(X(u),1.34,h+v),n,{washer:false}));
+  spot(comp,'C',name+' panel ('+a+'–'+b+')',f.lp(X(comp==='offset'?27:11),1.5,h+(comp==='evobar'?24:20)),{where:'HDPE panel goes on the side away from the platform'});});
+ // ---------- 4. activity panels ----------
+ const PAN=[['piston','Piston panel','84C1','212S2',CHX,8,[['A','casting → post',null,'post'],['–','panel → platform (Section B-B)',[2],'plat'],['–','cam spinner, knob & bronze bearing',[3,4],'cam']]],
+  ['bee','Bee panel','84C3','84C4',[-66,-66],8,[['A','casting → post',null,'post'],['–','panel → platform (Section B-B)',[1],'plat'],['–','bumble bees on standoffs (Section C-C)',[3],'face']]],
+  ['gear','Gear panel','124C5','220S1',CR48b,48,[['A','casting → post',null,'post'],['B','panel → platform',null,'plat']]]];
+ PAN.forEach(([comp,name,a,b,c,h,dets])=>{const A=HP(a),B=HP(b),f=frame(A,B,c),L=f.L,n=out(f);const cp=[[a,B],[b,A]].map(([id,to])=>castAt(id,h+37.56,to,{flat:true}));[5.4,L-5.4].forEach(u=>bolt(f.lp(u,1.13,h+37.4),n,{washer:false}));[.15,.38,.62,.85].forEach(t=>bolt(f.lp(4.3+(L-8.6)*t,1.13,h-1.4),n));
+  dets.forEach(([d,lab,st,w])=>{if(w==='post'){[a,b].forEach((id,i)=>spot(comp,d,name+' '+lab+' '+id,cp[i],{st:st||undefined,where:name+' on the '+h+'" deck, '+a+'–'+b+' · casting 37 9/16" above the deck'}));return;}const p=w==='plat'?f.lp(L/2,1.2,h-1.4):w==='cam'?f.lp(L-22.2,-1.6,h+15.5):f.lp(L/2+11,1.6,h+26);spot(comp,d,name+' — '+lab,p,{st:st||undefined,where:name+' on the '+h+'" deck, '+a+'–'+b});});});
+ {const A=HP('92C1'),B=HP('92C2'),f=frame(A,B,[-66,-66]),L=f.L,n=out(f);[['92C1',B],['92C2',A]].forEach(([id,to])=>{spot('collision','A','Collision panel casting → post '+id,castAt(id,45.69,to),{where:'Casting and 1.315" × 42 1/2" tube through the top of the panel'});const s=onPost(id,26,to);[-14.5,14.5].forEach(v=>bolt(s.p.clone().addScaledVector(s.n,.5/IN).add(new THREE.Vector3(0,v/IN,0)),s.n));spot('collision','C','Side filler casting → post '+id,s.p.clone().addScaledVector(s.n,1/IN),{where:'Long filler strip, one on each post, screw top and bottom'});});
+  [18.6,29.4].forEach(u=>bolt(f.lp(u,.56,6.5),n));spot('collision','–','Collision panel mounting plate → platform (Section B-B)',f.lp(L/2,.7,6.6),{st:[0,5],where:'24" plate under the panel, on the face of the 8" deck'});}
+ [['car','Car reach panel','84C1','84C2',CHX,31],['maze','Maze reach panel','84C4','88C1',[-66,-66],31],['beereach','Bee reach panel','124C5','220S1',CR48b,23]].forEach(([comp,name,a,b,c,h0])=>{const A=HP(a),B=HP(b),f=frame(A,B,c),L=f.L,n=out(f);
+  [[a,B],[b,A]].forEach(([id,to])=>{const s=onPost(id,h0+7.1,to);put(G_FL,s.p.clone().addScaledVector(s.n,.15/IN),s.n);[2.9,-2.9].forEach(v=>bolt(s.p.clone().addScaledVector(s.n,.4/IN).add(new THREE.Vector3(0,v*.8/IN,0)),s.n));spot(comp,'–',name+' mounting bracket → post '+id,s.p.clone().addScaledVector(s.n,1/IN),{st:[0,1],where:name+', '+a+'–'+b+' · panel bottom at '+h0+'"'});});
+  [5.1,L-5.1].forEach(u=>[4.7,9.4].forEach(v=>bolt(f.lp(u,.38,h0+v),n,{washer:false})));spot(comp,'–',name+' — '+(comp==='car'?'steering wheel, lever & knobs':comp==='maze'?'panel bolts':'bumble bees'),f.lp(comp==='car'?L-24:comp==='maze'?L-5.1:29.3,comp==='beereach'?1.4:-1.6,h0+5.8),{st:comp==='car'?[2,3,4]:[2],where:comp==='car'?'Wheel faces the deck':''});});
+ [['84C1','84C2',CHX],['84C4','88C1',[-66,-66]]].forEach(([a,b,c])=>{const f=frame(HP(a),HP(b),c),L=f.L,n=out(f);[.16,.39,.61,.84].forEach(t=>bolt(f.lp(L*t,1.18,6.6),n));spot('rollguard','–','Platform roll guard → 8" deck ('+a+'–'+b+')',f.lp(L/2,1.3,8),{st:[0],where:'On the face of the deck, under the '+(a==='84C1'?'car':'maze')+' panel',tip:'Center it between the posts. Four bolts, nuts on the inside.'});});
+ // grab bar: one, on 212S2
+ {const id=GRB.id,m2=lerp2(HP('212S1'),HP('212S2'),.5),s=onPost(id,GRB.h0,[2*m2[0]-C24[0],2*m2[1]-C24[1]]),H=GRB.h1-GRB.h0,up=v=>new THREE.Vector3(0,v/IN,0),q=(v,o)=>s.p.clone().add(up(v)).addScaledVector(s.n,o/IN);
+  const g=inst('grab');g.add(pipe([q(0,.2),q(1,2.6),q(H-3.4,2.6),q(H,.2)],.51,2));fuse(g);[0,H].forEach(v=>{put(new THREE.BoxGeometry(3/IN,.2/IN,1.5/IN),q(v+(v?.9:-.9),.12),s.n);bolt(q(v+(v?1.6:-1.6),.22),s.n);});
+  spot('grab','–','Grab bar → post '+id,q(H/2,3),{st:[0],where:'One grab bar, beside the rung ladder',check:'Burke\'s component view (item 2) points here but gives no height. Use the pre-drilled inserts in the post.'});}
  // ---------- 5. slides ----------
- {const ex=[8,6,3],sup=[7,5,4],sx=[-162,-138,-114],nm=['left','middle','right'];
-  ex.forEach((e,i)=>{const end=HP(e),st=[sx[i],158];const [dx,dy,L0]=dir2(st,end),tot=L0+14,hf=f=>48+(7-48)*ease((f-.06)/.78);const at=f=>V3(st[0]+dx*f*tot,st[1]+dy*f*tot,hf(f));
-   [-1,1].forEach(sd=>{const p=V3(st[0]-dy*sd*11,st[1]+dx*sd*11,48.5);bolt(p,UPV);});spot('viper','B','Viper '+nm[i]+' chute → 48" platform',V3(st[0],st[1],49),{where:'Slide entrance on the deck edge'});
-   [.32,.55].forEach(f=>{const p=at(f);[-1,1].forEach(sd=>bolt(p.clone().add(new THREE.Vector3(-dy*sd*10.6/IN,-1/IN,-dx*sd*10.6/IN)),new THREE.Vector3(-dy*sd,0,-dx*sd)));});
-   spot('viper','C, D','Viper '+nm[i]+' chute — section joint',at(.44),{where:'Chute sections bolt together in the order on the chart'});
-   const sp=HP(sup[i]);put(G_FOOT,V3(sp[0],sp[1],.2),UPV);spot('viper','–','Viper '+nm[i]+' mid support — footing (hole '+sup[i]+')',V3(sp[0],sp[1],3),{st:[0],foot:'support'});
-   put(G_FOOT,V3(end[0],end[1],.2),UPV);spot('viper','B','Viper '+nm[i]+' exit support — footing (hole '+e+')',V3(end[0],end[1],3),{foot:'support',tip:'Exit support sits on spacers in the bottom of the footing hole.'});});
-  ['124C1','124C4'].forEach(id=>{const s=onPost(id,80,HP(id==='124C1'?'124C4':'124C1'));put(G_CAST,s.p.clone().addScaledVector(s.n,.55/IN),s.n);bolt(s.p.clone().addScaledVector(s.n,1.2/IN),s.n);rivet(s.p.clone().addScaledVector(s.t,1.3/IN).addScaledVector(s.n,.6/IN),s.t);
-   spot('viper','A','Triple slide hood bracket → post '+id,s.p.clone().addScaledVector(s.n,1/IN),{where:'Hood mount on the 90" tube across the hood'});});}
- {const a=HP('220S3'),b=HP('220S2');const ends=[HP(21),HP(19)];[.25,.75].forEach((t,i)=>{const st=lerp2(a,b,t);[-1,1].forEach(sd=>bolt(V3(st[0]+sd*12,st[1],48.5),UPV));spot('luge','D','Luge '+(i?'right':'left')+' slide → 48" platform',V3(st[0],st[1],49),{where:'Slide flush and tight to the platform'});
-   put(G_FOOT,V3(ends[i][0],ends[i][1],.2),UPV);spot('luge','B','Luge '+(i?'right':'left')+' exit support (hole '+(i?19:21)+')',V3(ends[i][0],ends[i][1],4),{foot:'support'});});
-  const m=HP(20);put(G_FOOT,V3(m[0],m[1],.2),UPV);spot('luge','C','Luge mid support (hole 20)',V3(m[0],m[1],8),{foot:'support'});
-  ['220S3','220S2'].forEach(id=>{const s=onPost(id,78,id==='220S3'?b:a);put(G_CAST,s.p.clone().addScaledVector(s.n,.55/IN),s.n);put(G_CAST,s.p.clone().addScaledVector(s.n,.55/IN).add(new THREE.Vector3(0,-5/IN,0)),s.n);rivet(s.p.clone().addScaledVector(s.n,1.1/IN),s.n);
-   spot('luge','A','Double slide hood brackets → post '+id,s.p.clone().addScaledVector(s.n,1/IN),{where:'Two bracket castings on each post, 1.315" × 48¾" tube through the hood'});});}
+ {const nm=['left','middle','right'];[0,1,2].forEach(i=>{const f=frame(HP('124C1'),HP('124C4'),C48),uc=f.uOf(VP(i,0)[0],155.3),nn=out(f).negate();[-8,-3,3,8].forEach(du=>bolt(f.lp(uc+du,-.4,46.4),nn));spot('viper','B','Viper '+nm[i]+' chute entrance → 48" platform',f.lp(uc,-.6,46.4),{where:'Bolts go through the face of the deck into the entrance'});
+   VJ[i].forEach((d,j)=>{const T=VP3(i,d+1).sub(VP3(i,d-1)).normalize();[-11.8,-6,0,6,11.8].forEach(u=>{const c=chuteRing(i,d+1.1,1,10.6,.75);const p=VP(i,d+1.1),l=[1,0];const v=Math.abs(u)>11?4:-1.6;bolt(V3(p[0]+u*(Math.abs(u)>11?1.09:1),p[1],vbed(d+1.1)+v),T);});spot('viper','C','Viper '+nm[i]+' chute — section joint '+(j+1),VP3(i,d+.5,1),{where:(i===1?['Entrance → long straight','Long straight → universal exit']:['Entrance → straight section','Straight section → '+(i?'left':'right')+' turn',(i?'Left':'Right')+' turn → universal exit'])[j]});});
+   const s=VSUP[i],a=HP(s[0]),b=HP(s[2]);put(G_FOOT,V3(a[0],a[1],.2),UPV);spot('viper','–','Viper '+nm[i]+' mid support — footing (hole '+s[0]+')',V3(a[0],a[1],3),{st:[0],foot:'support'});put(G_FOOT,V3(b[0],b[1],.2),UPV);spot('viper','D','Viper '+nm[i]+' exit support (hole '+s[2]+')',V3(b[0],b[1],3),{foot:'support',tip:'Exit support sits on spacers in the bottom of the footing hole. Exit finishes at 7".'});});
+  const f=frame(HP('124C1'),HP('124C4'),C48),L=f.L;[['124C1',HP('124C4'),3.9],['124C4',HP('124C1'),L-3.9]].forEach(([id,to,u])=>{const s=onPost(id,84.6,to);put(G_FL,s.p.clone().addScaledVector(s.n,.2/IN),s.n);[2,-2].forEach(v=>bolt(s.p.clone().addScaledVector(s.n,.5/IN).add(new THREE.Vector3(0,v/IN,0)),s.n));bolt(f.lp(u,.9,86),UPV,{washer:false});bolt(f.lp(u,1.6,45.8),out(f));spot('viper','A','Triple slide hood brackets → post '+id,s.p.clone().addScaledVector(s.n,1/IN),{where:'Mount bracket, side bracket and the 90" tube across the hood'});});
+  [L/2-14.3,L/2+14.3].forEach((u,i)=>{[-1.5,1.5].forEach(d=>bolt(f.lp(u+d,-7.2,48.4),UPV));spot('viper','–','Double viper bracket '+(i+1)+' → deck',f.lp(u,-5.6,49),{where:'Between the chutes · leave at least 1/8" between the tube and the slide on each side'});});}
+ {const L=LF.L,n=out(LF);[-17,-7,7,17].forEach(d=>bolt(LF.lp(L/2+d,-.4,46.4),n.clone().negate()));spot('luge','D','Luge slide → 48" platform',LF.lp(L/2,1.5,49),{where:'Slide flush and tight to the platform'});
+  [21,19].forEach((h,i)=>{const e=HP(h);put(G_FOOT,V3(e[0],e[1],.2),UPV);spot('luge','B','Luge '+(i?'right':'left')+' exit support (hole '+h+')',V3(e[0],e[1],3),{foot:'support'});});const m=HP(20);put(G_FOOT,V3(m[0],m[1],.2),UPV);spot('luge','C','Luge mid support (hole 20)',V3(m[0],m[1],8),{foot:'support'});
+  ['220S3','220S2'].forEach(id=>{const to=HP(id==='220S3'?'220S2':'220S3');const p1=castAt(id,85.56,to),p2=castAt(id,75.19,to);spot('luge','A','Double slide hood castings → post '+id,p1.lerp(p2,.5),{where:'Two castings on each post, 37 9/16" and 27 3/16" above the deck'});});}
  // ---------- 6. climbers, ladders, tunnel ----------
- {const e1=HP('124C1'),e2=HP('124C2'),M0=lerp2(e1,e2,.5);[-1,1].forEach(sd=>bolt(V3(M0[0]+sd*8,M0[1],48.5),UPV));spot('manitou','–','Manitou bracket → back of 48" platform (Section A-A)',V3(M0[0],M0[1],49),{st:[0,4],where:'48" MANITOU BRACKET on the deck'});
-  [1,2].forEach(h=>{const [x,y]=HP(h);put(G_CAST,V3(x,y,5),new THREE.Vector3(0,0,1));bolt(V3(x,y+1.2,5),new THREE.Vector3(0,0,-1));put(G_FOOT,V3(x,y,.2),UPV);spot('manitou','B','Manitou U bracket & footing tube (hole '+h+')',V3(x,y,5),{foot:'support',where:'1.90" × 8 GA U bracket, 1.9" OD × 32 1/16" footing tube'});});}
- ['124C4','124C3'].forEach(id=>{const to=HP(id==='124C4'?'124C3':'124C4');[10.3,25.5].forEach(h=>{const s=onPost(id,h,to);bolt(s.p.clone().addScaledVector(s.n,.3/IN),s.n);});spot('branch','A','Tree branch climber → post '+id,onPost(id,18,to).p,{where:'Branches at 10" and 25" up'});});
- {const f=frame(HP('212S1'),HP('212S2'),C24);[9,10].forEach(h=>{const [x,y]=HP(h);const u=f.uOf(x,y);bolt(f.lp(u,1,24.5),UPV,{nut:true});put(G_FOOT,V3(x,y,.2),UPV);spot('rung','–','Rung ladder footing (hole '+h+')',V3(x,y,3),{st:[0],foot:'support'});});
-  const u=f.uOf(...lerp2(HP(9),HP(10),.5));spot('rung','A','Rung ladder → 24" platform',f.lp(u,1,25),{where:'Top of the rails to the deck edge'});}
- {const path=t=>V3(-138,111-90*t,48-24*ease(t));
-  [['124C2','124C3',48,[-138,114]],['212S1','212S3',24,[-138,18]]].forEach(([a,b,h,pt])=>{[a,b].forEach(id=>{const s=onPost(id,h+20,pt);put(G_CAST,s.p.clone().addScaledVector(s.n,.55/IN),s.n);bolt(s.p.clone().addScaledVector(s.n,1.2/IN),s.n);spot('tunnel','A','Tunnel flat panel casting → post '+id,s.p.clone().addScaledVector(s.n,1/IN),{where:'Entrance panel castings, '+h+'" deck'});});
-   bolt(V3(pt[0]-10,pt[1],h+.5),UPV);bolt(V3(pt[0]+10,pt[1],h+.5),UPV);spot('tunnel','B','Tunnel entrance panel → '+h+'" platform',V3(pt[0],pt[1],h+2),{where:'Barrel-nut recesses face the platform side'});});
-  [.04,.96].forEach(t=>{const p=path(t);[-1,1].forEach(sd=>bolt(p.clone().add(new THREE.Vector3(sd*16.5/IN,14/IN,0)),new THREE.Vector3(sd,0,0)));spot('tunnel','C','Rotomold tunnel → entrance panel',p.clone().add(new THREE.Vector3(0,30/IN,0)),{where:t<.5?'Top end, 48" deck':'Bottom end, 24" deck'});});
-  {const p=path(.5);[-1,1].forEach(sd=>bolt(p.clone().add(new THREE.Vector3(sd*16.2/IN,13/IN,0)),new THREE.Vector3(sd,0,0)));spot('tunnel','–','Tunnel to tunnel connection (spacers & trim plates)',p.clone().add(new THREE.Vector3(0,31/IN,0)),{st:[4]});
-   spot('tunnel','E','Tunnel window panels',path(.3).add(new THREE.Vector3(17/IN,15/IN,0)));spot('tunnel','F','Tunnel step panels (pre-drill dimples 9/16")',path(.7).add(new THREE.Vector3(0,2/IN,0)));}}
- {const e0=lerp2(HP('212S3'),HP('92C1'),.5),post=HP('112C1');
-  bolt(V3(e0[0],e0[1],16.4),UPV);spot('pathway','F','Pathway platform bracket → 16" platform',V3(e0[0],e0[1],15),{where:'PLATFORM BRACKET, PATHWAY LINK, LEFT'});
-  spot('pathway','G','Pathway belt left end → platform bracket',V3(e0[0],e0[1]-4,13),{where:'Belt spacers in the holes, 8" × 3" plate on top'});
-  const s=onPost('112C1',6,e0);put(G_CAST,s.p.clone().addScaledVector(s.n,.55/IN),s.n);bolt(s.p.clone().addScaledVector(s.n,1.2/IN),s.n);
-  spot('pathway','A','Step mounting bracket → post 112C1',s.p.clone().addScaledVector(s.n,1/IN),{where:'Low on post 112C1'});
-  spot('pathway','B','Pathway belt right end — plates',V3(post[0]-6,post[1]-6,9.5),{where:'18 15/16" × 11 1/2" plate + 8" × 3" plate through the belt'});
-  spot('pathway','C','Plate & belt → step bracket (landing panel)',V3(post[0]-8,post[1]-2,7),{where:'Through the PATHWAY LINK LANDING PANEL'});
-  [[11,12],[12,14],[13,10]].forEach(([h,hh],i)=>{const [x,y]=HP(h);put(G_FOOT,V3(x,y,.2),UPV);bolt(V3(x+5,y,hh+1.2),UPV);bolt(V3(x-5,y,hh+1.2),UPV);spot('pathway','D','Pathway step '+(i+1)+' (hole '+h+')',V3(x,y,hh+2),{where:'Belt to STEP SUPPORT and STEP PANEL',foot:'support'});});
-  ['212S3','92C1'].forEach(id=>{const s=onPost(id,37.75,post);put(G_CAST,s.p.clone().addScaledVector(s.n,.55/IN),s.n);spot('pathway','E','Rope yoke bracket → post '+id,s.p.clone().addScaledVector(s.n,1/IN),{where:'ROPE ASSEMBLY, TAB TO TAB, 89 1/16"'});});}
- {const a=HP('112C1'),b=HP('112C2');const [dx,dy,L]=dir2(a,b),m0=lerp2(a,b,.5);
-  spot('niche','A','Niche top arched beam — crossbar',V3(m0[0],m0[1],79));
-  [-1,1].forEach(s=>{const hi=V3(m0[0]+dx*s*20,m0[1]+dy*s*20,68+12*Math.sin(Math.PI*(.5+s*20/L)));bolt(hi.clone().add(new THREE.Vector3(0,-1/IN,0)),new THREE.Vector3(dx,0,-dy));spot('niche','G','Niche upper chain → arched beam tab',hi);});
-  spot('niche','B','Niche formed plates (window, pattern, top)',V3(m0[0],m0[1],47.5));spot('niche','C','Niche lower plates, bottom belt & bracket',V3(m0[0],m0[1],17));
-  [-1,1].forEach(s=>spot('niche','E, F','Niche frame panels — '+(s<0?'112C1':'112C2')+' end',V3(m0[0]+dx*s*29,m0[1]+dy*s*29,32)));
-  [14,15].forEach(h=>{const [x,y]=HP(h);put(G_FOOT,V3(x,y,.2),UPV);spot('niche','H, I','Niche lower chain anchor (hole '+h+')',V3(x,y,2),{foot:'support'});});}
- {const A1=HP('108C1'),A2=HP('108C2'),B1=HP('124C5'),B2=HP('124C6');const at=(t,s,lift=0)=>{const a=lerp2(A1,A2,s),b=lerp2(B1,B2,s),p=lerp2(a,b,t);return V3(p[0],p[1],24+16*t+lift);};
-  [[0,'24" split square'],[1,'40" triangle']].forEach(([t,n])=>{[.3,.7].forEach(s=>bolt(at(t,s,.4),UPV));spot('terrex','A','Terrex climber surface → '+n,at(t,.5,1),{where:'Centered between the posts'});});
-  [.05,.95].forEach(s=>{[.25,.5,.75].forEach(t=>bolt(at(t,s,2),new THREE.Vector3(0,1,0)));spot('terrex','B','Terrex side rail → climber surface',at(.5,s,2));spot('terrex','F','Terrex side barrier → barrier "0374"',at(.5,s,24));
-   [0,1].forEach(t=>spot('terrex','E','Barrier "0374" → platform',at(t,s,3)));});
-  spot('terrex','C','Terrex step panels → climber surface',at(.42,.5,2));
-  [['108C1',24,B1],['108C2',24,B2],['124C5',40,A1],['124C6',40,A2]].forEach(([id,h,to])=>{const s=onPost(id,h+30,to);put(G_CAST,s.p.clone().addScaledVector(s.n,.55/IN),s.n);rivet(s.p.clone().addScaledVector(s.n,1.1/IN),s.n);spot('terrex','D','Terrex casting → post '+id,s.p.clone().addScaledVector(s.n,1/IN),{where:'Sleeve barrier "0374" 47 3/16" fully into the casting, then rivet'});});}
- {const [x,y]=HP(18);const f=frame(HP('124C6'),HP('220S2'),CR40),u=f.uOf(x,y);bolt(f.lp(u,1,40.4),UPV);bolt(f.lp(u+4,1,40.4),UPV);spot('leaf','A','Leaf climber weldment → 40" platform',f.lp(u,1,41));
-  [[12,-6],[23,6],[33,-6]].forEach(([h,du],i)=>{bolt(f.lp(u+du,5,h+1.3),UPV);spot('leaf','B','Leaf step '+(i+1)+' → climber',f.lp(u+du,5,h+1.5));});put(G_FOOT,V3(x,y,.2),UPV);spot('leaf','–','Leaf climber footing (hole 18)',V3(x,y,3),{st:[0],foot:'support'});}
- {const e=frame(HP('220S1'),HP('220S3'),CR48);const h22=HP(22),h23=HP(23),mid=lerp2(h22,h23,.5);const pTop=e.lp(e.uOf(...mid),1,47),pBot=V3(mid[0],mid[1]+4,4);
-  [-8,8].forEach(d=>bolt(pTop.clone().add(new THREE.Vector3(d/IN,-1.4/IN,0)),new THREE.Vector3(0,-1,0)));spot('formis','A','Formis formed plate → underside of 48" platform',pTop.clone().add(new THREE.Vector3(0,-1.5/IN,0)),{where:'Plate on the interior underside — the "56" should not show'});
-  spot('formis','B','Formis plate + supports + panel 1',pTop.clone().lerp(pBot,.12));spot('formis','C','Formis panel 2 → supports',pTop.clone().lerp(pBot,.55));
-  [.25,.7].forEach(t=>spot('formis','D','Formis hand grip (concave side up)',pTop.clone().lerp(pBot,t).add(new THREE.Vector3(6/IN,2/IN,0))));
-  [[22,h22],[23,h23]].forEach(([n,[x,y]])=>{put(G_FOOT,V3(x,y,.2),UPV);spot('formis','–','Formis support footing (hole '+n+')',V3(x,y,3),{st:[4],foot:'support'});});}
- {const f=frame(HP('88C1'),HP('108C2'),CSQ);const L=f.L;[['88C1',HP('108C2')],['108C2',HP('88C1')]].forEach(([id,to])=>{const s=onPost(id,25,to);put(G_CAST,s.p.clone().addScaledVector(s.n,.55/IN),s.n);bolt(s.p.clone().addScaledVector(s.n,1.2/IN),s.n);spot('cresc','–','Hillside slide entrance platform → post '+id,s.p.clone().addScaledVector(s.n,1/IN),{st:[0]});});
-  [.35,.65].forEach(t=>bolt(f.lp(L*t,14,16.3),UPV));spot('cresc','B','Crescent deck → entrance platform',f.lp(L/2,14,17));}
- {const [x,y]=HP(24);put(G_FOOT,V3(x,y,.2),UPV);spot('bean','–','Lil Novo bean step footing (hole 24)',V3(x,y,3),{st:[0],foot:'support'});spot('bean','–','Bean seat panel → seat frame (Loctite)',V3(x,y,9),{st:[1]});}
+ {const uc=24.05*MF.L/48,n=out(MF);[-3.6,3.6].forEach(d=>bolt(MF.lp(uc+d,.1,46.6),n));spot('manitou','–','Manitou bracket → back of 48" platform (Section A-A)',MF.lp(uc,.8,47.6),{st:[0,4],where:'48" MANITOU BRACKET, behind the face of the platform'});
+  [1,2].forEach(h=>{const [x,y]=HP(h);put(new THREE.BoxGeometry(2.6/IN,2.2/IN,2.4/IN),V3(x,y,4.4),n);bolt(V3(x,y,4.2).addScaledVector(n,1.2/IN),n);put(G_FOOT,V3(x,y,.2),UPV);spot('manitou','B','Manitou U bracket & footing tube (hole '+h+')',V3(x,y,4.6),{foot:'support',where:'1.90" × 8 GA U bracket, 1.9" OD × 32 1/16" footing tube',tip:'Keep the bracket-to-tube bolt loose until the tube is turned into position in the hole.'});});}
+ {const f=frame(HP('124C4'),HP('124C3'),C48);[['124C3','124C4',1],['124C4','124C3',0]].forEach(([id,o,l])=>{const left=f.uOf(...HP(id))<24;(left?[7.9,25.7,39.1]:[21.4,8.1,39.1]).forEach((h,i)=>{const s=onPost(id,h,HP(o));[1.4,-1.4].forEach(v=>bolt(s.p.clone().addScaledVector(s.n,.35/IN).add(new THREE.Vector3(0,v/IN,0)),s.n));spot('branch','A','Tree branch climber plate '+(i+1)+' → post '+id,s.p.clone().addScaledVector(s.n,.8/IN),{where:'6 plates in all, 3 on each post'});});});}
+ {const f=frame(HP('212S1'),HP('212S2'),C24),n=out(f);[9,10].forEach(h=>{const [x,y]=HP(h);put(G_FOOT,V3(x,y,.2),UPV);spot('rung','–','Rung ladder footing (hole '+h+')',V3(x,y,3),{st:[0],foot:'support'});});[.2,.4,.6,.8].forEach(t=>bolt(f.lp(f.L*t,.62,22.7),n));spot('rung','A','Rung ladder plate → 24" platform',f.lp(f.L/2,.8,22.7),{where:'Ladder plate on the face of the deck, 4 bolts'});}
+ {[['124C2','124C3',48,C48],['212S1','212S3',24,C24]].forEach(([a,b,h,c],k)=>{const f=frame(HP(a),HP(b),c),L=f.L,n=out(f);[[a,HP(b)],[b,HP(a)]].forEach(([id,to])=>spot('tunnel','A','Tunnel entrance panel casting → post '+id,castAt(id,h+37.56,to,{flat:true}),{where:(k?'Level':'Decline')+' entrance panel, '+h+'" deck'}));[.2,.4,.6,.8].forEach(t=>bolt(f.lp(L*t,1.98,h+1),n,{washer:false}));spot('tunnel','B','Tunnel entrance panel → '+h+'" platform',f.lp(L*.2,2.2,h+1.2),{where:'Barrel-nut recesses face the platform side'});
+   const r=tring(k?93.8:2.2),y=TA(k?92.6:3.4);[1,-1].forEach(s=>r.forEach(([x,v])=>bolt(V3(TC+s*(x+.6),y,v),new THREE.Vector3(s,0,0),{washer:false})));spot('tunnel','C','Rotomold tunnel → entrance panel',V3(TC,y,r[0][1]+1),{where:k?'Bottom end, 24" deck':'Top end, 48" deck',tip:'3/4" bolts through the metal trim plate, 1/2" bolts where it is plastic only.'});});
+  const r=tring(48);spot('tunnel','–','Tunnel to tunnel connection (spacers & trim plates)',V3(TC,TA(48),r[0][1]+2),{st:[4]});[1,-1].forEach(s=>r.forEach(([x,v],i)=>{const q=r[(i+1)%4];if(i<3)[0,.5].forEach(t=>bolt(V3(TC+s*(x+(q[0]-x)*t+1.7),TA(48),v+(q[1]-v)*t),new THREE.Vector3(s,0,0),{nut:true}));}));
+  [[24,1],[72,1],[24,-1],[72,-1]].forEach(([a,s])=>{const R2=tring(a);spot('tunnel','E','Tunnel window panels ('+(a<48?'upper':'lower')+' half)',V3(TC+s*(R2[1][0]+.6),TA(a),a<48?71:42),{where:'Three windows a side: small, middle, large'});});spot('tunnel','F','Tunnel step panels (drill the dimples 9/16")',V3(TC,TA(25),tring(25)[3][1]-1),{where:'4 steps on the sloped floor · do not drill the end dimples'});}
+ {const S0=PWP(1.2,8.3,16.2);[-2.6,0,2.6].forEach(o=>bolt(PWP(1.6,8.3+o,15.4),UPV));spot('pathway','F','Pathway platform bracket → 16" platform',PWP(.6,8.3,14.6),{where:'8" along the deck edge from post 212S3'});spot('pathway','G','Pathway belt left end → platform bracket',PWP(2.6,8.3,16),{where:'Belt spacers in the holes, 8" × 3" plate on top'});
+  {const s=onPost('112C1',6,[PW.o[0]+PW.n[0]*104,PW.o[1]+PW.n[1]*104]);put(new THREE.BoxGeometry(4/IN,.3/IN,4/IN),s.p.clone().addScaledVector(s.n,.15/IN),s.n);bolt(s.p.clone().addScaledVector(s.n,.3/IN).add(new THREE.Vector3(0,-1.2/IN,0)),s.n);spot('pathway','A','Step mounting bracket → post 112C1',PWP(97,3.4,5.6),{where:'Low on post 112C1, 3 screws into the nut inserts'});}
+  [[93.6,6.6],[93.6,9],[93.6,11.4]].forEach(([s,o])=>bolt(PWP(s,o,8),UPV));spot('pathway','B','Pathway belt right end — plates',PWP(93.4,9,8.5),{where:'18 15/16" × 11 1/2" plate + 8" × 3" plate through the belt'});[[100,1.6],[104,2.6],[103,8],[97,11]].forEach(([s,o])=>bolt(PWP(s,o,8),UPV,{washer:false}));spot('pathway','C','Landing panel & plate → step bracket',PWP(103,6,8.5),{where:'PATHWAY LINK LANDING PANEL, finished at 8"'});
+  [[12,1],[11,2],[13,3]].forEach(([h,i])=>{const [s,o,hh]=PST[i],c=PWP(s,o,0),x=c.x*IN,y=-c.z*IN;put(G_FOOT,V3(x,y,.2),UPV);[[-2.6,-3.4],[2.6,-3],[2.4,3],[-2.6,2.4]].forEach(([a,b])=>bolt(PWP(s+a,o+b,hh),UPV,{washer:false}));spot('pathway','D','Pathway step '+i+' (hole '+h+')',PWP(s,o,hh+.6),{where:'Step top at '+hh+'". Belt between STEP SUPPORT and STEP PANEL'+(i===1?' (belt side marked L)':i===3?' (belt side marked R)':''),foot:'support'});});
+  [['212S3',37.75,HP('112C1')],['112C1',29.75,HP('212S3')]].forEach(([id,h,to])=>{const s=onPost(id,h,to);put(G_FL,s.p.clone().addScaledVector(s.n,.15/IN),s.n);[2,-2].forEach(v=>bolt(s.p.clone().addScaledVector(s.n,.4/IN).add(new THREE.Vector3(0,v/IN,0)),s.n));spot('pathway','E','Rope yoke bracket → post '+id,s.p.clone().addScaledVector(s.n,1/IN),{where:'One rope, tab to tab. 21 3/4" above the '+(id==='212S3'?'16" deck':'8" landing')});});}
+ {const f=NF;[['112C2','112C1'],['112C1','112C2']].forEach(([id,o])=>{const s=onPost(id,71,HP(o));put(G_FL,s.p.clone().addScaledVector(s.n,.15/IN),s.n);[2,-2].forEach(v=>bolt(s.p.clone().addScaledVector(s.n,.4/IN).add(new THREE.Vector3(0,v/IN,0)),s.n));spot('niche','A','Niche arched beam → post '+id,s.p.clone().addScaledVector(s.n,1/IN),{where:'67 13/16" to the drilled hole in the post'});});
+  [-14.8,14.8].forEach((u,i)=>spot('niche','G','Niche upper chain '+(i+1)+' → arched beam tab',f.lp(48+u,0,79.6),{where:'5/16" chain, 9 links, clevis shackle top and bottom'}));spot('niche','B','Niche upper chain → top plate',f.lp(48+12.7,0,68),{where:'Clevis shackle and bronze bearing, Loctite on the threads'});
+  const mid=(i,j)=>[(NU(NHX[i][0])+NU(NHX[j][0]))/2,(NH(NHX[i][1])+NH(NHX[j][1]))/2];{const a=mid(1,2),b=mid(3,4),c=mid(5,0);spot('niche','C','Niche window plate → belt, short trim',f.lp(a[0],0,a[1]),{where:'Window side (toward 112C1)'});spot('niche','D','Niche pattern plate → belt, long trim',f.lp(c[0],0,c[1]),{where:'Pattern side (toward 112C2)'});spot('niche','C','Niche bottom belt → bottom bracket',f.lp(b[0],0,b[1]-1.5),{where:'8 bolts up through the bracket'});}
+  [1,-1].forEach(s=>spot('niche','E, F','Niche frame panels — '+(s>0?'side 1':'side 2'),f.lp(NU(182),s*(ND(NU(182),NH(400))+.8),NH(400)),{where:'22 barrel nuts a side, #10-24 × 3/4" screws'}));
+  [14,15].forEach(h=>{const [x,y]=HP(h);put(G_FOOT,V3(x,y,.2),UPV);spot('niche','H, I','Niche lower chain anchor (hole '+h+')',V3(x,y,2),{foot:'support',where:'Attachment point stays above the concrete and below the surfacing'});});}
+ {[[.008,'24" split square'],[.992,'40" triangle']].forEach(([t,n])=>{[.28,.42,.58,.72].forEach(s=>bolt(tat(t<.5?.03:.97,s,-1.4),tat(t<.5?1:0,s,0).sub(tat(t<.5?0:1,s,0))));spot('terrex','A','Terrex climber surface → '+n,tat(t,.5,.6),{where:'Centered between the posts, 8 3/4" from each post to the surface'});});
+  TS.forEach((s,j)=>{const o=tat(.5,j?1:0,0).sub(tat(.5,j?0:1,0)).normalize();[.08,.24,.42,.6,.78,.93].forEach(t=>bolt(tat(t,s+(j?.95:-.95)/48,.6),o,{washer:false}));spot('terrex','B','Terrex side rail → climber surface',tat(.5,s+(j?1.2:-1.2)/48,1),{where:'6 bolts a side'});[.05,.95].forEach(t=>[8,36].forEach((h,q)=>{if(q)spot('terrex','F','Terrex side barrier → barrier "0374"',tat(t,s+(j?1.7:-1.7)/48,h));bolt(tat(t,s+(j?1.7:-1.7)/48,h).addScaledVector(o,.7/IN),o);}));
+   [0,1].forEach(t=>spot('terrex','E','Barrier "0374" foot → '+(t?'40"':'24"')+' platform',tat(t?.985:.015,j?1-3.8/48:3.8/48,.4)));});
+  spot('terrex','C','Terrex step panels → climber surface',tat(.42,.5,1.4),{where:'6 steps, 2 bolts each'});[[11,1],[21,-1],[31,1],[41.4,-1],[51.4,1],[61.8,-1]].forEach(([d,o])=>[-6.8,6.8].forEach(v=>bolt(tat(1-d/72,.5+(o*1.8+v)/48,1.1),UPV,{washer:false})));
+  [['108C1',24,'108C2'],['108C2',24,'108C1'],['124C5',40,'124C6'],['124C6',40,'124C5']].forEach(([id,h,to])=>spot('terrex','D','Terrex barrier casting → post '+id,castAt(id,h+44,HP(to)),{where:'44" above the '+h+'" deck. Push barrier "0374" fully into the casting, then rivet'}));}
+ {const f=LFR,n=out(f);[-4,4].forEach(d=>bolt(f.lp(LFU+d,.55,38.2),n));spot('leaf','A','Leaf climber weldment → 40" platform',f.lp(LFU,1,38.2),{where:'On the face of the deck'});LEAF.forEach(([h,s],i)=>{[3.4,6].forEach((v,q)=>bolt(f.lp(LFU+s*(2+q*2.2),1.06+v,h+.35),UPV,{washer:false}));spot('leaf','B','Leaf step '+(i+1)+' → climber',f.lp(LFU+s*4.6,6,h+.8),{where:'4 leaf steps, alternating sides · this one tops out about '+Math.round(h)+'" up'});});
+  const [x,y]=HP(18);put(G_FOOT,V3(x,y,.2),UPV);spot('leaf','–','Leaf climber footing (hole 18)',V3(x,y,3),{st:[0],foot:'support'});}
+ {const n=FQ(600,400,1).sub(FQ(600,400,0));[[575,155],[683,155],[792,155],[816,272],[768,503],[466,345],[421,430],[754,642],[345,708],[403,854],[791,852]].forEach(([x,y])=>bolt(FQ(x,y,.75),n,{washer:false}));const f=FF,o=out(f);[(575-204)/20,(795-204)/20].forEach(u=>bolt(f.lp(u,.7,46.2),o));spot('formis','A','Formis formed plate → 48" platform',f.lp((683-204)/20,.8,46.2),{where:'Plate on the interior underside — the "56" should not show'});
+  spot('formis','B','Formis plate + supports + panel 1',FQ(683,165,1));spot('formis','C','Formis panel 1 / panel 2 → supports',FQ(610,470,1));[[738,287],[440,553],[665,790]].forEach(([x,y],i)=>spot('formis','D','Formis hand grip '+(i+1)+' (grip side up)',FQ(x,y,3)));[22,23].forEach(h=>{const [x,y]=HP(h);put(G_FOOT,V3(x,y,.2),UPV);spot('formis','–','Formis support footing (hole '+h+')',V3(x,y,3),{st:[4],foot:'support'});});}
+ {const f=frame(HP('88C1'),HP('108C2'),CSQ),L=f.L;[['88C1',1.4],['108C2',L-1.4]].forEach(([id,u])=>{[-2,2].forEach(v=>bolt(f.lp(u,2.65,14.8+v),out(f)));bolt(f.lp(u+(u<9?.2:-.2),2.5,29.2),out(f));spot('cresc','A','Crescent platform bracket → post '+id,f.lp(u,3,15),{st:[0],where:'Low bracket plus the small upper bracket on the loop, 5 screws a side'});spot('cresc','A','Crescent loop upper bracket → post '+id,f.lp(u,3,28.6),{st:[0]});});
+  [[5.2,1.5],[24,1.5],[42.8,1.5],[8.7,11.9],[39.3,11.9],[16,17],[32,17]].forEach(([u,z])=>bolt(f.lp(u*L/48,z,16),UPV,{washer:false}));spot('cresc','B','Crescent deck → entrance platform',f.lp(L/2,10,16.6),{where:'7 bolts up from below'});}
+ {const [x,y]=HP(24);put(G_FOOT,V3(x,y,.2),UPV);spot('bean','–','Lil Novo bean step footing (hole 24)',V3(x,y,3),{st:[0],foot:'support'});[[-3.8,3.2],[3.7,3.2],[-2.7,-3.4],[2.7,-3.4]].forEach(([a,b])=>bolt(V3(x+a,y+b,8),UPV,{washer:false}));spot('bean','–','Bean seat panel → seat frame (Loctite)',V3(x,y,8.6),{st:[1]});}
  // ---------- 7. single post activities ----------
- [['spin','112C2'],['touch','76C1'],['ringpost','76C2'],['trace','84C1']].forEach(([k,h])=>{const [x,y]=HP(h);const [dx,dy]=dir2([-66,-40],[x,y]);const p=V3(x+dx*3.6,y+dy*3.6,36);[-4.2,4.2].forEach(v=>bolt(p.clone().add(new THREE.Vector3(0,v/IN,0)).addScaledVector(new THREE.Vector3(dx,0,-dy),.6/IN),new THREE.Vector3(dx,0,-dy)));
-  spot(k,'–',{spin:'Spin',touch:'Touch',ringpost:'Ring',trace:'Trace'}[k]+' activity → post '+h,p,{st:[0,1],check:k==='trace'?'Trace spot on 84C1 is a check item.':''});});
+ ACT.forEach(([k,h,[dx,dy]])=>{const [x,y]=HP(h),n=new THREE.Vector3(dx,0,-dy),gap=k==='touch'?11.5:10.0625,p=v=>V3(x+dx*3.35,y+dy*3.35,ACH[k]+v);[0,gap].forEach(v=>bolt(p(v),n));spot(k,'–',{spin:'Spin',touch:'Touch',ringpost:'Ring',trace:'Trace'}[k]+' activity → post '+h,p(gap/2).addScaledVector(n,1/IN),{st:[0,1],where:'Two screws '+(k==='touch'?'11 1/2"':'10 1/16"')+' apart. Burke allows the lower one anywhere from 28" to 44"'});});
  // ---------- 8. ramp + sensory rail ----------
- {const top=-107.6,bot=-203.3,xl=-138,xr=-90;const hAt=y=>8*(y-bot)/(top-bot);
-  [['84C2',top],['84C3',top],['76C1',bot],['76C2',bot]].forEach(([id])=>{const [x,y]=HP(id);const to=[-114,(top+bot)/2];[1,2].forEach(k=>{const hh=(y>top-20?8:0)+(k===1?14:36);const s=onPost(id,hh,to);put(G_CAST,s.p.clone().addScaledVector(s.n,.55/IN),s.n);rivet(s.p.clone().addScaledVector(s.n,1.1/IN),s.n);});
-   spot('ramp','A','Ramp guardrail castings → post '+id,onPost(id,(y>top-20?8:0)+25,to).p,{where:'Casting, straight bracket over the guardrail tube ends'});});
-  [16,17].forEach(h=>{const [x,y]=HP(h);put(G_FOOT,V3(x,y,.2),UPV);spot('ramp','B, C','Ramp entrance plate & anchor tube (hole '+h+')',V3(x,y,2),{foot:'support',where:'ANCHOR TUBE, 1.315" OD × 32 5/8"'});});
-  [-130,-114,-98].forEach(x=>bolt(V3(x,top-1,8.3),UPV));spot('ramp','D','Ramp → 8" upper platform',V3(-114,top-1,9));
-  [xl+2.5,xr-2.5].forEach((x,i)=>spot('ramp','E','Evolution 8\' roll guard → ramp ('+(i?'right':'left')+')',V3(x,(top+bot)/2,hAt((top+bot)/2)+3)));
-  const SEN=[[xl,.3,'srlow','Sensory rail lower panel'],[xl,.7,'srmid','Sensory rail middle panel'],[xr,.3,'srmid','Sensory rail middle panel'],[xr,.7,'srtop','Sensory rail top panel']];
-  SEN.forEach(([x,t,k,n])=>{const y=top+(bot-top)*(1-t);spot(k,'A',n+' → guardrail',V3(x,y,hAt(y)+26));spot('ramp','F','High / low infill plate → guardrail',V3(x,y,hAt(y)+18));});
-  spot('mirror','A','Mirror sensory event (top) → guardrail',V3(xl,top-12,hAt(top-12)+36),{check:'Exact panel spot per the component view — check.'});spot('rain','A','Raindrops sensory event (lower) → guardrail',V3(xr,bot+16,hAt(bot+16)+20),{check:'Exact panel spot per the component view — check.'});
-  [xl+6,xr-6].forEach(x=>spot('rollguard','–','Platform roll guard → platform',V3(x,top+2,9),{st:[0],check:'Roll guard spot read off the component view (item 22) — check.'}));}
+ {[['76C1',[38.65,19.65],'84C2'],['76C2',[38.65,19.65],'84C3'],['84C2',[45.6,26.6],'76C1'],['84C3',[45.6,26.6],'76C2']].forEach(([id,hs,to])=>hs.forEach((h,i)=>spot('ramp','A','Ramp guardrail '+(i?'lower':'upper')+' casting → post '+id,castAt(id,h,HP(to)),{where:'Casting, straight bracket over the guardrail tube end'})));
+  [16,17].forEach(h=>{const [x,y]=HP(h);put(G_FOOT,V3(x,y,.1),UPV);bolt(V3(x,RB+1.2,.4),UPV);spot('ramp','B, C','Ramp entrance plate & anchor tube (hole '+h+')',V3(x,y,2),{foot:'support',where:'ANCHOR TUBE, 1.315" OD × 32 5/8"'});});
+  [-129,-124,-116,-112,-104,-99].forEach(x=>bolt(V3(x,RT-3.2,6.4),new THREE.Vector3(0,0,1)));spot('ramp','D','Ramp → 8" upper platform',V3(-114,RT-3,8.8),{where:'6 bolts along the top edge'});
+  [-114-20.1,-114+20.1].forEach((x,i)=>{for(let k=0;k<6;k++){const y=RB+8+k*16;bolt(V3(x+(i?.4:-.4),y,RHA(y)-.6),new THREE.Vector3(i?1:-1,0,0),{washer:false});}spot('ramp','E','Evolution 8\' roll guard → ramp ('+(i?'right':'left')+')',V3(x+(i?.8:-.8),(RT+RB)/2,RHA((RT+RB)/2)+2),{where:'6 bolts a side'});});
+  const P=(r,x,y,z)=>r.p(x,y,z),W=RFR[0],E2=RFR[1],N=r=>r.p(0,0,-1).sub(r.p(0,0,0)).normalize();
+  const B4={low:[[172,300],[360,255],[368,448],[172,512]],mid:[[640,197],[880,178],[898,398],[718,412]],top:[[1200,205],[1386,196],[1222,378],[1386,406]]};
+  [[W,'low','srlow','Sensory rail lower panel',[290,410]],[W,'mid','srmid','Sensory rail middle panel',[800,290]],[W,'top','mirror','Mirror sensory event, top',[1298,320]],[E2,'low','rain','Raindrops sensory event, lower',[272,430]],[E2,'mid','srmid','Sensory rail middle panel',[800,290]],[E2,'top','srtop','Sensory rail top panel',[1290,320]]].forEach(([r,b,k,n,c])=>{B4[b].forEach(([x,y])=>bolt(P(r,x,y,-1.4),N(r),{washer:false}));spot(k,'A',n+' → guardrail ('+(r===W?'left':'right')+' rail)',P(r,c[0],c[1],-1.8),{where:b==='low'?'Bottom bay of the '+(r===W?'left':'right')+' guardrail':b==='mid'?'Middle bay of the '+(r===W?'left':'right')+' guardrail':'Top bay of the '+(r===W?'left':'right')+' guardrail, by the deck',check:k==='srlow'||k==='mirror'||k==='srtop'||k==='rain'?'Which rail is which is read off Burke\'s elevation view. Both rails take the same panels, so check before you bolt.':''});});
+  [W,E2].forEach(r=>[[545,330],[1040,290]].forEach(([x,y],i)=>spot('ramp','F',(i?'High':'Low')+' infill plate → guardrail',P(r,x,y,.4),{where:'8 GA perforated plate, 4 bolts'})));}
  // ---------- 9. shades ----------
- [[['212S1','212S3','212S2'],152,'Left'],[['220S1','220S3','220S2'],175,'Right']].forEach(([ids,top,side])=>{const [cx,cy]=ctr(ids),R=142,eave=top+4,peak=top+30;
-  spot('shade','B',side+' shade — rafters → center plate',V3(cx,cy,peak-6),{shade:true});
-  ids.forEach(h=>{const p=HP(h);bolt(V3(p[0],p[1],top+.5),UPV);spot('shade','–',side+' shade — T-fitting on post '+h,V3(p[0],p[1],top),{shade:true,st:[2]});
-   spot('shade','D',side+' shade — support rafter → tensioning rafter',V3(cx+(p[0]-cx)*.5,cy+(p[1]-cy)*.5,(top+peak-9)/2),{shade:true});});
-  for(let i=0;i<6;i++){const a=Math.PI/2+i*Math.PI/3;spot('shade','E',side+' shade — tension arm '+(i+1)+' & canopy corner',V3(cx+Math.cos(a)*R,cy+Math.sin(a)*R,eave-2),{shade:true,st:[5,6,7,8]});}});
+ parts=partsShade;
+ SHD.forEach(([ids,top,hub],q)=>{const side=q?'Right':'Left',[cx,cy]=ctr(ids),rh=d=>hub-1.5-(d-5)*.4275,P2=(a,d,h)=>V3(cx+Math.cos(a)*d,cy+Math.sin(a)*d,h);spot('shade','B',side+' shade — rafters → center plate',P2(0,0,hub-1.5),{shade:true,where:'12 bolts through the hex plate'});
+  for(let i=0;i<6;i++){const a=Math.PI/2+i*Math.PI/3;bolt(P2(a,3.6,hub-.9),UPV);bolt(P2(a,5,hub-.9),UPV);spot('shade',i%2?'F':'E',side+' shade — tension arm '+(i+1)+' & canopy corner',P2(a,SHR-3,rh(SHR-3)),{shade:true,st:[5,6,7,8]});}
+  ids.forEach((h,i)=>{const p=HP(h),n2=HP(ids[(i+1)%3]);const s=onPost(h,top,[cx,cy]);[0,2.1,4.2].forEach(t=>rivet(V3(p[0]+Math.cos(t)*2.6,p[1]+Math.sin(t)*2.6,top-2.6),new THREE.Vector3(Math.cos(t),0,-Math.sin(t))));spot('shade','A',side+' shade — rafter sleeve on post '+h,V3(p[0],p[1],top-1),{shade:true,where:'Rafter slides over the swaged top of the post, 3 drive rivets'});const s2=onPost(h,hub-51,n2);put(G_FL,s2.p.clone().addScaledVector(s2.n,.2/IN),s2.n);[2,-2].forEach(v=>bolt(s2.p.clone().addScaledVector(s2.n,.45/IN).add(new THREE.Vector3(0,v/IN,0)),s2.n));spot('shade','D',side+' shade — rafter support → '+h,s2.p.clone().addScaledVector(s2.n,1/IN),{shade:true});
+   const m=lerp2(p,n2,.5);spot('shade','C',side+' shade — T-fitting, brace → support '+(i+1),V3(m[0],m[1],hub-51),{shade:true,where:'Two clamp halves, 3/8" × 3" screw and lock nut'});});});
+ parts=partsMain;
  // ---------- 10. labels ----------
  [['idlabel','124C4',60],['idlabel','76C2',30],['wlabel','124C4',72],['wlabel','84C3',30]].forEach(([k,id,h])=>{const s=onPost(id,h,[-80,0]);put(new THREE.BoxGeometry(3/IN,.06/IN,4.5/IN),s.p.clone().addScaledVector(s.n,.03/IN),s.n);[-1.2,1.2].forEach(v=>rivet(s.p.clone().addScaledVector(s.t,v/IN).addScaledVector(s.n,.06/IN),s.n));
   spot(k,'–',(k==='idlabel'?'Structure ID label':'2-5 warning label')+' on post '+id,s.p.clone().addScaledVector(s.n,.4/IN),{st:[0,1,2],check:'Label posts read off the component view (items 7 and 8) — check the site plan.'});});
  // ---------- 11. footings under every post ----------
- const BURY={'212S1':'60" bury (left shade)','212S2':'60" bury (left shade)','212S3':'60" bury (left shade)','220S1':'45" bury + 15" post extension (right shade)','220S2':'45" bury + 15" post extension (right shade)','220S3':'45" bury + 15" post extension (right shade)','MB1':'48" Monster stubby post','36S1':'Stubby post, cap at 8"'};
+ const BURY={'212S1':'60" bury per the bury key (left shade, also marked 216S1). Elevation view reads like 45" + 15" extension: confirm with Burke','212S2':'60" bury per the bury key (left shade, also marked 216S2). Elevation view reads like 45" + 15" extension: confirm with Burke','212S3':'60" bury per the bury key (left shade, also marked 216S3). Elevation view reads like 45" + 15" extension: confirm with Burke','220S1':'45" bury + 15" post extension (right shade)','220S2':'45" bury + 15" post extension (right shade)','220S3':'45" bury + 15" post extension (right shade)','MB1':'48" Monster stubby post','36S1':'Stubby post, cap at 8"'};
  Object.keys(TOPS).concat(['36S1']).forEach(id=>{const [x,y]=HP(id);put(G_FOOT,V3(x,y,.2),UPV);spot('footing','–','Post '+id+' footing',V3(x,y,3),{foot:BURY[id]||'Standard 5" post — see bury key'});});
  // ---------- merge all the little parts into one drawing ----------
- let n=0;parts.forEach(g=>n+=g.attributes.position.count);const pos=new Float32Array(n*3),nor=new Float32Array(n*3);let o=0;
+ [partsMain,partsShade].forEach(parts=>{let n=0;parts.forEach(g=>n+=g.attributes.position.count);const pos=new Float32Array(n*3),nor=new Float32Array(n*3);let o=0;
  parts.forEach(g=>{if(!g.attributes.normal)g.computeVertexNormals();pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count;});
  const mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.BufferAttribute(pos,3));mg.setAttribute('normal',new THREE.BufferAttribute(nor,3));
- const hm=new THREE.Mesh(mg,PAPER);hm.userData.hwparts=true;hwG.add(hm);
+ const hm=new THREE.Mesh(mg,PAPER);hm.userData.hwparts=true;if(parts===partsShade)hm.userData.shade=true;hwG.add(hm);});
  }
  // ---------- colour every piece, then ink outlines ----------
  structG.traverse(o=>{if(!o.isMesh||o.userData.keep)return;let c=o.userData.col,p=o.parent;while(c===undefined&&p){c=p.userData.col;p=p.parent;}if(c!==undefined){o.material=(o.material===PERF?PCOL(c):COL(c));o.userData.keep=true;}});
@@ -1236,16 +1365,21 @@ const ITEMS={
  spin:{n:'Spin single post activity',s:'On post 112C2',sh:['spin'],f:/^112C2 /},
  touch:{n:'Touch single post activity',s:'On post 76C1',sh:['touch'],f:/^76C1 /},
  ringpost:{n:'Ring single post activity',s:'On post 76C2',sh:['ringpost'],f:/^76C2 /},
- trace:{n:'Trace single post activity',s:'On post 84C1 (check spot)',sh:['trace'],f:/^84C1 /},
- ramp:{n:'Sensory rail 8" entrance ramp',s:'Down from the 8" deck, with sensory panels',sh:['ramp','srtop','srmid','srlow','mirror','rain','rollguard'],f:/^(16|17|76C[12]) /},
+ trace:{n:'Trace single post activity',s:'On post 84C1',sh:['trace'],f:/^84C1 /},
+ ramp:{n:'Sensory rail 8" entrance ramp',s:'Down from the 8" deck, with sensory panels',sh:['ramp','srtop','srmid','srlow','mirror','rain'],f:/^(16|17|76C[12]) /},
  terrex:{n:'Terrex climber',s:'24" split square up to the 40" deck',sh:['terrex'],f:null},
  leaf:{n:'Leaf climber 40"–48"',s:'Up to the 40" deck, hole 18',sh:['leaf'],f:/^18 /},
  formis:{n:'Formis ladder 48',s:'Up to the right 48" deck, holes 22 and 23',sh:['formis'],f:/^(22|23) /},
  shade:{n:'EZ Tension hex ShadePlay canopies (2)',s:'Left on 212S posts (60" bury), right on 220S posts (45" + 15" extension)',sh:['shade','extension','bury'],f:/^(212S|220S)/},
- bee:{n:'Bee panel',s:'8" deck edge',sh:['bee','beereach'],f:null},car:{n:'Car accessible reach panel',s:'8" deck edge',sh:['car'],f:null},
- maze:{n:'Maze accessible reach panel',s:'8" deck edge',sh:['maze'],f:null},gear:{n:'Gear panel',s:'8" deck edge',sh:['gear'],f:null},
- grab:{n:'Grab bar assembly',s:'Beside the rung ladder (check spot)',sh:['grab'],f:null},
- piston:{n:'Piston panel',s:'On the split square',sh:['piston','collision'],f:null},unitary:{n:'Evolution unitary enclosure',s:'Enclosures on the decks (×5)',sh:['unitary','offset','evobar'],f:null},
+ bee:{n:'Bee panel',s:'8" deck, 84C3–84C4',sh:['bee'],f:null},car:{n:'Car accessible reach panel',s:'8" deck, 84C1–84C2, bottom edge at 31"',sh:['car'],f:null},
+ maze:{n:'Maze accessible reach panel',s:'8" deck, 84C4–88C1, bottom edge at 31"',sh:['maze'],f:null},gear:{n:'Gear panel',s:'48" deck, 124C5–220S1',sh:['gear'],f:null},
+ collision:{n:'Collision panel, above platform',s:'8" deck, 92C1–92C2',sh:['collision'],f:null},beereach:{n:'Bee accessible reach panel',s:'Under the gear panel, bottom edge at 23"',sh:['beereach'],f:null},
+ rollguard:{n:'Platform roll guards (2)',s:'Deck edge under the car and maze panels',sh:['rollguard'],f:null},closure:{n:'8" closure plates, ellipse (5)',s:'Between decks 8" apart',sh:['closure'],f:null},
+ offset:{n:'Evolution offset enclosure',s:'16" triangle at the pathway, on post 92C1',sh:['offset'],f:null},evobar:{n:'Evolution barrier',s:'16" split square, 92C2–108C1',sh:['evobar'],f:null},
+ srlow:{n:'Sensory rail lower panel',s:'Ramp guardrail, bottom bay',sh:['srlow','ramp'],f:null},srmid:{n:'Sensory rail middle panels (2)',s:'Ramp guardrails, middle bay',sh:['srmid','ramp'],f:null},srtop:{n:'Sensory rail top panel',s:'Ramp guardrail, top bay',sh:['srtop','ramp'],f:null},
+ mirror:{n:'Mirror sensory event, top',s:'Ramp guardrail, top bay',sh:['mirror','ramp'],f:null},rain:{n:'Raindrops sensory event, lower',s:'Ramp guardrail, bottom bay',sh:['rain','ramp'],f:null},
+ grab:{n:'Grab bar assembly',s:'On post 212S2, beside the rung ladder',sh:['grab'],f:null},
+ piston:{n:'Piston panel',s:'8" deck, 84C1–212S2',sh:['piston'],f:null},unitary:{n:'Evolution unitary enclosure',s:'Enclosures on the decks (×5)',sh:['unitary'],f:null},
 };
 const CLICK=[swingG,structG,orbitG];
 function computeBoxes(){CLICK.forEach(g=>g.updateMatrixWorld(true));Object.values(ITEMS).forEach(it=>it.box=null);
@@ -1528,7 +1662,7 @@ const BD=(function(){
    if(!off){if(st.mode==='all'){if(u.mine)t=u.day;}else{show=u.day!=null&&u.day<=st.cur;if(show&&u.mine&&u.day===st.cur)t=u.day;}}
    if(!show)hidden++;u.o.visible=show&&!(shOff&&u.o.userData.shade);paint(u,t);});
   hwSpots.forEach(o=>{const u=o.userData.bdu;o.visible=(!u||u.o.visible)&&!(shOff&&o.userData.shade);});
-  hwparts.forEach(o=>o.visible=!hidden);}
+  hwparts.forEach(o=>o.visible=!hidden&&!(shOff&&o.userData.shade));}
 
  // ---- the bar at the bottom ----
  const el=$('bd'),chips=$('bdChips'),info=$('bdInfo');
@@ -1586,7 +1720,7 @@ const BD=(function(){
 if(BDQ)begin();
 
 window.__setcam=(y,p,d,x,z)=>{godYaw=y;godPitch=p;godDist=d;godT.set(x,0,z);};
-window.__walk={BD,ITEMS,openItem,pickItem,player,nearItem,get cur(){return cur;},cam};
+window.__walk={BD,ITEMS,openItem,pickItem,player,nearItem,get cur(){return cur;},cam,S,R,structG,THREE,HWN};
 requestAnimationFrame(loop);
 }
 </script>
