@@ -61,9 +61,11 @@ body.on #ctl{display:block}body.on:has(#sheetP.show) #ctl,body.noguy #ctl{displa
 .pad.dn,.pad:active{transform:scale(.92)}
 #jumpB{right:calc(var(--sr) + 4px);bottom:calc(var(--sb) + var(--bdh,50px) + 72px);background:var(--brand);color:var(--forest)}
 #punchB{right:calc(var(--sr) + 82px);bottom:calc(var(--sb) + var(--bdh,50px) + 10px);background:#ffd600;color:var(--forest)}
+#jigB{right:calc(var(--sr) + 90px);bottom:calc(var(--sb) + var(--bdh,50px) + 98px);background:#0b7a48;color:#fff;line-height:1.05}
+#jigB[aria-pressed=true]{background:#fff;color:#0b7a48;border-color:#0b7a48}
 #stopB{display:none;top:var(--st);left:var(--sl);min-height:44px;padding:0 14px;background:var(--forest)}
 body.walking #stopB{display:block}
-@media(max-height:480px){#joy{bottom:calc(var(--sb) + var(--bdh,50px) + 6px);width:108px;height:108px}#joy::before{display:none}.pad{width:66px;height:66px;font-size:14px}#jumpB{bottom:calc(var(--sb) + 62px)}#punchB{bottom:var(--sb);right:calc(var(--sr) + 70px)}#hint{display:none}}
+@media(max-height:480px){#joy{bottom:calc(var(--sb) + var(--bdh,50px) + 6px);width:108px;height:108px}#joy::before{display:none}.pad{width:66px;height:66px;font-size:14px}#jumpB{bottom:calc(var(--sb) + 62px)}#punchB{bottom:var(--sb);right:calc(var(--sr) + 70px)}#jigB{bottom:var(--sb);right:calc(var(--sr) + 142px)}#hint{display:none}}
 #hint{left:50%;translate:-50% 0;bottom:var(--sb);font-size:13px;padding:8px 12px;max-width:400px;pointer-events:none;transition:opacity .6s}
 #toast{left:50%;top:calc(var(--st) + 6px);transform:translate(-50%,-30px);opacity:0;transition:.3s;padding:9px 18px;font-weight:900;text-align:center;pointer-events:none;width:max-content;max-width:calc(100vw - 40px)}
 #toast.show{transform:translate(-50%,0);opacity:1}
@@ -184,12 +186,12 @@ body.walking #stopB{display:block}
  <div id="bdChips" role="group" aria-label="Build day"></div>
  <div id="bdInfo"></div>
 </div>
-<div class="hud card" id="hint">Click any piece for its install sheets · drag to move · scroll to zoom · right-drag to turn and tilt · use the stick to walk the guy: WASD, Space jumps, F punches</div>
+<div class="hud card" id="hint">Click any piece for its install sheets · drag to move · scroll to zoom · right-drag to turn and tilt · use the stick to walk the guy: WASD, Space jumps, F punches, G does a jig</div>
 <div class="hud card" id="sheetP" role="dialog" aria-label="Install sheets"><div class="hd"><div style="flex:1"><h3 id="spT"></h3><div class="sub" id="spS"></div></div><button class="x" id="spX" aria-label="Close">✕</button></div><div class="feet" id="spF"></div><div class="lst" id="spL"></div></div>
 <div id="viewer" hidden><div class="vb"><button class="btn" id="vBack" style="flex:none">‹ Site</button><b id="vT"></b></div><iframe id="vF" title="Install sheet"></iframe></div>
 <div class="hud card" id="toast"></div>
 <div id="ctl"><div id="joy" role="application" aria-label="Walk stick: drag to walk the guy around"><i></i></div>
- <button class="pad" id="punchB">Punch</button><button class="pad" id="jumpB">Jump</button></div>
+ <button class="pad" id="jigB" aria-pressed="false">Irish jig</button><button class="pad" id="punchB">Punch</button><button class="pad" id="jumpB">Jump</button></div>
 <button class="hud btn" id="stopB">‹ Whole site</button>
 <div id="coach"><div><span></span>Drag here to walk</div><div><span></span>Drag to look<br>Tap a piece for its sheets</div></div>
 
@@ -666,7 +668,7 @@ let capT=0;function caption(a,b,dur=1.6){$('pT').textContent=a;$('pS').textConte
 // ---------- input ----------
 const keys={};
 addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.code==='Space'||e.code==='Enter'))return;keys[e.code]=true;if(['Space','KeyE','Enter'].includes(e.code)){e.preventDefault();if(!walkMode())press();}
- if(walkMode()&&$('viewer').hidden&&!e.repeat){if(e.code==='Space')HERO.jump();if(e.code==='KeyF'||e.code==='KeyJ')HERO.punch();}});
+ if(walkMode()&&$('viewer').hidden&&!e.repeat){if(e.code==='Space')HERO.jump();if(e.code==='KeyF'||e.code==='KeyJ')HERO.punch();if(e.code==='KeyG'){ac();HERO.jig();}}});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 let yaw=-1.15,pitch=0.5,dist=TOUCH?24:21,view='god',lastLook=-9;
@@ -706,7 +708,7 @@ const up=e=>{const p=ptrs.get(e.pointerId);if(!p)return;ptrs.delete(e.pointerId)
  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>joyEl.addEventListener(t,off));
  addEventListener('blur',()=>off());
  // pointerdown, not click: a phone won't send a click from a second thumb while the first is on the stick
- [['jumpB','jump'],['punchB','punch']].forEach(([b,f])=>{const el=$(b);el.addEventListener('pointerdown',e=>{e.preventDefault();ac();startWalk();HERO[f]();el.classList.add('dn');});['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>el.classList.remove('dn')));
+ [['jumpB','jump'],['punchB','punch'],['jigB','jig']].forEach(([b,f])=>{const el=$(b);el.addEventListener('pointerdown',e=>{e.preventDefault();ac();startWalk();HERO[f]();el.classList.add('dn');});['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>el.classList.remove('dn')));
   el.addEventListener('click',e=>{if(e.detail===0){ac();startWalk();HERO[f]();}});});
  $('stopB').onclick=()=>stopWalk();}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
@@ -1647,8 +1649,35 @@ const HERO=(function(){
  const pos=new THREE.Vector3(HOME[0],0,HOME[1]);const v=new THREE.Vector3();let rot=HOME[2],ground=true,visY=null,shY=null,ph=0,idle=99,squash=0,coyote=0,wantJump=0,side=1,pun=0,hitDone=true,spd=0;
  const PT=.34;
  function ready(){if(!grid)buildSolid();}
- function jump(){wantJump=.14;}
- function punch(){if(pun>PT*.45)return;pun=PT;side=-side;hitDone=false;idle=0;tone(210,.09,'sawtooth',.03);}
+ function jump(){jigStop();wantJump=.14;}
+ function punch(){if(pun>PT*.45)return;jigStop();pun=PT;side=-side;hitDone=false;idle=0;tone(210,.09,'sawtooth',.03);}
+ // ---- Irish jig: 6/8 time, arms pinned, all in the feet. Tap again, walk, jump or punch to stop ----
+ // One row per eighth note, six to a bar: [front leg hip swing, hip out, knee], [other leg the same], hop height. The legs trade places every bar.
+ const E8=.172,JF=[-.18,-.07,.08],JK=[.13,-.07,.14],JU=[-1.3,-.05,1.85],JH=[.2,.02,1.25],JX=[-1.5,.02,.05],JC=[-.95,-.3,1.75];
+ const HOP=[[JU,JK,.3],[JU,JK,0],[JF,JK,0],[JF,JH,.13],[JH,JF,.13],[JF,JK,.13]],
+  KICK=[[JH,JF,.1],[JX,JK,.34],[JX,JK,0],[JF,JH,.13],[JH,JF,.13],[JF,JK,.13]],
+  CUT=[[JC,JK,.3],[JC,JK,0],[JF,JK,.1],[JC,JK,.3],[JC,JK,0],[JF,JK,.1]],
+  SWAP=[[JF,JK,.12],[JK,JF,.12],[JF,JK,.12],[JK,JF,.12],[JF,JK,.12],[JK,JF,.12]],
+  LEAP=[[JF,JK,.1],[[-.1,.42,.1],[-.1,.42,.1],.75],[[0,-.05,.05],[0,-.05,.05],0],[JF,JH,.13],[JH,JF,.13],[JF,JK,.13]];
+ const DANCE=[HOP,HOP,KICK,KICK,CUT,SWAP,LEAP,HOP];// the last bar is also a full spin
+ // the tune, written for him: eight bars in D, 0 is a rest
+ const TUNE=[69,66,69,74,73,74, 71,67,71,69,66,62, 64,67,71,73,69,64, 66,69,67,66,64,62, 78,74,69,74,78,81, 79,76,71,73,76,79, 78,74,71,69,71,73, 74,73,74,74,0,0],BASS=[50,50,55,50,52,57,50,50,50,50,52,57,55,57,50,50],hz=m=>440*Math.pow(2,(m-69)/12);
+ let jigOn=false,jigT=0,jigN=0,jigHeld=false,jigK=0;
+ function jigBtn(){const e=$('jigB');e.setAttribute('aria-pressed',jigOn);e.textContent=jigOn?'Stop jig':'Irish jig';}
+ function jigStop(){if(jigOn){jigOn=false;jigBtn();}}
+ function jig(){if(jigOn){jigStop();return;}if(!walkMode())return;jigOn=true;jigT=-.12;jigN=0;jigHeld=true;idle=0;jigBtn();}
+ function jigNote(n,w){const m=TUNE[n%48],q=n%6,ac_=q%3===0;if(m){tone(hz(m),ac_?.24:.17,'triangle',ac_?.15:.1,w);tone(hz(m),.12,'sawtooth',.018,w);}
+  if(ac_){tone(hz(BASS[(n%48)/3]),.3,'triangle',.13,w);tone(95,.09,'sine',.16,w);}
+  if(DANCE[(n/6|0)%8][q][2]||q===2)tone(1500+(n%3)*170,.025,'square',.022,w);}// his boots
+ function jigKey(n,s){const bar=n/6|0,k=DANCE[bar%8][n%6];return k[(bar%2?-1:1)===s?0:1];}
+ const FT=(h,z,k)=>{const a=h+k,c=Math.cos(a),q=Math.sin(a);return 3.02-(1.42*Math.cos(h)+Math.max(1.6*c+.48*q,1.6*c-.18*q))*Math.cos(z);};// how high his sole is off the floor
+ function jigPose(dt,k){jigT+=dt;while(jigN*E8<jigT+.1){jigNote(jigN,Math.max(0,jigN*E8-jigT));jigN++;}
+  const T=Math.max(0,jigT)/E8,n=Math.floor(T),u=T-n,e=sm(u*1.25),kk=Math.min(1,dt*30);
+  [[lL,1],[lR,-1]].forEach(([L,s])=>{const A=jigKey(n,s),B=jigKey(n+1,s),m=i=>A[i]+(B[i]-A[i])*e;to(L.hip,0,m(0),.22*s,m(1)*s,kk);to(L.kn,0,m(2),0,0,kk);});
+  const low=Math.min(FT(lL.hip.rotation.x,lL.hip.rotation.z,lL.kn.rotation.x),FT(lR.hip.rotation.x,lR.hip.rotation.z,lR.kn.rotation.x)),hop=DANCE[(n/6|0)%8][n%6][2]*4*u*(1-u);
+  b.position.y+=(hop-low-b.position.y)*Math.min(1,dt*40);
+  const bar=T/6%8;b.rotation.y=bar>7?sm(bar-7)*Math.PI*2:0;
+  to(aL.sh,0,.05,0,.07,k);to(aR.sh,0,.05,0,-.07,k);to(aL.el,0,-.08,0,0,k);to(aR.el,0,-.08,0,0,k);}
  const pv=new THREE.Vector3();
  function land(){// does the fist reach something?
   hitDone=true;const oy=structG.position.y,fx=Math.sin(rot),fz=Math.cos(rot);gather(pos.x+fx*1.5,pos.y,pos.z+fz*1.5,1.2);let hitP=null;
@@ -1659,6 +1688,8 @@ const HERO=(function(){
  function step(dt,ix,iz,cy){// ix,iz: stick, cy: which way the camera looks
   if(visY===null){pos.y=visY=groundAt(pos.x,pos.z);}
   let il=Math.hypot(ix,iz);const drive=walkMode()&&started;if(!drive||il<.12){ix=iz=il=0;}
+  if(jigOn){if(!drive||panelOpen||!$('viewer').hidden)jigStop();else if(!il)jigHeld=false;else if(jigHeld)ix=iz=il=0;else jigStop();}// a stick already held when he starts doesn't end it, a fresh push does
+  jigK+=((jigOn?1:0)-jigK)*Math.min(1,dt*3);if(jigOn)rot=lerpA(rot,cy,Math.min(1,dt*8));// he turns to face you
   if(il>1){ix/=il;iz/=il;il=1;}
   const top=(keys.ShiftLeft||keys.ShiftRight)?15:12;const wx=(ix*Math.cos(cy)+iz*Math.sin(cy))*top,wz=(-ix*Math.sin(cy)+iz*Math.cos(cy))*top;
   const k=1-Math.exp(-dt*(ground?12:4));v.x+=(wx-v.x)*k;v.z+=(wz-v.z)*k;if(!il&&Math.hypot(v.x,v.z)<.05)v.x=v.z=0;
@@ -1681,14 +1712,16 @@ const HERO=(function(){
   pose(dt,il);}
  // ---- posing ----
  const ang={};const to=(o,key,x,y,z,k)=>{const r=o.rotation;r.x+=(x-r.x)*k;r.y+=(y-r.y)*k;r.z+=(z-r.z)*k;};
- function pose(dt,il){idle=il||!ground||pun>0?0:idle+dt;const k=Math.min(1,dt*14),t=performance.now()/1000;
-  const mv=ground&&spd>.4;ph+=dt*(mv?3+spd*.78:0);const s=Math.sin(ph),c=Math.cos(ph),amp=mv?Math.min(.95,.28+spd*.058):0,run=Math.max(0,Math.min(1,(spd-5)/6));
+ function pose(dt,il){idle=il||!ground||pun>0||jigOn?0:idle+dt;const k=Math.min(1,dt*14),t=performance.now()/1000;
+  const jg=jigOn&&ground,mv=ground&&spd>.4&&!jg;if(!jg)b.rotation.y+=(Math.round(b.rotation.y/6.2832)*6.2832-b.rotation.y)*k;ph+=dt*(mv?3+spd*.78:0);const s=Math.sin(ph),c=Math.cos(ph),amp=mv?Math.min(.95,.28+spd*.058):0,run=Math.max(0,Math.min(1,(spd-5)/6));
   squash+=(0-squash)*Math.min(1,dt*9);b.scale.set(1+squash*.6,1-squash,1+squash*.6);
   if(!ground){const up_=v.y>0;to(lL.hip,0,up_?-1.0:-.5,0,.05,k);to(lL.kn,0,up_?1.5:.7,0,0,k);to(lR.hip,0,up_?-.1:.15,0,-.05,k);to(lR.kn,0,up_?1.0:.5,0,0,k);b.position.y+=(0-b.position.y)*k;}
+  else if(jg)jigPose(dt,k);
   else if(mv){const q=1;lL.hip.rotation.set(-s*amp,0,.02);lR.hip.rotation.set(s*amp,0,-.02);lL.kn.rotation.x=.12+Math.max(0,c)*amp*1.35;lR.kn.rotation.x=.12+Math.max(0,-c)*amp*1.35;b.position.y=Math.abs(c)*.09*q-.05;}
   else{to(lL.hip,0,0,0,.09,k);to(lR.hip,0,0,0,-.09,k);to(lL.kn,0,.02,0,0,k);to(lR.kn,0,.02,0,0,k);b.position.y+=((idle>5?Math.abs(Math.sin(t*3.2))*(calm?0:.07):Math.sin(t*2)*.012)-b.position.y)*k;}
   up.rotation.x+=((mv?.05+run*.16:0)-up.rotation.x)*k;let tw=mv?s*amp*.16:0;
   if(!ground){to(aL.sh,0,-.5,0,1.5,k);to(aR.sh,0,-.5,0,-1.5,k);to(aL.el,0,-.7,0,0,k);to(aR.el,0,-.7,0,0,k);}
+  else if(jg);
   else if(mv){to(aL.sh,0,s*amp*.95,0,.11,k*1.4>1?1:k*1.4);to(aR.sh,0,-s*amp*.95,0,-.11,k*1.4>1?1:k*1.4);to(aL.el,0,-.35-run*.95,0,0,k);to(aR.el,0,-.35-run*.95,0,0,k);}
   else if(idle>5){// fists up, like the photo
    const w=calm?0:Math.sin(t*3.2)*.1;to(aL.sh,0,0,0,1.6+w,k*.5);to(aR.sh,0,0,0,-1.6-w,k*.5);to(aL.el,0,0,0,1.25,k*.5);to(aR.el,0,0,0,-1.25,k*.5);}
@@ -1701,7 +1734,7 @@ const HERO=(function(){
  function refloor(){if(grid){gather(pos.x,pos.y,pos.z,1.6);const f=floor(pos.y+3);pos.y=f;visY=f;shY=f;}else{visY=null;shY=null;}}
  // tap him in the site view to start driving him
  function tapped(x,y){if(!g.visible)return false;pv.set(pos.x,visY+3,pos.z);const d=pv.distanceTo(cam.position);pv.project(cam);if(pv.z>1)return false;const sx=(pv.x+1)/2*innerWidth,sy=(1-pv.y)/2*innerHeight,r=Math.max(20,3.2*innerHeight/(2*d*Math.tan(cam.fov*Math.PI/360)));return Math.abs(sx-x)<r*.75&&Math.abs(sy-y)<r;}
- return {g,pos,step,jump,punch,home,refloor,tapped,show(v){hidden=!v;vis();},get rot(){return rot;},get y(){return visY||0;},get speed(){return spd;},get ground(){return ground;},get tris(){return own?own.length:0;},ready,tp(x,y,z,r){pos.set(x,y,z);v.set(0,0,0);ground=false;if(r!=null)rot=r;}};
+ return {g,pos,step,jump,punch,jig,get jigK(){return jigK;},get jigging(){return jigOn;},home,refloor,tapped,show(v){hidden=!v;vis();},get rot(){return rot;},get y(){return visY||0;},get speed(){return spd;},get ground(){return ground;},get tris(){return own?own.length:0;},ready,tp(x,y,z,r){pos.set(x,y,z);v.set(0,0,0);ground=false;if(r!=null)rot=r;}};
 })();
 function startWalk(){if(!started||walkMode()||guyOff)return;if(panelOpen)closePanel();yaw=view==='plan'?0:godYaw;pitch=.36;dist=TOUCH?17:15;lastLook=performance.now()/1000;setView('walk');}
 function stopWalk(){if(!walkMode())return;godT.set(HERO.pos.x,0,HERO.pos.z);godYaw=yaw;godPitch=.75;godDist=TOUCH?60:45;setView('god');}
@@ -1770,8 +1803,9 @@ function loop(now){
   godT.y+=(groundAt(godT.x,godT.z)+(godDist<30?2.5*(1-godDist/30):0)-godT.y)*.2;v3.set(godT.x+Math.sin(yw)*Math.cos(pt)*godDist,godT.y+Math.sin(pt)*godDist,godT.z+Math.cos(yw)*Math.cos(pt)*godDist);v3.y=Math.max(v3.y,groundAt(v3.x,v3.z)+1.2);cam.position.lerp(v3,.22);cam.up.set(0,1,0);look.lerp(godT,.25);cam.lookAt(look);}
  else{
   if(HERO.speed>3&&t-lastLook>1.2){const behind=player.g.rotation.y+Math.PI;const diff=Math.atan2(Math.sin(behind-yaw),Math.cos(behind-yaw));if(Math.abs(diff)<2.2)yaw+=diff*Math.min(1,dt*1.4);}
-  cam.up.set(0,1,0);v3.set(p.x+Math.sin(yaw)*Math.cos(pitch)*dist,p.y+1.5+Math.sin(pitch)*dist,p.z+Math.cos(yaw)*Math.cos(pitch)*dist);v3.y=Math.max(v3.y,groundAt(v3.x,v3.z)+1);cam.position.lerp(v3,1-Math.exp(-dt*8));
-  look.lerp(v3.set(p.x,p.y+4,p.z),1-Math.exp(-dt*14));cam.lookAt(look);}
+  const D=dist+(Math.min(dist,10.5)-dist)*HERO.jigK,Pt=pitch+(Math.min(pitch,.2)-pitch)*HERO.jigK;// come in closer for the jig
+  cam.up.set(0,1,0);v3.set(p.x+Math.sin(yaw)*Math.cos(Pt)*D,p.y+1.5+Math.sin(Pt)*D,p.z+Math.cos(yaw)*Math.cos(Pt)*D);v3.y=Math.max(v3.y,groundAt(v3.x,v3.z)+1);cam.position.lerp(v3,1-Math.exp(-dt*8));
+  look.lerp(v3.set(p.x,p.y+4-1.9*HERO.jigK,p.z),1-Math.exp(-dt*14));cam.lookAt(look);}
  if(shake>0){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake;}
  const gv=started&&!walkMode(),fx=gv?godT.x:started?p.x:22,fz=gv?godT.z:started?p.z:-12;
  {const cd=cam.position.distanceTo(look);S.fog.near=Math.max(140,cd*1.3);S.fog.far=S.fog.near+320;}sun.position.set(fx+sunDir.x*130,sunDir.y*130,fz+sunDir.z*130);sun.target.position.set(fx,0,fz);
