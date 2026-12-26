@@ -1,5 +1,5 @@
-const V='dryden-v17';
-const CORE=['./','index.html','docs-text.json','p11-p13-tapes.pdf','hardware.json','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','icon-maskable-512.png','../brand/turf-tek-logo-white.png','../brand/fonts/Satoshi-Regular.woff2','../brand/fonts/Satoshi-Medium.woff2','../brand/fonts/Satoshi-Bold.woff2','../brand/fonts/Satoshi-Black.woff2','../brand/fonts/Giften.woff'];
+const V='dryden-v18';
+const CORE=['./','index.html','docs-text.json','p11-p13-tapes.pdf','hardware.json','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','icon-maskable-512.png','../brand/micro.js?v=1','../brand/turf-tek-logo-white.png','../brand/fonts/Satoshi-Regular.woff2','../brand/fonts/Satoshi-Medium.woff2','../brand/fonts/Satoshi-Bold.woff2','../brand/fonts/Satoshi-Black.woff2','../brand/fonts/Giften.woff'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
   for(const k of await caches.keys()) if(k!==V && k.startsWith('dryden-v')) await caches.delete(k); // only this app's old caches: all jobs share one site
